@@ -235,35 +235,7 @@ export function CoursePlayer({
           <div className="learning-progress">
             <h2>Nội dung khóa học</h2>
           </div>
-          {!instructor && (
-            <>
-              <CoursePatchNotices
-                key={courseId}
-                courseId={courseId}
-                variant="sidebar"
-              />
-              <DetailModal
-                title="Thảo luận khóa học"
-                dialogClassName="discussion-modal"
-                triggerClassName="learning-updates-trigger"
-                trigger={
-                  <>
-                    <MessageSquare size={18} aria-hidden="true" />
-                    <span>Thảo luận khóa học</span>
-                    <ChevronRight size={16} aria-hidden="true" />
-                  </>
-                }
-              >
-                <CourseDiscussions
-                  key={courseId}
-                  courseId={courseId}
-                  view={instructor ? "MANAGEMENT" : "LEARNING"}
-                  title="Tất cả thảo luận"
-                  chapters={chapters}
-                />
-              </DetailModal>
-            </>
-          )}
+          <CoursePatchNotices key={courseId} courseId={courseId} variant="sidebar" />
           <nav aria-label="Giáo trình khóa học">
             {chapters.map((chapter, i) => (
               <details
