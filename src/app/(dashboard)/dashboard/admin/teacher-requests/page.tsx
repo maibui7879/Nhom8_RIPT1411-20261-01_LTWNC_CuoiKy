@@ -235,17 +235,17 @@ export default function TeacherRequestsPage() {
               { key: "ALL", label: "Tất cả", count: counts.all },
               {
                 key: "PENDING",
-                label: "Chờ duyệt",
+                label: "Chờ duyệt (Pending)",
                 count: counts.pending,
               },
               {
                 key: "APPROVED",
-                label: "Đã duyệt",
+                label: "Đã duyệt (Approved)",
                 count: counts.approved,
               },
               {
                 key: "REJECTED",
-                label: "Đã từ chối",
+                label: "Đã từ chối (Rejected)",
                 count: counts.rejected,
               },
             ] as const

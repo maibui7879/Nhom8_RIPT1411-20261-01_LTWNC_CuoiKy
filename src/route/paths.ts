@@ -22,6 +22,8 @@ export const paths = {
   // Legacy URL only; the Explore page has been removed.
   explore: "/dashboard/explore",
   profile: "/dashboard/profile",
+  userProfile: (userId: string) =>
+    `/dashboard/users/${encodeURIComponent(userId)}`,
   notifications: "/dashboard/notifications",
   course: (courseId: string) =>
     `/dashboard/courses/${encodeURIComponent(courseId)}`,
