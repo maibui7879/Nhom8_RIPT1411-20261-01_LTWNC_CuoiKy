@@ -9,7 +9,11 @@ import { ApiClientError } from "@/lib/api-client";
 
 import { ImageUpload } from "@/components/shared/image-upload";
 import { MultiValueInput } from "@/components/shared/multi-value-input";
-import { audienceOptions, categorySuggestions, CourseFieldDropdown } from "./course-field-options";
+import {
+  audienceOptions,
+  categorySuggestions,
+  CourseFieldDropdown,
+} from "./course-field-options";
 import { uploadCourseImage } from "@/lib/cloudinary/course-image";
 import type { Course, CourseLevel } from "@/lib/types";
 import { toast } from "@/components/shared/toast";
@@ -121,11 +125,22 @@ export function CourseForm() {
             <label htmlFor="course-title">
               Tên khóa học <span aria-hidden="true">*</span>
             </label>
-            <input id="course-title" name="title" required maxLength={200} placeholder="Ví dụ: Lập trình web cơ bản với HTML và CSS" />
+            <input
+              id="course-title"
+              name="title"
+              required
+              maxLength={200}
+              placeholder="Ví dụ: Lập trình web cơ bản với HTML và CSS"
+            />
           </div>
           <div className="course-field">
             <label htmlFor="course-subtitle">Mô tả ngắn</label>
-            <input id="course-subtitle" name="subtitle" maxLength={300} placeholder="Tóm tắt nội dung và kỹ năng chính của khóa học" />
+            <input
+              id="course-subtitle"
+              name="subtitle"
+              maxLength={300}
+              placeholder="Tóm tắt nội dung và kỹ năng chính của khóa học"
+            />
           </div>
           <div className="course-field-wide course-cover-field">
             <ImageUpload
@@ -149,7 +164,12 @@ export function CourseForm() {
               placeholder="Giới thiệu nội dung, cách học và những kỹ năng học viên sẽ thực hành trong khóa học."
             />
           </div>
-          <MultiValueInput name="category" label="Danh mục" suggestions={categorySuggestions} placeholder="Chọn hoặc nhập danh mục mới" />
+          <MultiValueInput
+            name="category"
+            label="Danh mục"
+            suggestions={categorySuggestions}
+            placeholder="Chọn hoặc nhập danh mục mới"
+          />
           <CourseFieldDropdown kind="level" />
           <CourseFieldDropdown kind="language" />
           <div className="course-field course-field-wide">

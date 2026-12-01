@@ -22,10 +22,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="vi"
-      className={`${lexend.variable} h-full antialiased`}
-    >
+    <html lang="vi" className={`${lexend.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <AlertModalProvider>
           <AuthProvider>{children}</AuthProvider>

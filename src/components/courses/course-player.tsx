@@ -178,7 +178,11 @@ export function CoursePlayer({
               max={100}
             />
           </div>
-          <CoursePatchNotices key={courseId} courseId={courseId} variant="sidebar" />
+          <CoursePatchNotices
+            key={courseId}
+            courseId={courseId}
+            variant="sidebar"
+          />
           <nav aria-label="Giáo trình khóa học">
             {chapters.map((chapter, i) => (
               <details

@@ -12,17 +12,21 @@ export const metadata = { title: "Khóa học của tôi" };
 async function Courses() {
   await requireUser(paths.myLearning, ["STUDENT"]);
   const { courses } = await dashboardServer.student();
-  const items = await Promise.all(courses.map(async (course) => {
-    const details = await courseService.getCourse(course.courseId).catch((error) => {
-      unstable_rethrow(error);
-      return null;
-    });
-    return {
-      ...course,
-      thumbnailUrl: details?.thumbnailUrl ?? null,
-      instructorId: details?.instructorId ?? null,
-    };
-  }));
+  const items = await Promise.all(
+    courses.map(async (course) => {
+      const details = await courseService
+        .getCourse(course.courseId)
+        .catch((error) => {
+          unstable_rethrow(error);
+          return null;
+        });
+      return {
+        ...course,
+        thumbnailUrl: details?.thumbnailUrl ?? null,
+        instructorId: details?.instructorId ?? null,
+      };
+    }),
+  );
   return <MyLearning courses={items} />;
 }
 

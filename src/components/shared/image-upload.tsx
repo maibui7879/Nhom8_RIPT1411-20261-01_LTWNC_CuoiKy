@@ -34,34 +34,43 @@ export function ImageUpload({
     <div className="shared-image-upload" aria-busy={busy}>
       <label htmlFor={id}>Ảnh bìa</label>
       <div className="shared-image-picker">
-      <button
-        type="button"
-        className="shared-image-dropzone"
-        disabled={disabled || busy}
-        onClick={() => input.current?.click()}
-        aria-label={value ? "Đổi ảnh bìa" : "Chọn ảnh bìa"}
-        aria-describedby={`${id}-hint`}
-      >
-      {value ? (
-        <Image
-          src={value}
-          alt="Ảnh bìa đã chọn"
-          width={480}
-          height={270}
-          unoptimized
-          className="shared-image-preview"
-        />
-      ) : (
-        <><ImagePlus size={28} strokeWidth={1.5} aria-hidden="true" /><span>Chọn ảnh bìa</span></>
-      )}
-      </button>
-      <div className="shared-image-picker-info">
-        <small id={`${id}-hint`}>JPG, PNG, WebP · Tối đa 10 MB</small>
-        <small>Ảnh ngang, tỷ lệ đề xuất 16:9.</small>
-        {value && <button type="button" disabled={disabled || busy} onClick={() => input.current?.click()}>
-          <Upload size={16} aria-hidden="true" /> Đổi ảnh
-        </button>}
-      </div>
+        <button
+          type="button"
+          className="shared-image-dropzone"
+          disabled={disabled || busy}
+          onClick={() => input.current?.click()}
+          aria-label={value ? "Đổi ảnh bìa" : "Chọn ảnh bìa"}
+          aria-describedby={`${id}-hint`}
+        >
+          {value ? (
+            <Image
+              src={value}
+              alt="Ảnh bìa đã chọn"
+              width={480}
+              height={270}
+              unoptimized
+              className="shared-image-preview"
+            />
+          ) : (
+            <>
+              <ImagePlus size={28} strokeWidth={1.5} aria-hidden="true" />
+              <span>Chọn ảnh bìa</span>
+            </>
+          )}
+        </button>
+        <div className="shared-image-picker-info">
+          <small id={`${id}-hint`}>JPG, PNG, WebP · Tối đa 10 MB</small>
+          <small>Ảnh ngang, tỷ lệ đề xuất 16:9.</small>
+          {value && (
+            <button
+              type="button"
+              disabled={disabled || busy}
+              onClick={() => input.current?.click()}
+            >
+              <Upload size={16} aria-hidden="true" /> Đổi ảnh
+            </button>
+          )}
+        </div>
       </div>
       <input
         id={id}

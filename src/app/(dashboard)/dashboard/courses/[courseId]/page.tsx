@@ -79,7 +79,7 @@ async function Overview({ params }: { params: Promise<{ courseId: string }> }) {
               <ul>
                 {course.prerequisites.map((text, index) => (
                   <li key={index}>
-                      <ArrowRight size={14} aria-hidden="true" />
+                    <ArrowRight size={14} aria-hidden="true" />
                     <span>{text}</span>
                   </li>
                 ))}
@@ -95,7 +95,7 @@ async function Overview({ params }: { params: Promise<{ courseId: string }> }) {
               <ul>
                 {course.targetAudience.map((text, index) => (
                   <li key={index}>
-                      <ArrowRight size={14} aria-hidden="true" />
+                    <ArrowRight size={14} aria-hidden="true" />
                     <span>{text}</span>
                   </li>
                 ))}
@@ -114,7 +114,10 @@ async function Overview({ params }: { params: Promise<{ courseId: string }> }) {
           {
             label: "Mục tiêu học tập",
             content: (
-              <section className="course-learning-outcomes" aria-label="Mục tiêu học tập">
+              <section
+                className="course-learning-outcomes"
+                aria-label="Mục tiêu học tập"
+              >
                 <ul className="course-outcomes">
                   {course.learningOutcomes.map((text, index) => (
                     <li key={index}>

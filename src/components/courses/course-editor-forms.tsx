@@ -7,7 +7,10 @@ import type { LearningItem } from "@/features/courses/learning-types";
 import { CourseUpload } from "./course-upload";
 import { ImageUpload } from "@/components/shared/image-upload";
 import { MultiValueInput } from "@/components/shared/multi-value-input";
-import { categorySuggestions, CourseFieldDropdown } from "./course-field-options";
+import {
+  categorySuggestions,
+  CourseFieldDropdown,
+} from "./course-field-options";
 import { uploadCourseImage } from "@/lib/cloudinary/course-image";
 import { CourseContent } from "./course-content";
 import { CourseLearnerInfo } from "./course-learner-info";
@@ -157,8 +160,16 @@ export function CourseSettingsForm({
         </legend>
         <h2 className="settings-section-title">Phân loại khóa học</h2>
         <div className="course-settings-metadata">
-          <CourseFieldDropdown kind="level" defaultValue={course.level ?? ""} onChange={onDirty} />
-          <CourseFieldDropdown kind="language" defaultValue={course.language} onChange={onDirty} />
+          <CourseFieldDropdown
+            kind="level"
+            defaultValue={course.level ?? ""}
+            onChange={onDirty}
+          />
+          <CourseFieldDropdown
+            kind="language"
+            defaultValue={course.language}
+            onChange={onDirty}
+          />
         </div>
         <MultiValueInput
           name="category"
