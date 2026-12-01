@@ -1,6 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import {
+  matchesOAuthState,
+  oauthCookie,
+  oauthCookieOptions,
+} from "@/lib/oauth-server";
+import {
   assertSessionDeployment,
   gatewayFetch,
   setSessionCookies,
@@ -12,6 +17,16 @@ export async function GET(
   { params }: { params: Promise<{ provider: string }> },
 ) {
   const { provider } = await params;
+  const finish = (response: NextResponse) => {
+    if (provider === "google" || provider === "github")
+      response.cookies.set(oauthCookie(provider), "", {
+        ...oauthCookieOptions(provider),
+        maxAge: 0,
+      });
+    response.headers.set("Cache-Control", "no-store");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
+  };
   if (provider !== "google" && provider !== "github") {
     return NextResponse.redirect(
       new URL("/login?error=invalid_provider", request.url),
@@ -20,9 +35,19 @@ export async function GET(
 
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state");
+  if (
+    !matchesOAuthState(state, request.cookies.get(oauthCookie(provider))?.value)
+  )
+    return finish(
+      NextResponse.redirect(
+        new URL("/login?error=oauth_invalid_state", request.url),
+      ),
+    );
   if (!code) {
-    return NextResponse.redirect(
-      new URL("/login?error=oauth_missing_code", request.url),
+    return finish(
+      NextResponse.redirect(
+        new URL("/login?error=oauth_missing_code", request.url),
+      ),
     );
   }
 
@@ -43,8 +68,10 @@ export async function GET(
     );
 
     if (!upstream.ok) {
-      return NextResponse.redirect(
-        new URL("/login?error=oauth_failed", request.url),
+      return finish(
+        NextResponse.redirect(
+          new URL("/login?error=oauth_failed", request.url),
+        ),
       );
     }
 
@@ -57,17 +84,21 @@ export async function GET(
       parsed.data.data.user.status === "INACTIVE" ||
       Date.parse(parsed.data.data.refreshExpiresAt) <= Date.now()
     ) {
-      return NextResponse.redirect(
-        new URL("/login?error=invalid_session", request.url),
+      return finish(
+        NextResponse.redirect(
+          new URL("/login?error=invalid_session", request.url),
+        ),
       );
     }
 
     const response = NextResponse.redirect(new URL("/dashboard", request.url));
     setSessionCookies(response, parsed.data.data);
-    return response;
+    return finish(response);
   } catch {
-    return NextResponse.redirect(
-      new URL("/login?error=oauth_unavailable", request.url),
+    return finish(
+      NextResponse.redirect(
+        new URL("/login?error=oauth_unavailable", request.url),
+      ),
     );
   }
 }

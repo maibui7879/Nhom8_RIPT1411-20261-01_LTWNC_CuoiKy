@@ -1,0 +1,42 @@
+// Local mirror of the backend contract. Keep synchronized with packages/contracts.
+import type { ApiResponse, Uuid } from "./common";
+
+export type UserRole = "ADMIN" | "INSTRUCTOR" | "STUDENT";
+export type AccountStatus = "ACTIVE" | "INACTIVE";
+
+export interface AuthUser {
+  id: Uuid;
+  email: string;
+  role: UserRole;
+  status?: AccountStatus;
+}
+
+export interface JwtClaims {
+  sub: Uuid;
+  email: string;
+  role: UserRole;
+  iss: "identity-service";
+  iat: number;
+  exp: number;
+}
+
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  /** Public signup is STUDENT only; Instructor is provisioned by an Admin. */
+  role?: "STUDENT";
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginData {
+  accessToken: string;
+  tokenType: "Bearer";
+  expiresIn: number;
+  user: AuthUser;
+}
+
+export type LoginResponse = ApiResponse<LoginData>;

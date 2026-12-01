@@ -158,13 +158,17 @@ async function StudentOverview({ catalog }: { catalog?: ReactNode }) {
                     <div className="learning-course-copy">
                       <div className="learning-course-meta">
                         <span>
-                          {metadata[index]?.category ||
+                          {(Array.isArray(metadata[index]?.category)
+                            ? (metadata[index]!.category as string[]).join(
+                                " · ",
+                              )
+                            : metadata[index]?.category) ||
                             statusLabels[course.status] ||
                             course.status}
                         </span>
                       </div>
                       <h3>
-                        <Link href={paths.course(course.courseId)}>
+                        <Link href={paths.learn(course.courseId)}>
                           {course.title}
                         </Link>
                       </h3>
@@ -189,11 +193,10 @@ async function StudentOverview({ catalog }: { catalog?: ReactNode }) {
                           {statusLabels[course.status] || course.status}
                         </span>
                         <Link
-                          href={paths.course(course.courseId)}
+                          href={paths.learn(course.courseId)}
                           className="reference-button"
                         >
-                          Xem khóa học{" "}
-                          <ArrowRight size={14} aria-hidden="true" />
+                          Vào học <ArrowRight size={14} aria-hidden="true" />
                         </Link>
                       </div>
                     </div>
@@ -345,7 +348,7 @@ async function InstructorOverview() {
                   href={
                     course.status === "PUBLISHED"
                       ? paths.course(course.id)
-                      : "/dashboard/instructor/courses"
+                      : paths.editCourse(course.id)
                   }
                   className="reference-button reference-button-soft"
                 >

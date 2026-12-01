@@ -1,7 +1,10 @@
 export class BodyTooLarge extends Error {}
 
 // Count actual bytes too: Content-Length can be missing or dishonest.
-export async function readBody(request: Request, limit: number) {
+export async function readBody(
+  request: Pick<Request, "headers" | "body">,
+  limit: number,
+) {
   const length = request.headers.get("content-length");
   if (length && (!/^\d+$/.test(length) || Number(length) > limit))
     throw new BodyTooLarge();

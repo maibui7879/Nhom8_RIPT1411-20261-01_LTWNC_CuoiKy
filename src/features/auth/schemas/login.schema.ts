@@ -7,7 +7,6 @@ export const loginSchema = z.object({
     .min(1, "Vui lòng nhập email")
     .pipe(z.email("Email không hợp lệ")),
   password: z.string().min(1, "Vui lòng nhập mật khẩu"),
-  rememberMe: z.boolean().optional(),
 });
 
 export type LoginFormValues = z.infer<typeof loginSchema>;

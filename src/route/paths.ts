@@ -5,12 +5,16 @@ export const paths = {
   courses: "/dashboard/courses",
   instructorCourses: "/dashboard/instructor/courses",
   newCourse: "/dashboard/instructor/courses/new",
+  editCourse: (courseId: string) =>
+    `/dashboard/instructor/courses/${encodeURIComponent(courseId)}/edit`,
   // Legacy URL only; the Explore page has been removed.
   explore: "/dashboard/explore",
   profile: "/dashboard/profile",
   notifications: "/dashboard/notifications",
   course: (courseId: string) =>
     `/dashboard/courses/${encodeURIComponent(courseId)}`,
+  learn: (courseId: string, itemId?: string) =>
+    `/dashboard/courses/${encodeURIComponent(courseId)}/learn${itemId ? `?item=${encodeURIComponent(itemId)}` : ""}`,
 } as const;
 
 // Retained for existing callers; no dashboard URL is public.

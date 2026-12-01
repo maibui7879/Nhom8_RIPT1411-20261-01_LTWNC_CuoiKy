@@ -1,74 +1,97 @@
+import type {
+  LearningDashboardData,
+  CourseProgressData,
+  LessonProgressData,
+  ItemProgressData,
+  LearningResumeData,
+  RecommendationData,
+  CertificateData,
+  CertificateVerificationData,
+  LearningAnalyticsData,
+  CompleteLessonRequest,
+  CompleteItemRequest,
+  SaveResumeRequest,
+} from "@/lib/contracts/learning";
+import type {
+  LearnerAssessmentSummary,
+  LearnerProgressSummary,
+} from "@/lib/contracts/reporting";
+import type { PageData } from "@/lib/types";
+import type {
+  CourseChapterAccessData,
+  LearningAnalyticsQuery,
+} from "@/lib/contracts/learning";
 import { apiRequest, authenticatedApiRequest } from "@/lib/api-client";
 import type { ApiResponse, PageQuery } from "@/lib/types";
 
 export const learningApi = {
-  getDashboard<T>() {
-    return authenticatedApiRequest<ApiResponse<T>>(
+  getDashboard() {
+    return authenticatedApiRequest<ApiResponse<LearningDashboardData>>(
       "/api/v1/learning/me/dashboard",
       {},
     );
   },
 
-  getCourseProgress<T>(courseId: string) {
-    return authenticatedApiRequest<ApiResponse<T>>(
+  getCourseProgress(courseId: string) {
+    return authenticatedApiRequest<ApiResponse<CourseProgressData>>(
       `/api/v1/learning/courses/${encodeURIComponent(courseId)}/progress`,
       {},
     );
   },
 
-  getLessonProgress<T>(lessonId: string) {
-    return authenticatedApiRequest<ApiResponse<T>>(
+  getLessonProgress(lessonId: string) {
+    return authenticatedApiRequest<ApiResponse<LessonProgressData>>(
       `/api/v1/learning/lessons/${encodeURIComponent(lessonId)}/progress`,
       {},
     );
   },
 
-  completeLesson<T>(lessonId: string, input: unknown) {
-    return authenticatedApiRequest<ApiResponse<T>, unknown>(
+  completeLesson(lessonId: string, input: CompleteLessonRequest) {
+    return authenticatedApiRequest<ApiResponse<LessonProgressData>>(
       `/api/v1/learning/lessons/${encodeURIComponent(lessonId)}/completion`,
       { body: input, method: "PUT" },
     );
   },
 
-  completeItem<T>(itemId: string, input: unknown) {
-    return authenticatedApiRequest<ApiResponse<T>, unknown>(
+  completeItem(itemId: string, input: CompleteItemRequest) {
+    return authenticatedApiRequest<ApiResponse<ItemProgressData>>(
       `/api/v1/learning/items/${encodeURIComponent(itemId)}/completion`,
       { body: input, method: "PUT" },
     );
   },
 
-  getResume<T>(courseId: string) {
-    return authenticatedApiRequest<ApiResponse<T | null>>(
+  getResume(courseId: string) {
+    return authenticatedApiRequest<ApiResponse<LearningResumeData | null>>(
       `/api/v1/learning/courses/${encodeURIComponent(courseId)}/resume`,
       {},
     );
   },
 
-  saveResume<T>(courseId: string, input: unknown) {
-    return authenticatedApiRequest<ApiResponse<T>, unknown>(
+  saveResume(courseId: string, input: SaveResumeRequest) {
+    return authenticatedApiRequest<ApiResponse<LearningResumeData>>(
       `/api/v1/learning/courses/${encodeURIComponent(courseId)}/resume`,
       { body: input, method: "PUT" },
     );
   },
 
-  getChapterAccess<T>(courseId: string) {
-    return authenticatedApiRequest<ApiResponse<T>>(
+  getChapterAccess(courseId: string) {
+    return authenticatedApiRequest<ApiResponse<CourseChapterAccessData>>(
       `/api/v1/learning/courses/${encodeURIComponent(courseId)}/chapters/access`,
       {},
     );
   },
 
-  getRecommendations<T>() {
-    return authenticatedApiRequest<ApiResponse<T>>(
+  getRecommendations(query?: PageQuery) {
+    return authenticatedApiRequest<ApiResponse<PageData<RecommendationData>>>(
       "/api/v1/learning/me/recommendations",
-      {},
+      { query },
     );
   },
 
-  getMyCertificates<T>() {
-    return authenticatedApiRequest<ApiResponse<T>>(
+  getMyCertificates(query?: PageQuery) {
+    return authenticatedApiRequest<ApiResponse<PageData<CertificateData>>>(
       "/api/v1/learning/me/certificates",
-      {},
+      { query },
     );
   },
 
@@ -81,30 +104,33 @@ export const learningApi = {
     );
   },
 
-  verifyCertificate<T>(code: string) {
-    return apiRequest<ApiResponse<T>>(
+  verifyCertificate(code: string) {
+    return apiRequest<ApiResponse<CertificateVerificationData>>(
       `/api/v1/certificates/verify/${encodeURIComponent(code)}`,
     );
   },
 
-  getQuizScores<T>(courseId: string, mine = true) {
-    return authenticatedApiRequest<ApiResponse<T>>(
+  getQuizScores(courseId: string, mine = true, query?: PageQuery) {
+    return authenticatedApiRequest<
+      ApiResponse<PageData<LearnerAssessmentSummary>>
+    >(
       `/api/v1/learning/courses/${encodeURIComponent(courseId)}/${mine ? "me/" : ""}quiz-scores`,
-      {},
-    );
-  },
-
-  getInstructorLearners<T>(courseId: string, query?: PageQuery) {
-    return authenticatedApiRequest<ApiResponse<T>>(
-      `/api/v1/learning/courses/${encodeURIComponent(courseId)}/learners`,
       { query },
     );
   },
 
-  getInstructorAnalytics<T>(courseId: string) {
-    return authenticatedApiRequest<ApiResponse<T>>(
+  getInstructorLearners(courseId: string, query?: PageQuery) {
+    return authenticatedApiRequest<
+      ApiResponse<PageData<LearnerProgressSummary>>
+    >(`/api/v1/learning/courses/${encodeURIComponent(courseId)}/learners`, {
+      query,
+    });
+  },
+
+  getInstructorAnalytics(courseId: string, query?: LearningAnalyticsQuery) {
+    return authenticatedApiRequest<ApiResponse<LearningAnalyticsData>>(
       `/api/v1/learning/courses/${encodeURIComponent(courseId)}/analytics`,
-      {},
+      { query },
     );
   },
 };

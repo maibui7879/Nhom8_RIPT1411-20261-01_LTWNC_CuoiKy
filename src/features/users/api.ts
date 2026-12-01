@@ -1,36 +1,58 @@
+import type {
+  UserProfile,
+  UpdateProfileRequest,
+  ChangePasswordRequest,
+  AdminUserQuery,
+  UpdateAccountStatusRequest,
+  UpdateUserRoleRequest,
+  UserAuditData,
+  RoleRequestData,
+  AdminRoleRequestData,
+  CreateRoleRequest,
+  ReviewRoleRequest,
+  RoleRequestStatus,
+} from "./types";
+import type { PageData, PageQuery } from "@/lib/types";
 import { authenticatedApiRequest } from "@/lib/api-client";
 import type { ApiResponse } from "@/lib/types";
+import type { UserSummary } from "@/lib/contracts/identity";
 
 export const usersApi = {
-  getMe<T>() {
-    return authenticatedApiRequest<ApiResponse<T>>("/api/v1/users/me", {});
+  getMe() {
+    return authenticatedApiRequest<ApiResponse<UserProfile>>(
+      "/api/v1/users/me",
+      {},
+    );
   },
 
-  updateMe<T>(input: unknown) {
-    return authenticatedApiRequest<ApiResponse<T>, unknown>(
+  updateMe(input: UpdateProfileRequest) {
+    return authenticatedApiRequest<ApiResponse<UserProfile>>(
       "/api/v1/users/me",
       { body: input, method: "PATCH" },
     );
   },
 
-  getProfile<T>() {
-    return authenticatedApiRequest<ApiResponse<T>>(
+  getProfile() {
+    return authenticatedApiRequest<ApiResponse<UserProfile>>(
       "/api/v1/users/me/profile",
       {},
     );
   },
 
-  updateProfile<T>(input: unknown) {
-    return authenticatedApiRequest<ApiResponse<T>, unknown>(
+  updateProfile(input: UpdateProfileRequest) {
+    return authenticatedApiRequest<ApiResponse<UserProfile>>(
       "/api/v1/users/me/profile",
       { body: input, method: "PATCH" },
     );
   },
 
   deleteProfile() {
-    return authenticatedApiRequest<void>("/api/v1/users/me/profile", {
-      method: "DELETE",
-    });
+    return authenticatedApiRequest<ApiResponse<UserProfile>>(
+      "/api/v1/users/me/profile",
+      {
+        method: "DELETE",
+      },
+    );
   },
 
   deactivateMe() {
@@ -39,22 +61,22 @@ export const usersApi = {
     });
   },
 
-  updatePassword(input: unknown) {
-    return authenticatedApiRequest<unknown, unknown>(
+  updatePassword(input: ChangePasswordRequest) {
+    return authenticatedApiRequest<void, ChangePasswordRequest>(
       "/api/v1/users/me/password",
       { body: input, method: "POST" },
     );
   },
 
-  getRoleRequests<T>() {
-    return authenticatedApiRequest<ApiResponse<T>>(
+  getRoleRequests() {
+    return authenticatedApiRequest<ApiResponse<RoleRequestData[]>>(
       "/api/v1/users/me/role-requests",
       {},
     );
   },
 
-  createRoleRequest<T>(input: unknown) {
-    return authenticatedApiRequest<ApiResponse<T>, unknown>(
+  createRoleRequest(input: CreateRoleRequest) {
+    return authenticatedApiRequest<ApiResponse<RoleRequestData>>(
       "/api/v1/users/me/role-requests",
       {
         body: input,
@@ -65,52 +87,45 @@ export const usersApi = {
 };
 
 export const adminUsersApi = {
-  list<T>(query?: Record<string, string | number>) {
-    return authenticatedApiRequest<ApiResponse<T>>("/api/v1/admin/users", {
-      query,
-    });
+  list(query?: AdminUserQuery) {
+    return authenticatedApiRequest<ApiResponse<PageData<UserSummary>>>(
+      "/api/v1/admin/users",
+      {
+        query,
+      },
+    );
   },
 
-  listAudits<T>(userId: string, query?: object) {
-    return authenticatedApiRequest<ApiResponse<T>>(
+  listAudits(userId: string, query?: PageQuery) {
+    return authenticatedApiRequest<ApiResponse<PageData<UserAuditData>>>(
       `/api/v1/admin/users/${encodeURIComponent(userId)}/audit`,
       { query },
     );
   },
 
-  updateRole<T>(
-    userId: string,
-    input: {
-      role: "ADMIN" | "INSTRUCTOR" | "STUDENT";
-      reason: string;
-      expectedVersion: number;
-    },
-  ) {
-    return authenticatedApiRequest<ApiResponse<T>, typeof input>(
+  updateRole(userId: string, input: UpdateUserRoleRequest) {
+    return authenticatedApiRequest<ApiResponse<UserProfile>, typeof input>(
       `/api/v1/admin/users/${encodeURIComponent(userId)}/role`,
       { body: input, method: "PATCH" },
     );
   },
 
-  updateStatus<T>(
-    userId: string,
-    input: { status: "ACTIVE" | "INACTIVE"; expectedVersion: number },
-  ) {
-    return authenticatedApiRequest<ApiResponse<T>, typeof input>(
+  updateStatus(userId: string, input: UpdateAccountStatusRequest) {
+    return authenticatedApiRequest<ApiResponse<UserProfile>, typeof input>(
       `/api/v1/admin/users/${encodeURIComponent(userId)}/status`,
       { body: input, method: "PATCH" },
     );
   },
 
-  listRoleRequests<T>() {
-    return authenticatedApiRequest<ApiResponse<T>>(
+  listRoleRequests(query?: { status?: RoleRequestStatus }) {
+    return authenticatedApiRequest<ApiResponse<AdminRoleRequestData[]>>(
       "/api/v1/admin/users/role-requests",
-      {},
+      { query },
     );
   },
 
-  reviewRoleRequest<T>(requestId: string, input: unknown) {
-    return authenticatedApiRequest<ApiResponse<T>, unknown>(
+  reviewRoleRequest(requestId: string, input: ReviewRoleRequest) {
+    return authenticatedApiRequest<ApiResponse<RoleRequestData>>(
       `/api/v1/admin/users/role-requests/${encodeURIComponent(requestId)}/review`,
       { body: input, method: "PATCH" },
     );

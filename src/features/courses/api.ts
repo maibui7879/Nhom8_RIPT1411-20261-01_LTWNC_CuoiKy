@@ -1,3 +1,9 @@
+import type {
+  CourseOutlineData,
+  InstructorCourseQuery,
+} from "@/lib/contracts/course";
+import type { EnrollmentSnapshotData } from "@/lib/contracts/enrollment";
+import type { EnrolledCourseData } from "@/lib/contracts/course";
 import { apiRequest, authenticatedApiRequest } from "@/lib/api-client";
 import type {
   ApiResponse,
@@ -20,8 +26,8 @@ export const coursesApi = {
     );
   },
 
-  getOutline<T>(courseId: string) {
-    return authenticatedApiRequest<ApiResponse<T>>(
+  getOutline(courseId: string) {
+    return authenticatedApiRequest<ApiResponse<CourseOutlineData>>(
       `/api/v1/courses/${encodeURIComponent(courseId)}/outline`,
       {},
     );
@@ -54,24 +60,22 @@ export const coursesApi = {
     );
   },
 
-  listInstructorCourses<T>(
-    query?: CourseQuery & { status?: Course["status"] },
-  ) {
-    return authenticatedApiRequest<ApiResponse<PageData<T>>>(
+  listInstructorCourses(query?: InstructorCourseQuery) {
+    return authenticatedApiRequest<ApiResponse<PageData<Course>>>(
       "/api/v1/instructor/courses",
       { query },
     );
   },
 
-  enroll<T>(courseId: string, input?: unknown) {
-    return authenticatedApiRequest<ApiResponse<T>, unknown>(
+  enroll(courseId: string) {
+    return authenticatedApiRequest<ApiResponse<EnrollmentSnapshotData>>(
       `/api/v1/courses/${encodeURIComponent(courseId)}/enrollments`,
-      { body: input, method: "POST" },
+      { method: "POST" },
     );
   },
 
-  getMyEnrollments<T>(query?: { page?: number; limit?: number }) {
-    return authenticatedApiRequest<ApiResponse<PageData<T>>>(
+  getMyEnrollments(query?: { page?: number; limit?: number }) {
+    return authenticatedApiRequest<ApiResponse<PageData<EnrolledCourseData>>>(
       "/api/v1/enrollments/me",
       { query },
     );

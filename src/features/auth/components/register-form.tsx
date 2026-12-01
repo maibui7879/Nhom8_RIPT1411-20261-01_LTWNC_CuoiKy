@@ -47,6 +47,9 @@ function calculatePasswordStrength(password: string): {
 
 function mapRegisterError(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (error.status === 504) {
+      return "Máy chủ phản hồi quá lâu nên chưa xác định được kết quả đăng ký. Tài khoản có thể đã được tạo. Nếu nhận được OTP, hãy tiếp tục xác thực email.";
+    }
     if (error.status === 409) {
       return "Email này đã được đăng ký tài khoản.";
     }
@@ -68,6 +71,8 @@ export function RegisterForm() {
     handleSubmit,
     control,
     setError,
+    trigger,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -97,6 +102,12 @@ export function RegisterForm() {
       });
       router.push(`/verify-otp?email=${encodeURIComponent(normalizedEmail)}`);
     } catch (error) {
+      if (error instanceof ApiClientError && error.status === 504) {
+        router.push(
+          `/verify-otp?email=${encodeURIComponent(values.email.trim())}&pending=1`,
+        );
+        return;
+      }
       if (error instanceof ApiClientError && error.status === 409) {
         setError("email", { type: "server", message: mapRegisterError(error) });
         return;
@@ -131,10 +142,6 @@ export function RegisterForm() {
         <h1 className="text-3xl font-bold tracking-tight text-slate-900">
           Tạo tài khoản học viên mới
         </h1>
-        <p className="text-sm text-slate-500">
-          Gia nhập cộng đồng hơn 50.000 học viên tại Lumina LMS để bắt đầu hành
-          trình học tập.
-        </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -390,6 +397,20 @@ export function RegisterForm() {
             {errors.root.server.message}
           </div>
         )}
+
+        <button
+          type="button"
+          disabled={isSubmitting}
+          onClick={async () => {
+            if (await trigger("email"))
+              router.push(
+                `/verify-otp?email=${encodeURIComponent(getValues("email").trim())}&pending=1`,
+              );
+          }}
+          className="block text-sm font-medium text-[#0284c7] hover:underline disabled:opacity-50"
+        >
+          Đã có mã OTP? Nhập mã xác thực
+        </button>
 
         <button
           type="submit"

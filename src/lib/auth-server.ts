@@ -2,9 +2,11 @@ import { cookies } from "next/headers";
 import { connection, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import type { AuthUser } from "./types";
+import { getGatewayBaseUrl } from "./gateway-config";
 
 export const ACCESS_COOKIE = "lms_access";
 export const REFRESH_COOKIE = "lms_refresh";
+const MAX_ACCESS_SECONDS = 604800;
 export const userSchema = z.object({
   id: z.string().min(1),
   email: z.string().email(),
@@ -16,7 +18,7 @@ export const tokenSessionSchema = z.object({
   accessToken: z.string().min(1).max(3800),
   refreshToken: z.string().min(1).max(3800),
   tokenType: z.literal("Bearer"),
-  expiresIn: z.number().int().positive().max(604800),
+  expiresIn: z.number().int().positive().max(MAX_ACCESS_SECONDS),
   refreshExpiresAt: z.string().datetime(),
   user: userSchema,
 });
@@ -37,11 +39,7 @@ export function isSameOrigin(request: NextRequest): boolean {
 }
 
 export async function gatewayFetch(path: string, init: RequestInit = {}) {
-  const base =
-    process.env.API_GATEWAY_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    "http://localhost:3000";
-  return fetch(new URL(path, base), {
+  return fetch(new URL(path, getGatewayBaseUrl()), {
     ...init,
     cache: "no-store",
     redirect: "manual",
@@ -131,7 +129,7 @@ export function isRevoked(refreshToken?: string) {
 
 export async function revokeSession(refreshToken: string) {
   assertSessionDeployment();
-  // Retain a tombstone beyond the maximum accepted access lifetime (24 hours).
+  // Retain a tombstone beyond the maximum accepted access lifetime (7 days).
   // Backend revocation remains authoritative for refresh tokens.
   for (const [key, until] of revoked)
     if (until <= Date.now()) revoked.delete(key);
@@ -141,7 +139,7 @@ export async function revokeSession(refreshToken: string) {
     visited.add(current);
     if (!revoked.has(current) && revoked.size >= 10000)
       throw new Error("Session revocation capacity exceeded");
-    revoked.set(current, Date.now() + 2 * 86400000);
+    revoked.set(current, Date.now() + (MAX_ACCESS_SECONDS + 86400) * 1000);
     const entry = refreshes.get(current);
     if (!entry) return current;
     entry.revoked = true;

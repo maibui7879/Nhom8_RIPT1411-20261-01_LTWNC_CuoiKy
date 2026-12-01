@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { courseService } from "@/services/course.service";
 import { ApiClientError } from "@/lib/api-client";
-import { loginForCourse } from "@/route/paths";
+import { loginForCourse, paths } from "@/route/paths";
 
 export function EnrollButton({ courseId }: { courseId: string }) {
   const { user, loading } = useAuth();
@@ -24,13 +24,20 @@ export function EnrollButton({ courseId }: { courseId: string }) {
   if (user.role !== "STUDENT")
     return <p>Ghi danh khóa học dành cho tài khoản học viên.</p>;
   if (enrolledUserId === user.id)
-    return <p role="status">Bạn đã ghi danh khóa học này.</p>;
+    return (
+      <div>
+        <p role="status">Bạn đã ghi danh khóa học này.</p>
+        <Link className="course-action" href={paths.learn(courseId)}>
+          Vào học
+        </Link>
+      </div>
+    );
 
   return (
     <div>
       <button
         type="button"
-        className="shell-sign-in"
+        className="course-action"
         disabled={pending}
         onClick={async () => {
           setPending(true);

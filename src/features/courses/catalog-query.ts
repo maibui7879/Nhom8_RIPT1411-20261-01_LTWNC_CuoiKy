@@ -17,8 +17,23 @@ export function getCatalogQuery(params: CatalogSearchParams): CourseQuery {
     typeof params.category === "string"
       ? params.category.trim().slice(0, 200)
       : "";
-  const sort = params.sort === "title" ? "title" : undefined;
-  const direction = params.direction === "asc" ? "asc" : undefined;
+  const order = typeof params.order === "string" ? params.order : "";
+  const validOrder = [
+    "createdAt:desc",
+    "createdAt:asc",
+    "title:asc",
+    "title:desc",
+  ].includes(order);
+  const sort = validOrder
+    ? (order.split(":")[0] as CourseQuery["sort"])
+    : params.sort === "title"
+      ? "title"
+      : undefined;
+  const direction = validOrder
+    ? (order.split(":")[1] as CourseQuery["direction"])
+    : params.direction === "asc"
+      ? "asc"
+      : undefined;
   return {
     page,
     limit: 6,

@@ -5,8 +5,8 @@ export const registerSchema = z
     displayName: z
       .string()
       .trim()
-      .min(2, "Họ và tên phải có ít nhất 2 ký tự")
-      .max(100, "Họ và tên tối đa 100 ký tự"),
+      .min(1, "Vui lòng nhập họ và tên")
+      .max(120, "Họ và tên tối đa 120 ký tự"),
     email: z
       .string()
       .trim()
@@ -15,7 +15,7 @@ export const registerSchema = z
     password: z
       .string()
       .min(8, "Mật khẩu phải có ít nhất 8 ký tự")
-      .max(128, "Mật khẩu tối đa 128 ký tự"),
+      .max(72, "Mật khẩu tối đa 72 ký tự"),
     confirmPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu"),
     acceptTerms: z.literal(true, {
       error: "Bạn cần đồng ý với Điều khoản dịch vụ và Chính sách bảo mật",
@@ -52,10 +52,7 @@ export type ForgotPasswordEmailValues = z.infer<
 
 export const resetPasswordSchema = z
   .object({
-    newPassword: z
-      .string()
-      .min(8, "Mật khẩu mới phải có ít nhất 8 ký tự")
-      .max(128, "Mật khẩu tối đa 128 ký tự"),
+    newPassword: z.string().min(8, "Mật khẩu mới phải có ít nhất 8 ký tự"),
     confirmPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu mới"),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {

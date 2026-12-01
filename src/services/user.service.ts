@@ -1,21 +1,29 @@
+import type {
+  UpdateProfileRequest,
+  ChangePasswordRequest,
+  CreateRoleRequest,
+  AdminUserQuery,
+  UpdateUserRoleRequest,
+  UpdateAccountStatusRequest,
+} from "@/features/users/types";
 import { adminUsersApi, usersApi } from "@/features/users/api";
 import { unwrapApiResponse } from "./api-result";
 
 export const userService = {
-  async getCurrentUser<T>() {
-    return unwrapApiResponse(usersApi.getMe<T>());
+  async getCurrentUser() {
+    return unwrapApiResponse(usersApi.getMe());
   },
 
-  async updateCurrentUser<T>(input: unknown) {
-    return unwrapApiResponse(usersApi.updateMe<T>(input));
+  async updateCurrentUser(input: UpdateProfileRequest) {
+    return unwrapApiResponse(usersApi.updateMe(input));
   },
 
-  async getMyProfile<T>() {
-    return unwrapApiResponse(usersApi.getProfile<T>());
+  async getMyProfile() {
+    return unwrapApiResponse(usersApi.getProfile());
   },
 
-  async updateMyProfile<T>(input: unknown) {
-    return unwrapApiResponse(usersApi.updateProfile<T>(input));
+  async updateMyProfile(input: UpdateProfileRequest) {
+    return unwrapApiResponse(usersApi.updateProfile(input));
   },
 
   deleteMyProfile() {
@@ -26,37 +34,27 @@ export const userService = {
     return usersApi.deactivateMe();
   },
 
-  updatePassword(input: unknown) {
+  updatePassword(input: ChangePasswordRequest) {
     return usersApi.updatePassword(input);
   },
 
-  async getMyRoleRequests<T>() {
-    return unwrapApiResponse(usersApi.getRoleRequests<T>());
+  async getMyRoleRequests() {
+    return unwrapApiResponse(usersApi.getRoleRequests());
   },
 
-  async requestRole<T>(input: unknown) {
-    return unwrapApiResponse(usersApi.createRoleRequest<T>(input));
+  async requestRole(input: CreateRoleRequest) {
+    return unwrapApiResponse(usersApi.createRoleRequest(input));
   },
 
-  async listUsers<T>(query?: Record<string, string | number>) {
-    return unwrapApiResponse(adminUsersApi.list<T>(query));
+  async listUsers(query?: AdminUserQuery) {
+    return unwrapApiResponse(adminUsersApi.list(query));
   },
 
-  async changeUserRole<T>(
-    userId: string,
-    input: {
-      role: "ADMIN" | "INSTRUCTOR" | "STUDENT";
-      reason: string;
-      expectedVersion: number;
-    },
-  ) {
-    return unwrapApiResponse(adminUsersApi.updateRole<T>(userId, input));
+  async changeUserRole(userId: string, input: UpdateUserRoleRequest) {
+    return unwrapApiResponse(adminUsersApi.updateRole(userId, input));
   },
 
-  async changeUserStatus<T>(
-    userId: string,
-    input: { status: "ACTIVE" | "INACTIVE"; expectedVersion: number },
-  ) {
-    return unwrapApiResponse(adminUsersApi.updateStatus<T>(userId, input));
+  async changeUserStatus(userId: string, input: UpdateAccountStatusRequest) {
+    return unwrapApiResponse(adminUsersApi.updateStatus(userId, input));
   },
 };

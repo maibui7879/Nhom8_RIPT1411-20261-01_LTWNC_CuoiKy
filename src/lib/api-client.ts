@@ -1,3 +1,5 @@
+import { getGatewayBaseUrl } from "./gateway-config";
+
 export type QueryValue =
   | string
   | number
@@ -59,16 +61,6 @@ function isStringArray(value: unknown): value is string[] {
   );
 }
 
-function getApiBaseUrl(): string {
-  return (
-    (typeof window === "undefined" ? process.env.API_GATEWAY_URL : undefined)
-      ?.trim()
-      .replace(/\/+$/, "") ||
-    process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "") ||
-    "http://localhost:3000"
-  );
-}
-
 export function buildApiUrl(path: string, query?: object): URL {
   let decodedPath: string;
   try {
@@ -90,7 +82,7 @@ export function buildApiUrl(path: string, query?: object): URL {
     throw new Error("Only public /api/v1 Gateway routes can be requested");
   }
 
-  const url = new URL(path, `${getApiBaseUrl()}/`);
+  const url = new URL(path, `${getGatewayBaseUrl()}/`);
   for (const [key, value] of Object.entries(query ?? {}) as [
     string,
     unknown,

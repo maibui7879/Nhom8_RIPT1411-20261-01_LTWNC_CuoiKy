@@ -1,16 +1,15 @@
 import { authenticatedApiRequest } from "@/lib/api-client";
 import type { ApiResponse, PageData, PageQuery } from "@/lib/types";
 
+import type { NotificationType } from "@/lib/contracts/notification-event";
+export type { NotificationType } from "@/lib/contracts/notification-event";
+
 export interface Notification {
   id: string;
-  courseId: string;
+  courseId: string | null;
   revisionId: string | null;
-  type:
-    | "ENROLLMENT_SUCCEEDED"
-    | "COURSE_APPROVED"
-    | "COURSE_REJECTED"
-    | "REVISION_APPROVED"
-    | "REVISION_REJECTED";
+  resourceId?: string | null;
+  type: NotificationType;
   title: string;
   message: string;
   createdAt: string;

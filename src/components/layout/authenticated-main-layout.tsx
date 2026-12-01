@@ -5,8 +5,8 @@ import { paths } from "@/route/paths";
 import Loading from "@/app/loading";
 
 async function AuthenticatedContent({ children }: { children: ReactNode }) {
-  await requireUser(paths.dashboard);
-  return <MainLayout>{children}</MainLayout>;
+  const user = await requireUser(paths.dashboard);
+  return <MainLayout initialUser={user}>{children}</MainLayout>;
 }
 
 export function AuthenticatedMainLayout({ children }: { children: ReactNode }) {

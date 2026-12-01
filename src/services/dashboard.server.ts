@@ -1,26 +1,10 @@
 import { serverApiRequest } from "@/lib/server-api";
 import type { ApiResponse, Course, PageData } from "@/lib/types";
 
-// Fields rendered below follow the LearningDashboardData contract. They are
-// progress of the learner, never progress of authoring a course.
-export interface LearningDashboard {
-  courses: {
-    courseId: string;
-    title: string;
-    status: string;
-    progressPercent: number;
-    completedRequiredItems: number;
-    totalRequiredItems: number;
-    lastActivityAt: string;
-  }[];
-  recentQuizzes: {
-    attemptId: string;
-    scorePercent: number;
-    passed: boolean;
-    gradedAt?: string;
-  }[];
-  updatedAt: string;
-}
+import type { LearningDashboardData } from "@/lib/contracts/learning";
+import type { UserSummary } from "@/lib/contracts/identity";
+import type { AdminRoleRequestData } from "@/features/users/types";
+export type LearningDashboard = LearningDashboardData;
 
 export const dashboardServer = {
   async student() {
@@ -53,10 +37,13 @@ export const dashboardServer = {
   },
   async admin() {
     const results = await Promise.allSettled([
-      serverApiRequest<ApiResponse<PageData<unknown>>>("/api/v1/admin/users", {
-        query: { page: 1, limit: 1 },
-      }).then((r) => r.data.total),
-      serverApiRequest<ApiResponse<unknown[]>>(
+      serverApiRequest<ApiResponse<PageData<UserSummary>>>(
+        "/api/v1/admin/users",
+        {
+          query: { page: 1, limit: 1 },
+        },
+      ).then((r) => r.data.total),
+      serverApiRequest<ApiResponse<AdminRoleRequestData[]>>(
         "/api/v1/admin/users/role-requests",
         { query: { status: "PENDING" } },
       ).then((r) => r.data.length),

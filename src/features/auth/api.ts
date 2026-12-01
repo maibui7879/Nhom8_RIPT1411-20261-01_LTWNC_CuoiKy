@@ -1,5 +1,6 @@
-import { apiRequest, buildApiUrl } from "@/lib/api-client";
-import type { LoginInput } from "@/lib/types";
+import { apiRequest } from "@/lib/api-client";
+import type { ApiResponse, LoginInput } from "@/lib/types";
+import type { AuthRegistrationUser } from "./types";
 import { authRequest } from "@/lib/auth-client";
 
 export interface RegisterInput {
@@ -12,9 +13,7 @@ export type OAuthProvider = "google" | "github";
 
 export const authApi = {
   getOAuthUrl(provider: OAuthProvider) {
-    const path =
-      provider === "google" ? "/api/v1/auth/google" : "/api/v1/auth/github";
-    return buildApiUrl(path).toString();
+    return `/api/auth/oauth/start/${provider}`;
   },
 
   login(input: LoginInput) {
@@ -22,10 +21,13 @@ export const authApi = {
   },
 
   register(input: RegisterInput) {
-    return apiRequest<unknown, RegisterInput>("/api/v1/auth/register", {
-      body: input,
-      method: "POST",
-    });
+    return apiRequest<ApiResponse<AuthRegistrationUser>, RegisterInput>(
+      "/api/v1/auth/register",
+      {
+        body: input,
+        method: "POST",
+      },
+    );
   },
 
   refresh() {
@@ -33,31 +35,43 @@ export const authApi = {
   },
 
   verifyEmail(input: { email: string; otp: string }) {
-    return apiRequest<unknown, typeof input>("/api/v1/auth/verify-email", {
-      body: input,
-      method: "POST",
-    });
+    return apiRequest<ApiResponse<AuthRegistrationUser>, typeof input>(
+      "/api/v1/auth/verify-email",
+      {
+        body: input,
+        method: "POST",
+      },
+    );
   },
 
   resendOtp(input: { email: string }) {
-    return apiRequest<unknown, typeof input>("/api/v1/auth/resend-otp", {
-      body: input,
-      method: "POST",
-    });
+    return apiRequest<ApiResponse<{ message: string }>, typeof input>(
+      "/api/v1/auth/resend-otp",
+      {
+        body: input,
+        method: "POST",
+      },
+    );
   },
 
   forgotPassword(input: { email: string }) {
-    return apiRequest<unknown, typeof input>("/api/v1/auth/forgot-password", {
-      body: input,
-      method: "POST",
-    });
+    return apiRequest<ApiResponse<{ message: string }>, typeof input>(
+      "/api/v1/auth/forgot-password",
+      {
+        body: input,
+        method: "POST",
+      },
+    );
   },
 
   resetPassword(input: { email: string; otp: string; newPassword: string }) {
-    return apiRequest<unknown, typeof input>("/api/v1/auth/reset-password", {
-      body: input,
-      method: "POST",
-    });
+    return apiRequest<ApiResponse<{ message: string }>, typeof input>(
+      "/api/v1/auth/reset-password",
+      {
+        body: input,
+        method: "POST",
+      },
+    );
   },
 
   logout() {
@@ -68,7 +82,9 @@ export const authApi = {
     return authRequest("logout-all");
   },
 
-  getPublicKey<T>() {
-    return apiRequest<T>("/api/v1/auth/public-key");
+  getPublicKey() {
+    return apiRequest<ApiResponse<{ algorithm: "RS256"; publicKey?: string }>>(
+      "/api/v1/auth/public-key",
+    );
   },
 };

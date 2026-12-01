@@ -52,10 +52,27 @@ export function LoginForm() {
     defaultValues: {
       email: "",
       password: "",
-      rememberMe: false,
     },
     mode: "onTouched",
   });
+
+  const oauthErrors: Record<string, string> = {
+    invalid_provider: "Nhà cung cấp đăng nhập không hợp lệ.",
+    oauth_invalid_state:
+      "Phiên đăng nhập mạng xã hội không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.",
+    oauth_missing_code:
+      "Đăng nhập mạng xã hội đã bị hủy hoặc thiếu mã xác nhận.",
+    oauth_failed: "Đăng nhập mạng xã hội thất bại. Vui lòng thử lại.",
+    invalid_session: "Phiên đăng nhập không hợp lệ. Vui lòng thử lại.",
+    oauth_unavailable:
+      "Không kết nối được dịch vụ đăng nhập. Vui lòng thử lại.",
+    oauth_configuration:
+      "Đăng nhập mạng xã hội chưa được cấu hình đúng. Vui lòng đăng nhập bằng email.",
+  };
+  const errorCode = searchParams.get("error") ?? "";
+  const oauthError = Object.hasOwn(oauthErrors, errorCode)
+    ? oauthErrors[errorCode]
+    : undefined;
 
   const onSubmit = async (values: LoginFormValues) => {
     try {
@@ -98,6 +115,22 @@ export function LoginForm() {
           Đăng nhập
         </h1>
       </div>
+
+      {oauthError && (
+        <p role="alert" className="text-sm text-red-600">
+          {oauthError}
+        </p>
+      )}
+      {searchParams.get("verified") === "1" && (
+        <p role="status" className="text-sm text-emerald-700">
+          Đã xác thực email. Bạn có thể đăng nhập.
+        </p>
+      )}
+      {searchParams.get("reset") === "1" && (
+        <p role="status" className="text-sm text-emerald-700">
+          Đã đổi mật khẩu. Vui lòng đăng nhập lại.
+        </p>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <a
@@ -213,19 +246,6 @@ export function LoginForm() {
         </div>
 
         <div className="flex items-center justify-between pt-0.5 text-sm">
-          <label
-            htmlFor="rememberMe"
-            className="inline-flex cursor-pointer items-center gap-2 text-slate-600"
-          >
-            <input
-              id="rememberMe"
-              type="checkbox"
-              {...register("rememberMe")}
-              className="h-4 w-4 rounded border-slate-300 text-[#0284c7] focus:ring-[#38bdf8]"
-            />
-            <span>Ghi nhớ đăng nhập</span>
-          </label>
-
           <Link
             href="/forgot-password"
             className="font-medium text-[#0284c7] hover:underline"

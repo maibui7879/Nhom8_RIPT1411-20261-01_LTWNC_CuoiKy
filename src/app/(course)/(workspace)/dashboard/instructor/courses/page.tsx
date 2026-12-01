@@ -130,6 +130,16 @@ async function CourseList({
                     dateStyle: "medium",
                   }).format(new Date(course.updatedAt))}
                 </time>
+                <Link
+                  href={paths.editCourse(course.id)}
+                  className="course-action"
+                >
+                  {course.status === "DRAFT" || course.status === "REJECTED"
+                    ? "Soạn khóa học"
+                    : course.status === "PUBLISHED"
+                      ? "Chỉnh sửa giáo trình"
+                      : "Xem giáo trình"}
+                </Link>
                 {course.status === "PUBLISHED" && (
                   <Link
                     href={paths.course(course.id)}

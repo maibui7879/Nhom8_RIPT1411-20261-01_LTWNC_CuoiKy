@@ -1,0 +1,69 @@
+import "server-only";
+import { serverApiRequest } from "@/lib/server-api";
+import { ApiClientError } from "@/lib/api-client";
+import type {
+  AuthoringData,
+  CourseRevision,
+} from "@/features/courses/authoring-types";
+import type { CourseOutline } from "@/features/courses/learning-types";
+import type { ApiResponse, AuthUser, Course, PageData } from "@/lib/types";
+
+export async function findOwnedCourse(courseId: string, user: AuthUser) {
+  if (user.role !== "INSTRUCTOR" || user.status === "INACTIVE") return null;
+  if (!/^[0-9a-f-]{36}$/i.test(courseId)) return null;
+  try {
+    const { data } = await serverApiRequest<ApiResponse<Course>>(
+      `/api/v1/instructor/courses/${encodeURIComponent(courseId)}`,
+    );
+    return data.instructorId === user.id ? data : null;
+  } catch (error) {
+    if (error instanceof ApiClientError && [403, 404].includes(error.status))
+      return null;
+    throw error;
+  }
+}
+
+export async function getOwnedRevision(courseId: string, revisionId: string) {
+  const { data } = await serverApiRequest<ApiResponse<CourseRevision>>(
+    `/api/v1/course-revisions/${encodeURIComponent(revisionId)}`,
+  );
+  if (data.courseId !== courseId)
+    throw new Error("Bản sửa không thuộc khóa học.");
+  return data;
+}
+
+export async function loadCourseAuthoring(
+  course: Course,
+  revisionId?: string,
+): Promise<AuthoringData> {
+  let revision: CourseRevision | null = null;
+  if (revisionId) {
+    revision = await getOwnedRevision(course.id, revisionId);
+  } else if (course.status === "PUBLISHED") {
+    let rejected: CourseRevision | null = null;
+    for (let page = 1; ; page++) {
+      const { data } = await serverApiRequest<
+        ApiResponse<PageData<CourseRevision>>
+      >(`/api/v1/courses/${encodeURIComponent(course.id)}/revisions`, {
+        query: { page, limit: 100 },
+      });
+      revision =
+        data.items.find((row) => ["DRAFT", "IN_REVIEW"].includes(row.status)) ??
+        null;
+      rejected ??=
+        data.items.find(
+          (row) =>
+            row.status === "REJECTED" &&
+            row.baseContentVersion === course.contentVersion,
+        ) ?? null;
+      if (revision || page * data.limit >= data.total) break;
+    }
+    revision ??= rejected;
+  }
+  const { data: outline } = await serverApiRequest<ApiResponse<CourseOutline>>(
+    revision
+      ? `/api/v1/course-revisions/${encodeURIComponent(revision.id)}/outline`
+      : `/api/v1/courses/${encodeURIComponent(course.id)}/outline`,
+  );
+  return { course, outline, revision };
+}

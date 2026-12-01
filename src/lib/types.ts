@@ -35,57 +35,13 @@ export type ApiError = {
   timestamp?: string;
 };
 
-export type CourseLevel =
-  "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "ALL_LEVELS";
-
-export interface Course {
-  id: string;
-  instructorId: string;
-  title: string;
-  description: string;
-  thumbnailUrl: string | null;
-  status: "DRAFT" | "IN_REVIEW" | "PUBLISHED" | "REJECTED";
-  version: number;
-  contentVersion: number;
-  createdAt: string;
-  updatedAt: string;
-  subtitle?: string;
-  category?: string;
-  tags?: string[];
-  level?: CourseLevel;
-  language?: string;
-  prerequisites?: string[];
-  targetAudience?: string[];
-  learningOutcomes?: string[];
-}
-
-export interface CourseQuery {
-  page?: number;
-  limit?: number;
-  search?: string;
-  instructorId?: string;
-  category?: string;
-  tag?: string;
-  level?: CourseLevel;
-  language?: string;
-  sort?: "createdAt" | "title";
-  direction?: "asc" | "desc";
-}
-
-export interface CreateCourseInput {
-  title: string;
-  description: string;
-  thumbnailUrl?: string | null;
-  subtitle?: string;
-  category?: string;
-  tags?: string[];
-  level?: CourseLevel;
-  language?: string;
-  prerequisites?: string[];
-  targetAudience?: string[];
-  learningOutcomes?: string[];
-  descriptionFormat?: "PLAIN_TEXT" | "HTML";
-}
+export type {
+  CourseLevel,
+  CourseModerationStatus,
+  CourseData as Course,
+  CourseQuery,
+  CreateCourseRequest as CreateCourseInput,
+} from "./contracts/course";
 
 export interface LoginInput {
   email: string;

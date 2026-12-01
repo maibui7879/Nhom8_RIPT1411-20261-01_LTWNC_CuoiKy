@@ -27,6 +27,7 @@ export function OtpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email")?.trim() ?? "";
+  const pendingRegistration = searchParams.get("pending") === "1";
 
   const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
   const [submitting, setSubmitting] = useState(false);
@@ -166,7 +167,9 @@ export function OtpForm() {
           </h1>
         </div>
         <p className="text-sm leading-relaxed text-slate-600">
-          Mã xác thực gồm 6 chữ số đã được gửi đến email{" "}
+          {pendingRegistration
+            ? "Yêu cầu đăng ký chưa trả kết quả. Nếu đã nhận mã OTP, hãy nhập mã gửi đến email "
+            : "Mã xác thực gồm 6 chữ số đã được gửi đến email "}
           <strong className="font-semibold text-slate-900">
             {email ? maskEmail(email) : "của bạn"}
           </strong>

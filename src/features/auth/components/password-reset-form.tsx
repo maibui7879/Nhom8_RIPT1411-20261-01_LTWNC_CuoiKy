@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -32,6 +32,18 @@ export function PasswordResetForm() {
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [otpError, setOtpError] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const resendBusy = useRef(false);
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(
+      () => setCooldown((previous) => Math.max(0, previous - 1)),
+      1000,
+    );
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -52,6 +64,10 @@ export function PasswordResetForm() {
     try {
       await authService.requestPasswordReset({ email: normalized });
       setEmail(normalized);
+      setOtp("");
+      setOtpError(null);
+      setResendMessage(null);
+      setCooldown(60);
       setStep(2);
     } catch (error) {
       const msg =
@@ -62,8 +78,32 @@ export function PasswordResetForm() {
     }
   };
 
+  const handleResend = async () => {
+    if (!email || resendBusy.current || cooldown > 0) return;
+    resendBusy.current = true;
+    setResending(true);
+    setOtpError(null);
+    setResendMessage(null);
+    try {
+      await authService.requestPasswordReset({ email });
+      setOtp("");
+      setCooldown(60);
+      setResendMessage("Đã yêu cầu gửi lại mã OTP. Vui lòng kiểm tra email.");
+    } catch (error) {
+      setOtpError(
+        error instanceof ApiClientError
+          ? error.message
+          : "Không gửi lại được mã OTP. Vui lòng thử lại.",
+      );
+    } finally {
+      resendBusy.current = false;
+      setResending(false);
+    }
+  };
+
   const handleConfirmOtpStep = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (resendBusy.current) return;
     const cleaned = otp.trim();
     if (!/^\d{6}$/.test(cleaned)) {
       setOtpError("Vui lòng nhập đúng mã OTP 6 chữ số.");
@@ -264,6 +304,7 @@ export function PasswordResetForm() {
             <div className="flex items-center justify-between text-xs">
               <button
                 type="button"
+                disabled={resending}
                 onClick={() => setStep(1)}
                 className="font-medium text-slate-600 hover:text-slate-900"
               >
@@ -271,15 +312,27 @@ export function PasswordResetForm() {
               </button>
               <button
                 type="button"
-                onClick={() => authService.requestPasswordReset({ email })}
+                disabled={resending || cooldown > 0}
+                onClick={() => void handleResend()}
                 className="font-semibold text-[#0284c7] hover:underline"
               >
-                Gửi lại mã OTP
+                {resending
+                  ? "Đang gửi…"
+                  : cooldown > 0
+                    ? `Gửi lại sau ${cooldown}s`
+                    : "Gửi lại mã OTP"}
               </button>
             </div>
 
+            {resendMessage && (
+              <p role="status" className="text-sm text-emerald-700">
+                {resendMessage}
+              </p>
+            )}
+
             <button
               type="submit"
+              disabled={resending}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#7cc4e4] px-4 py-3 text-sm font-semibold text-slate-900 shadow-xs transition hover:bg-[#5eb5dc]"
             >
               <span>Tiếp tục đặt mật khẩu</span>

@@ -1,3 +1,4 @@
+import type { CourseOutlineData } from "@/lib/contracts/course";
 import { coursesApi } from "@/features/courses/api";
 import type { Course, CourseQuery, CreateCourseInput } from "@/lib/types";
 import { unwrapApiResponse } from "./api-result";
@@ -11,8 +12,8 @@ export const courseService = {
     return unwrapApiResponse(coursesApi.get(courseId));
   },
 
-  async getCourseOutline<T>(courseId: string): Promise<T> {
-    return unwrapApiResponse(coursesApi.getOutline<T>(courseId));
+  async getCourseOutline(courseId: string): Promise<CourseOutlineData> {
+    return unwrapApiResponse(coursesApi.getOutline(courseId));
   },
 
   async createCourse(input: CreateCourseInput): Promise<Course> {
@@ -30,18 +31,18 @@ export const courseService = {
     return coursesApi.remove(courseId, expectedVersion);
   },
 
-  async listInstructorCourses<T>(
+  async listInstructorCourses(
     query?: CourseQuery & { status?: Course["status"] },
   ) {
-    return unwrapApiResponse(coursesApi.listInstructorCourses<T>(query));
+    return unwrapApiResponse(coursesApi.listInstructorCourses(query));
   },
 
-  async enrollInCourse<T>(courseId: string, input?: unknown): Promise<T> {
-    return unwrapApiResponse(coursesApi.enroll<T>(courseId, input));
+  async enrollInCourse(courseId: string) {
+    return unwrapApiResponse(coursesApi.enroll(courseId));
   },
 
-  async listMyEnrollments<T>(query?: { page?: number; limit?: number }) {
-    return unwrapApiResponse(coursesApi.getMyEnrollments<T>(query));
+  async listMyEnrollments(query?: { page?: number; limit?: number }) {
+    return unwrapApiResponse(coursesApi.getMyEnrollments(query));
   },
 
   cancelEnrollment(enrollmentId: string) {

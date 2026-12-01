@@ -19,17 +19,25 @@ import {
 } from "lucide-react";
 import { useAuthStore } from "@/store/auth-store";
 import { authService } from "@/services/auth.service";
+import type { AuthUser } from "@/lib/types";
 import {
   getDashboardNavigation,
-  getDashboardRoute,
   isNavigationActive,
   roleLabels,
   paths,
 } from "@/route";
 
-export function MainLayout({ children }: { children: ReactNode }) {
-  const session = useAuthStore((state) => state.session);
+export function MainLayout({
+  children,
+  initialUser,
+}: {
+  children: ReactNode;
+  initialUser?: AuthUser;
+}) {
+  const storedSession = useAuthStore((state) => state.session);
   const loading = useAuthStore((state) => state.loading);
+  const session =
+    storedSession ?? (loading && initialUser ? { user: initialUser } : null);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const pathname = usePathname();
   const router = useRouter();
@@ -289,11 +297,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
               {logoutError}
             </p>
           )}
-          {loading && !getDashboardRoute(pathname)?.public ? (
-            <p role="status">Đang kiểm tra phiên đăng nhập…</p>
-          ) : (
-            children
-          )}
+          {children}
         </main>
       </div>
     </div>

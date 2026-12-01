@@ -227,6 +227,8 @@ Danh mục khóa học và Admin duyệt khóa học dùng layout/component chun
 
 **API:** course list/detail/create/update/delete, `/instructor/courses`, chapters/lessons/items/order, submit-review/review, enrollments. Hàm cơ bản đã có; giáo trình/duyệt cần thêm theo controller.
 
+**Luồng sửa giáo trình đã triển khai:** My Courses → Chỉnh sửa giáo trình → Tạo bản sửa giáo trình → sửa chương/bài/nội dung → Gửi duyệt. Editor mở lại bản sửa đang có; bản bị từ chối cùng phiên bản gốc có thể sửa và gửi lại. Bản đang chờ duyệt chỉ xem. Khóa học đã xuất bản tiếp tục phục vụ học viên trong lúc sửa. Bản sửa mới dùng NORMAL và KEEP_ENROLLED_VERSION. Thông tin tổng quan của khóa đã xuất bản chưa sửa được vì backend chưa hỗ trợ lưu thông tin đó theo revision. Xem [hướng dẫn editor](./src/route/README.md#soạn-và-gửi-duyệt-khóa-học).
+
 ### Đọc ảnh Teacher Dashboard thế nào?
 
 | Phần trong ảnh                        | Cách làm                                                                                                                 |
@@ -374,7 +376,9 @@ Trước gửi PR: đủ màn được giao, dùng được trên điện thoạ
 - Ở Server Component, gọi [requireUser](./src/lib/require-user.ts) trước khi đọc dữ liệu riêng, rồi dùng [serverApiRequest](./src/lib/server-api.ts). Helper chỉ gửi token ở server, không trả token cho component trình duyệt. Route Handler nghiệp vụ mới cũng phải kiểm tra phiên/quyền tương ứng.
 - [Proxy](./src/proxy.ts) chỉ kiểm tra cookie để điều hướng sớm. User và role được xác minh lại qua Identity trong server page. Backend quyết định quyền sở hữu và ghi danh.
 - Access hết hạn: Route Handler refresh và gửi lại request một lần khi nhận 401. Refresh bị từ chối thì xóa cookie/phiên và yêu cầu login; lỗi kết nối tạm thời không tự xóa phiên. Logout luôn xóa cookie local; nếu thu hồi ở backend lỗi, giao diện báo rõ.
-- Refresh đồng thời được gộp trong một process Next.js. Khi triển khai nhiều instance cần cơ chế phối hợp dùng chung để tránh dùng lại refresh token đã rotate. OAuth callback chưa nối với luồng cookie này.
+- Refresh đồng thời được gộp trong một process Next.js. Khi triển khai nhiều instance cần cơ chế phối hợp dùng chung để tránh dùng lại refresh token đã rotate.
+- OAuth Google/GitHub bắt đầu qua `/api/auth/oauth/start/{provider}`. Next.js lưu hash state vào cookie HttpOnly trong 5 phút; callback đối chiếu state trước khi gọi backend và xóa cookie giao dịch sau callback. Token được đặt trong cookie HttpOnly như đăng nhập email. Mỗi provider chỉ giữ một giao dịch đang mở trên cùng trình duyệt; bắt đầu lại sẽ thay giao dịch cũ.
+- Cấu hình ở **backend Identity** và ứng dụng OAuth của provider: `GOOGLE_CALLBACK_URL` = `<frontend-origin>/api/auth/oauth/callback/google`, `GITHUB_CALLBACK_URL` = `<frontend-origin>/api/auth/oauth/callback/github`. Ví dụ frontend chạy cổng 5173 thì origin là `http://localhost:5173`. Sai callback URL sẽ báo lỗi cấu hình trên trang đăng nhập; không chuyển token qua URL trình duyệt.
 - Các test phiên dùng Gateway/Identity giả lập; cần chạy lại bằng tài khoản backend thật trước khi nghiệm thu tích hợp.
 
 ## 12. Chuẩn bị nộp bài

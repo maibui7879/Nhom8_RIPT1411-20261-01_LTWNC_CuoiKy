@@ -1,14 +1,23 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { courseService } from "@/services/course.service";
 import { paths } from "@/route/paths";
 import { ApiClientError } from "@/lib/api-client";
 
+import { ImageUpload } from "@/components/shared/image-upload";
+import { MultiValueInput } from "@/components/shared/multi-value-input";
+import { uploadCourseImage } from "@/lib/cloudinary/course-image";
+import type { Course } from "@/lib/types";
+import { toast } from "@/components/shared/toast";
+
 export function CourseForm() {
   const router = useRouter();
+  const [thumbnail, setThumbnail] = useState("");
+  const [imageFile, setImageFile] = useState<File>();
+  const created = useRef<Course | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -22,26 +31,43 @@ export function CourseForm() {
       return;
     }
     const subtitle = String(form.get("subtitle") ?? "").trim();
-    const category = String(form.get("category") ?? "").trim();
-    const thumbnailUrl = String(form.get("thumbnailUrl") ?? "").trim();
-    if (thumbnailUrl && !/^https?:\/\//i.test(thumbnailUrl)) {
-      setError("URL ảnh phải bắt đầu bằng http:// hoặc https://.");
+    const category = JSON.parse(
+      String(form.get("category") ?? "[]"),
+    ) as string[];
+    if (category.length > 50 || category.some((value) => value.length > 100)) {
+      setError("Tối đa 50 danh mục, mỗi danh mục tối đa 100 ký tự.");
       return;
     }
     setError(null);
     setPending(true);
     try {
-      const course = await courseService.createCourse({
+      const input = {
         title,
         description,
         descriptionFormat: "PLAIN_TEXT",
         ...(subtitle ? { subtitle } : {}),
-        ...(category ? { category } : {}),
-        ...(thumbnailUrl ? { thumbnailUrl } : {}),
-      });
-      router.replace(
-        `${paths.instructorCourses}?created=${encodeURIComponent(course.id)}`,
-      );
+        category,
+      } as const;
+      const course = created.current
+        ? await courseService.updateCourse(created.current.id, {
+            ...input,
+            expectedVersion: created.current.version,
+          })
+        : await courseService.createCourse(input);
+      created.current = course;
+      if (imageFile) {
+        const thumbnailUrl = await uploadCourseImage(
+          course.id,
+          imageFile,
+          AbortSignal.timeout(120000),
+        );
+        created.current = await courseService.updateCourse(course.id, {
+          thumbnailUrl,
+          expectedVersion: course.version,
+        });
+      }
+      toast.success("Đã tạo khóa học.");
+      router.replace(paths.editCourse(course.id));
       router.refresh();
     } catch (failure) {
       setError(
@@ -57,40 +83,42 @@ export function CourseForm() {
   return (
     <form
       onSubmit={submit}
-      className="course-form"
+      className="course-form course-create-form"
       aria-label="Thông tin khóa học"
     >
       <fieldset disabled={pending}>
         <legend>Thông tin khóa học</legend>
-        <label htmlFor="course-title">
-          Tên khóa học <span aria-hidden="true">*</span>
-        </label>
-        <input id="course-title" name="title" required maxLength={200} />
-        <label htmlFor="course-subtitle">Mô tả ngắn</label>
-        <input id="course-subtitle" name="subtitle" maxLength={300} />
-        <label htmlFor="course-description">
-          Mô tả khóa học <span aria-hidden="true">*</span>
-        </label>
-        <textarea
-          id="course-description"
-          name="description"
-          required
-          rows={7}
-        />
-        <div className="course-form-columns">
-          <div>
-            <label htmlFor="course-category">Danh mục</label>
-            <input id="course-category" name="category" maxLength={100} />
+        <div className="course-create-fields">
+          <div className="course-field">
+            <label htmlFor="course-title">
+              Tên khóa học <span aria-hidden="true">*</span>
+            </label>
+            <input id="course-title" name="title" required maxLength={200} />
           </div>
-          <div>
-            <label htmlFor="course-thumbnail">URL ảnh bìa</label>
-            <input
-              id="course-thumbnail"
-              name="thumbnailUrl"
-              type="url"
-              placeholder="https://"
+          <div className="course-field">
+            <label htmlFor="course-subtitle">Mô tả ngắn</label>
+            <input id="course-subtitle" name="subtitle" maxLength={300} />
+          </div>
+          <div className="course-field course-field-wide">
+            <label htmlFor="course-description">
+              Mô tả khóa học <span aria-hidden="true">*</span>
+            </label>
+            <textarea
+              id="course-description"
+              name="description"
+              required
+              rows={7}
             />
           </div>
+          <MultiValueInput name="category" label="Danh mục" />
+          <ImageUpload
+            value={thumbnail}
+            onChange={(url, file) => {
+              setThumbnail(url);
+              setImageFile(file);
+            }}
+            disabled={pending}
+          />
         </div>
       </fieldset>
       {error && (
@@ -101,7 +129,7 @@ export function CourseForm() {
       <div className="course-form-actions">
         <Link href={paths.instructorCourses}>Hủy</Link>
         <button type="submit" disabled={pending} className="course-action">
-          {pending ? "Đang lưu…" : "Lưu bản nháp"}
+          {pending ? "Đang tạo…" : "Tạo và soạn nội dung"}
         </button>
       </div>
     </form>
