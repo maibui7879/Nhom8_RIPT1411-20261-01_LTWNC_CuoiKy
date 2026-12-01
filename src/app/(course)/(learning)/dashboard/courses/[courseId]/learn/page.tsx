@@ -3,19 +3,11 @@ import { CoursePatchNotices } from "@/components/courses/course-patch-notices";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/require-user";
-import { serverApiRequest } from "@/lib/server-api";
+import { learningServer } from "@/services/learning.server";
 import { ApiClientError } from "@/lib/api-client";
 import { courseService } from "@/services/course.service";
 import { paths } from "@/route/paths";
 import { CoursePlayer } from "@/components/courses/course-player";
-import type { ApiResponse } from "@/lib/types";
-import type {
-  ChapterAccess,
-  CourseOutline,
-  CourseProgress,
-  LearningResume,
-  LessonProgress,
-} from "@/features/courses/learning-types";
 import Loading from "@/app/loading";
 
 export const metadata = { title: "Học khóa học" };
@@ -35,26 +27,21 @@ async function LearningPage({
     ),
     ["STUDENT"],
   );
-  const prefix = `/api/v1/learning/courses/${encodeURIComponent(courseId)}`;
-  const load = async <T,>(url: string) =>
-    (await serverApiRequest<ApiResponse<T>>(url)).data;
-  const progress = await load<CourseProgress>(`${prefix}/progress`).catch(
-    (error) => {
+  const progress = await learningServer
+    .getCourseProgress(courseId)
+    .catch((error) => {
       if (
         error instanceof ApiClientError &&
         error.code === "ENROLLMENT_REQUIRED"
       )
         redirect(paths.course(courseId));
       throw error;
-    },
-  );
+    });
   const [course, outline, access, resume] = await Promise.all([
     courseService.getCourse(courseId),
-    load<CourseOutline>(
-      `/api/v1/courses/${encodeURIComponent(courseId)}/outline`,
-    ),
-    load<ChapterAccess>(`${prefix}/chapters/access`),
-    load<LearningResume | null>(`${prefix}/resume`),
+    learningServer.getCourseOutline(courseId),
+    learningServer.getChapterAccess(courseId),
+    learningServer.getResume(courseId),
   ]);
   if (
     outline.contentVersion !== progress.contentVersion ||
@@ -97,9 +84,7 @@ async function LearningPage({
     entries.find((entry) => canOpen(entry.chapter.id));
   const selected = active && canOpen(active.chapter.id) ? active : undefined;
   const lessonProgress = selected
-    ? await load<LessonProgress>(
-        `/api/v1/learning/lessons/${encodeURIComponent(selected.lesson.id)}/progress`,
-      )
+    ? await learningServer.getLessonProgress(selected.lesson.id)
     : null;
   const tree = outline.chapters.map((chapter) => ({
     id: chapter.id,

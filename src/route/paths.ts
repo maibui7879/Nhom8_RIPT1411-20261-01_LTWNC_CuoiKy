@@ -3,7 +3,11 @@ export const paths = {
   restoreSession: "/auth/restore",
   dashboard: "/dashboard",
   courses: "/dashboard/courses",
+  myLearning: "/dashboard/my-learning",
   instructorCourses: "/dashboard/instructor/courses",
+  courseApprovals: "/dashboard/admin/course-approvals",
+  reviewCourse: (courseId: string, revisionId?: string) =>
+    `/dashboard/admin/course-approvals/${encodeURIComponent(courseId)}${revisionId ? `?revisionId=${encodeURIComponent(revisionId)}` : ""}`,
   newCourse: "/dashboard/instructor/courses/new",
   editCourse: (courseId: string) =>
     `/dashboard/instructor/courses/${encodeURIComponent(courseId)}/edit`,

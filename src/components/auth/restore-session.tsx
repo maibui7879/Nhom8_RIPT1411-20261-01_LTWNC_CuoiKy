@@ -1,4 +1,5 @@
 "use client";
+import { LoadingSpinner } from "@/components/shared/loading-spinner";
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -38,7 +39,7 @@ export function RestoreSession() {
             </button>
           </>
         ) : (
-          <p role="status">Đang khôi phục phiên đăng nhập…</p>
+          <LoadingSpinner label="Đang khôi phục phiên đăng nhập…" />
         )}
       </div>
     </main>

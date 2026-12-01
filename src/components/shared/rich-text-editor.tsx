@@ -1,10 +1,12 @@
 "use client";
+import { LoadingSpinner } from "@/components/shared/loading-spinner";
 
 import { useEffect, useId, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 import { DocumentImport } from "./document-import";
+import { Dropdown } from "./dropdown";
 import {
   Bold,
   Italic,
@@ -66,11 +68,7 @@ export function RichTextEditor({
     editor?.setEditable(!disabled, false);
   }, [editor, disabled]);
   if (!editor)
-    return (
-      <div className="rich-text-loading" role="status">
-        Đang tải trình soạn thảo…
-      </div>
-    );
+    return <LoadingSpinner inline label="Đang tải trình soạn thảo…" />;
   const tools = [
     {
       label: "Đậm",
@@ -127,8 +125,8 @@ export function RichTextEditor({
         role="group"
         aria-label="Định dạng nội dung"
       >
-        <select
-          aria-label="Kiểu đoạn văn"
+        <Dropdown
+          ariaLabel="Kiểu đoạn văn"
           disabled={disabled}
           value={
             editor.isActive("heading", { level: 2 })
@@ -137,8 +135,7 @@ export function RichTextEditor({
                 ? "3"
                 : "p"
           }
-          onChange={(event) => {
-            const value = event.target.value;
+          onChange={(value) => {
             if (value === "p") editor.chain().focus().setParagraph().run();
             else
               editor
@@ -147,11 +144,14 @@ export function RichTextEditor({
                 .setHeading({ level: Number(value) as 2 | 3 })
                 .run();
           }}
-        >
-          <option value="p">Đoạn văn</option>
-          <option value="2">Tiêu đề 2</option>
-          <option value="3">Tiêu đề 3</option>
-        </select>
+          options={
+            [
+              { value: "p", label: "Đoạn văn" },
+              { value: "2", label: "Tiêu đề 2" },
+              { value: "3", label: "Tiêu đề 3" },
+            ] as const
+          }
+        />
         {tools.map(({ label, icon: Icon, active, run }) => (
           <button
             key={label}

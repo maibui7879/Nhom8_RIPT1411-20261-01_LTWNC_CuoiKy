@@ -1,20 +1,19 @@
 "use client";
+import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { Bell, ChevronRight } from "lucide-react";
+import { DetailModal } from "@/components/modals/detail-modal";
 
 import { useRef, useState } from "react";
-import { authenticatedApiRequest } from "@/lib/api-client";
-import type { ApiResponse, PageData } from "@/lib/types";
+import {
+  patchNoticesApi,
+  type PatchNotice,
+} from "@/features/courses/patch-notices-api";
+import type { PageData } from "@/lib/types";
 
-interface PatchNotice {
-  id: string;
-  revisionId: string;
-  title: string;
-  message: string;
-  severity: "INFO" | "WARNING" | "CRITICAL";
-  requiresAction: boolean;
-  publishedAt: string;
-}
-
-export function CoursePatchNotices({ courseId }: { courseId: string }) {
+export function CoursePatchNotices({ courseId, variant = "inline" }: {
+  courseId: string;
+  variant?: "inline" | "sidebar";
+}) {
   const [data, setData] = useState<PageData<PatchNotice> | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,11 +27,7 @@ export function CoursePatchNotices({ courseId }: { courseId: string }) {
     setPending(true);
     setError(null);
     try {
-      const response = await authenticatedApiRequest<
-        ApiResponse<PageData<PatchNotice>>
-      >(`/api/v1/courses/${encodeURIComponent(courseId)}/patch-notices`, {
-        query: { page, limit: 5 },
-      });
+      const response = await patchNoticesApi.list(courseId, { page, limit: 5 });
       setData(response.data);
     } catch {
       setError("Không tải được thông báo cập nhật. Thử lại.");
@@ -47,10 +42,7 @@ export function CoursePatchNotices({ courseId }: { courseId: string }) {
     setReading(id);
     setError(null);
     try {
-      await authenticatedApiRequest(
-        `/api/v1/patch-notices/${encodeURIComponent(id)}/read`,
-        { method: "POST" },
-      );
+      await patchNoticesApi.markRead(id);
       setRead((previous) => [...previous, id]);
     } catch {
       setError("Không đánh dấu đã đọc được. Thử lại.");
@@ -59,16 +51,9 @@ export function CoursePatchNotices({ courseId }: { courseId: string }) {
       setReading(null);
     }
   }
-  return (
-    <details
-      className="course-patch-notices"
-      onToggle={(event) => {
-        if (event.currentTarget.open && !data) void load(1);
-      }}
-    >
-      <summary>Cập nhật khóa học</summary>
+  const content = (
       <div aria-busy={pending}>
-        {pending && <p role="status">Đang tải cập nhật…</p>}
+        {pending && <LoadingSpinner inline label="Đang tải cập nhật…" />}
         {error && (
           <div role="alert">
             <p>{error}</p>
@@ -137,6 +122,25 @@ export function CoursePatchNotices({ courseId }: { courseId: string }) {
           </nav>
         )}
       </div>
+  );
+  if (variant === "sidebar") {
+    return (
+      <DetailModal
+        title="Cập nhật khóa học"
+        triggerClassName="learning-updates-trigger"
+        onOpen={() => { if (!data) void load(1); }}
+        trigger={<><Bell size={18} aria-hidden="true" /><span>Cập nhật khóa học</span><ChevronRight size={16} aria-hidden="true" /></>}
+      >
+        <div className="course-patch-notices course-patch-notices-modal">{content}</div>
+      </DetailModal>
+    );
+  }
+  return (
+    <details className="course-patch-notices" onToggle={(event) => {
+      if (event.currentTarget.open && !data) void load(1);
+    }}>
+      <summary>Cập nhật khóa học</summary>
+      {content}
     </details>
   );
 }

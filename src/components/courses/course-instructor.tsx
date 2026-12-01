@@ -1,0 +1,90 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useState } from "react";
+import { UserRound } from "lucide-react";
+import { usersApi } from "@/features/users/api";
+import type { PublicUserProfile } from "@/lib/contracts/identity";
+
+// Share only in-flight requests: cards by the same author make one request.
+const requests = new Map<string, Promise<PublicUserProfile>>();
+function loadProfile(id: string) {
+  const existing = requests.get(id);
+  if (existing) return existing;
+  const request = usersApi
+    .getPublicProfile(id)
+    .then(({ data }) => data)
+    .finally(() => requests.delete(id));
+  requests.set(id, request);
+  return request;
+}
+
+export function CourseInstructor({ instructorId }: { instructorId: string }) {
+  const [result, setResult] = useState<{
+    id: string;
+    profile: PublicUserProfile | null;
+  } | null>(null);
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    loadProfile(instructorId)
+      .then((profile) => {
+        if (!cancelled) setResult({ id: instructorId, profile });
+      })
+      .catch(() => {
+        if (!cancelled) setResult({ id: instructorId, profile: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [instructorId]);
+  const profile = result?.id === instructorId ? result.profile : null;
+  const name =
+    profile?.displayName?.trim() ||
+    [profile?.lastName, profile?.firstName].filter(Boolean).join(" ");
+  const avatar = profile?.avatarUrl;
+  const validAvatar =
+    avatar &&
+    avatar !== failedImage &&
+    (/^https?:\/\//i.test(avatar) ||
+      (avatar.startsWith("/") && !avatar.startsWith("//")));
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(-2)
+    .map((word) => word[0])
+    .join("")
+    .toLocaleUpperCase("vi");
+  return (
+    <div
+      className="course-instructor"
+      aria-label={
+        name ? `Giảng viên: ${name}` : "Thông tin giảng viên chưa khả dụng"
+      }
+    >
+      <span className="course-instructor-avatar" aria-hidden="true">
+        {validAvatar ? (
+          <Image
+            src={avatar}
+            alt=""
+            width={32}
+            height={32}
+            unoptimized
+            onError={() => setFailedImage(avatar)}
+          />
+        ) : (
+          initials || <UserRound size={17} />
+        )}
+      </span>
+      <span className="course-instructor-copy">
+        <small>Giảng viên</small>
+        <span>
+          {name ||
+            (result?.id === instructorId
+              ? "Chưa tải được thông tin"
+              : "Đang tải…")}
+        </span>
+      </span>
+    </div>
+  );
+}

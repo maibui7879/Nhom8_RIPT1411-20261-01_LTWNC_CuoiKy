@@ -9,8 +9,9 @@ import { ApiClientError } from "@/lib/api-client";
 
 import { ImageUpload } from "@/components/shared/image-upload";
 import { MultiValueInput } from "@/components/shared/multi-value-input";
+import { audienceOptions, categorySuggestions, CourseFieldDropdown } from "./course-field-options";
 import { uploadCourseImage } from "@/lib/cloudinary/course-image";
-import type { Course } from "@/lib/types";
+import type { Course, CourseLevel } from "@/lib/types";
 import { toast } from "@/components/shared/toast";
 
 export function CourseForm() {
@@ -38,6 +39,28 @@ export function CourseForm() {
       setError("Tối đa 50 danh mục, mỗi danh mục tối đa 100 ký tự.");
       return;
     }
+    const lines = (name: string) => [
+      ...new Set(
+        String(form.get(name) ?? "")
+          .split("\n")
+          .map((value) => value.trim())
+          .filter(Boolean),
+      ),
+    ];
+    const learningOutcomes = lines("learningOutcomes");
+    const prerequisites = lines("prerequisites");
+    const targetAudience = lines("targetAudience");
+    if (
+      [learningOutcomes, prerequisites, targetAudience].some(
+        (values) =>
+          values.length > 50 || values.some((value) => value.length > 500),
+      )
+    ) {
+      setError("Mỗi mục tối đa 50 dòng, mỗi dòng tối đa 500 ký tự.");
+      return;
+    }
+    const level = String(form.get("level") ?? "") as CourseLevel;
+    const language = String(form.get("language") ?? "").trim();
     setError(null);
     setPending(true);
     try {
@@ -47,6 +70,11 @@ export function CourseForm() {
         descriptionFormat: "PLAIN_TEXT",
         ...(subtitle ? { subtitle } : {}),
         category,
+        learningOutcomes,
+        prerequisites,
+        targetAudience,
+        ...(level ? { level } : {}),
+        ...(language ? { language } : {}),
       } as const;
       const course = created.current
         ? await courseService.updateCourse(created.current.id, {
@@ -93,11 +121,21 @@ export function CourseForm() {
             <label htmlFor="course-title">
               Tên khóa học <span aria-hidden="true">*</span>
             </label>
-            <input id="course-title" name="title" required maxLength={200} />
+            <input id="course-title" name="title" required maxLength={200} placeholder="Ví dụ: Lập trình web cơ bản với HTML và CSS" />
           </div>
           <div className="course-field">
             <label htmlFor="course-subtitle">Mô tả ngắn</label>
-            <input id="course-subtitle" name="subtitle" maxLength={300} />
+            <input id="course-subtitle" name="subtitle" maxLength={300} placeholder="Tóm tắt nội dung và kỹ năng chính của khóa học" />
+          </div>
+          <div className="course-field-wide course-cover-field">
+            <ImageUpload
+              value={thumbnail}
+              onChange={(url, file) => {
+                setThumbnail(url);
+                setImageFile(file);
+              }}
+              disabled={pending}
+            />
           </div>
           <div className="course-field course-field-wide">
             <label htmlFor="course-description">
@@ -108,17 +146,40 @@ export function CourseForm() {
               name="description"
               required
               rows={7}
+              placeholder="Giới thiệu nội dung, cách học và những kỹ năng học viên sẽ thực hành trong khóa học."
             />
           </div>
-          <MultiValueInput name="category" label="Danh mục" />
-          <ImageUpload
-            value={thumbnail}
-            onChange={(url, file) => {
-              setThumbnail(url);
-              setImageFile(file);
-            }}
-            disabled={pending}
-          />
+          <MultiValueInput name="category" label="Danh mục" suggestions={categorySuggestions} placeholder="Chọn hoặc nhập danh mục mới" />
+          <CourseFieldDropdown kind="level" />
+          <CourseFieldDropdown kind="language" />
+          <div className="course-field course-field-wide">
+            <MultiValueInput
+              name="learningOutcomes"
+              label="Mục tiêu học tập"
+              serialization="lines"
+              maxLength={500}
+              placeholder="Ví dụ: Tự xây dựng một giao diện đăng nhập hoàn chỉnh"
+            />
+          </div>
+          <div className="course-field">
+            <MultiValueInput
+              name="prerequisites"
+              label="Yêu cầu đầu vào"
+              serialization="lines"
+              maxLength={500}
+              placeholder="Ví dụ: Biết HTML và CSS cơ bản"
+            />
+          </div>
+          <div className="course-field">
+            <MultiValueInput
+              name="targetAudience"
+              label="Đối tượng học viên"
+              serialization="lines"
+              maxLength={500}
+              options={audienceOptions}
+              placeholder="Chọn đối tượng học viên"
+            />
+          </div>
         </div>
       </fieldset>
       {error && (
@@ -129,7 +190,7 @@ export function CourseForm() {
       <div className="course-form-actions">
         <Link href={paths.instructorCourses}>Hủy</Link>
         <button type="submit" disabled={pending} className="course-action">
-          {pending ? "Đang tạo…" : "Tạo và soạn nội dung"}
+          {pending ? "Đang tạo…" : "Tiếp tục: Tạo chương"}
         </button>
       </div>
     </form>

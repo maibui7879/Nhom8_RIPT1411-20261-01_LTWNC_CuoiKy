@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
+import { ImagePlus, Upload } from "lucide-react";
 
 export function ImageUpload({
   value,
@@ -17,6 +18,7 @@ export function ImageUpload({
   onBusy?: (busy: boolean) => void;
 }) {
   const id = useId();
+  const input = useRef<HTMLInputElement>(null);
   const controller = useRef<AbortController | null>(null);
   const localUrl = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,7 +33,16 @@ export function ImageUpload({
   return (
     <div className="shared-image-upload" aria-busy={busy}>
       <label htmlFor={id}>Ảnh bìa</label>
-      {value && (
+      <div className="shared-image-picker">
+      <button
+        type="button"
+        className="shared-image-dropzone"
+        disabled={disabled || busy}
+        onClick={() => input.current?.click()}
+        aria-label={value ? "Đổi ảnh bìa" : "Chọn ảnh bìa"}
+        aria-describedby={`${id}-hint`}
+      >
+      {value ? (
         <Image
           src={value}
           alt="Ảnh bìa đã chọn"
@@ -40,9 +51,22 @@ export function ImageUpload({
           unoptimized
           className="shared-image-preview"
         />
+      ) : (
+        <><ImagePlus size={28} strokeWidth={1.5} aria-hidden="true" /><span>Chọn ảnh bìa</span></>
       )}
+      </button>
+      <div className="shared-image-picker-info">
+        <small id={`${id}-hint`}>JPG, PNG, WebP · Tối đa 10 MB</small>
+        <small>Ảnh ngang, tỷ lệ đề xuất 16:9.</small>
+        {value && <button type="button" disabled={disabled || busy} onClick={() => input.current?.click()}>
+          <Upload size={16} aria-hidden="true" /> Đổi ảnh
+        </button>}
+      </div>
+      </div>
       <input
         id={id}
+        ref={input}
+        hidden
         type="file"
         accept="image/jpeg,image/png,image/webp"
         disabled={disabled || busy}
@@ -86,7 +110,6 @@ export function ImageUpload({
           }
         }}
       />
-      <small>JPG, PNG, WebP · Tối đa 10 MB</small>
       {busy ? (
         <div role="status">
           Đang tải ảnh…{" "}

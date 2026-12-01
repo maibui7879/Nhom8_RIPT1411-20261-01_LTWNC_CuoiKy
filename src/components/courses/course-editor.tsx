@@ -1,16 +1,24 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAlertModal } from "@/components/modals/alert-modal";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, List, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, List } from "lucide-react";
 import { ApiClientError } from "@/lib/api-client";
 import { paths } from "@/route/paths";
 import { toast } from "@/components/shared/toast";
+import { CourseCompletionForm } from "./course-completion-form";
+import {
+  CourseCurriculumTree,
+  type CurriculumSelection,
+} from "./course-curriculum-tree";
 import {
   loadAuthoring,
   createCourseRevision,
-  mutateCourseContent,
+  authoringApi,
   type AuthoringData,
-  type AuthoringMutationBody,
+  type AuthoringMutationResult,
+  type ContentOrderTarget,
 } from "@/features/courses/authoring-api";
 import {
   AddTitle,
@@ -19,9 +27,7 @@ import {
   TitleForm,
 } from "./course-editor-forms";
 
-type Selection =
-  | { type: "course" | "review" }
-  | { type: "chapter" | "lesson" | "item" | "new-item"; id: string };
+type Selection = CurriculumSelection;
 const labels = {
   DRAFT: "Bản nháp",
   REJECTED: "Cần chỉnh sửa",
@@ -29,8 +35,18 @@ const labels = {
   PUBLISHED: "Đã xuất bản",
 };
 export function CourseEditor({ initial }: { initial: AuthoringData }) {
+  const router = useRouter();
+  const { confirm } = useAlertModal();
   const [data, setData] = useState(initial);
-  const [selection, setSelection] = useState<Selection>({ type: "course" });
+  const [selection, setSelection] = useState<Selection>(() => ({
+    type:
+      initial.outline.chapters.length === 0 &&
+      ["DRAFT", "REJECTED"].includes(
+        initial.revision?.status ?? initial.course.status,
+      )
+        ? "new-chapter"
+        : "course",
+  }));
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -67,23 +83,28 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
     window.addEventListener("beforeunload", beforeUnload);
     return () => window.removeEventListener("beforeunload", beforeUnload);
   }, [dirty, uploading]);
-  function leave() {
+  async function leave() {
     return (
       !uploading &&
       !pending &&
       (!dirty ||
-        window.confirm("Bạn có thay đổi chưa lưu. Bỏ thay đổi để tiếp tục?"))
+        (await confirm({
+          title: "Bỏ thay đổi chưa lưu?",
+          message: "Các thay đổi chưa lưu sẽ bị mất nếu bạn tiếp tục.",
+          confirmLabel: "Bỏ thay đổi",
+          variant: "warning",
+        })))
     );
   }
-  function select(next: Selection) {
-    if (!leave()) return;
+  async function select(next: Selection) {
+    if (!(await leave())) return;
     setSelection(next);
     setDirty(false);
     setMenu(false);
     setError(null);
   }
   async function reload() {
-    if (!leave()) return;
+    if (!(await leave())) return;
     setPending(true);
     try {
       setData(await loadAuthoring(course.id, revision?.id));
@@ -101,10 +122,18 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
     }
   }
   async function mutate(
-    path: string,
-    method: "POST" | "PATCH" | "PUT" | "DELETE",
-    body: AuthoringMutationBody,
-    next?: Selection,
+    action: () => Promise<AuthoringMutationResult>,
+    options: {
+      event?:
+        | "create-chapter"
+        | "create-lesson"
+        | "create-item"
+        | "delete"
+        | "reorder"
+        | "submit-review";
+      entity?: string;
+      next?: Selection;
+    } = {},
   ) {
     if (disabled || busy.current) return false;
     busy.current = true;
@@ -113,33 +142,37 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
 
     let committed = false;
     try {
-      const contentPath =
-        /^(chapters|lessons|learning-items)\//.test(path) ||
-        /^courses\/[^/]+\/chapters(?:\/|$)/.test(path);
-      await mutateCourseContent(
-        path,
-        method,
-        revision && contentPath ? { ...body, revisionId: revision.id } : body,
-      );
+      const response = await action();
       committed = true;
+      if (options.event === "submit-review") {
+        setDirty(false);
+        setStale(true);
+        toast.success("Đã gửi khóa học chờ duyệt.");
+        router.replace(paths.instructorCourses);
+        router.refresh();
+        return true;
+      }
       const updated = await loadAuthoring(course.id, revision?.id);
       setData(updated);
       setDirty(false);
-      if (next) setSelection(next);
-      const entity = /learning-items|\/items(?:\/|$)/.test(path)
-        ? "nội dung bài học"
-        : /lessons/.test(path)
-          ? "bài học"
-          : /chapters/.test(path)
-            ? "chương"
-            : "thông tin khóa học";
-      const notice = path.endsWith("/submit-review")
-        ? "Đã gửi khóa học chờ duyệt."
-        : method === "DELETE"
+      if (options.next) setSelection(options.next);
+      else if (response?.data && "id" in response.data) {
+        if (options.event === "create-chapter") {
+          setSelection({ type: "new-lesson", id: response.data.id });
+        } else if (options.event === "create-lesson") {
+          setSelection({ type: "new-item", id: response.data.id });
+        } else if (options.event === "create-item") {
+          setSelection({ type: "item", id: response.data.id });
+        }
+      }
+      setMenu(false);
+      const entity = options.entity ?? "thay đổi";
+      const notice =
+        options.event === "delete"
           ? `Đã xóa ${entity}.`
-          : method === "POST"
+          : options.event?.startsWith("create-")
             ? `Đã thêm ${entity}.`
-            : path.endsWith("/order")
+            : options.event === "reorder"
               ? "Đã cập nhật thứ tự."
               : `Đã lưu ${entity}.`;
 
@@ -166,11 +199,6 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
       setPending(false);
     }
   }
-  async function add(path: string, title: string) {
-    if (!leave()) return false;
-    setDirty(false);
-    return mutate(path, "POST", { title });
-  }
   async function remove(
     kind: "chapters" | "lessons" | "learning-items",
     id: string,
@@ -185,37 +213,63 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
       return;
     }
     if (
-      !leave() ||
-      !window.confirm(
-        "Xóa mục này? Mục đã xóa không thể khôi phục từ giao diện.",
-      )
+      !(await leave()) ||
+      !(await confirm({
+        title: "Xóa nội dung?",
+        message: "Mục đã xóa không thể khôi phục từ giao diện.",
+        confirmLabel: "Xóa",
+        variant: "danger",
+      }))
     )
       return;
     setDirty(false);
+    const body = { expectedVersion: version, revisionId: revision?.id };
     await mutate(
-      `${kind}/${id}`,
-      "DELETE",
-      { expectedVersion: version },
-      { type: "course" },
+      () =>
+        kind === "chapters"
+          ? authoringApi.deleteChapter(id, body)
+          : kind === "lessons"
+            ? authoringApi.deleteLesson(id, body)
+            : authoringApi.deleteItem(id, body),
+      {
+        event: "delete",
+        entity:
+          kind === "chapters"
+            ? "chương"
+            : kind === "lessons"
+              ? "bài học"
+              : "nội dung",
+        next: { type: "course" },
+      },
     );
   }
   async function move(
-    path: string,
+    target: ContentOrderTarget,
     siblings: { id: string }[],
     index: number,
     delta: number,
   ) {
-    if (!leave()) return;
+    if (!(await leave())) return;
     const ids = siblings.map((row) => row.id);
     [ids[index], ids[index + delta]] = [ids[index + delta], ids[index]];
     setDirty(false);
-    await mutate(path, "PUT", {
+    const body = {
       orderedIds: ids,
       expectedVersion: editVersion,
-    });
+      revisionId: revision?.id,
+    };
+    await mutate(
+      () =>
+        target.kind === "chapters"
+          ? authoringApi.reorderChapters(target.parentId, body)
+          : target.kind === "lessons"
+            ? authoringApi.reorderLessons(target.parentId, body)
+            : authoringApi.reorderItems(target.parentId, body),
+      { event: "reorder" },
+    );
   }
   function ordering(
-    path: string,
+    target: ContentOrderTarget,
     siblings: { id: string }[],
     index: number,
     title: string,
@@ -226,7 +280,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
           type="button"
           disabled={disabled || index === 0}
           aria-label={`Đưa ${title} lên`}
-          onClick={() => void move(path, siblings, index, -1)}
+          onClick={() => void move(target, siblings, index, -1)}
         >
           <ArrowUp size={14} />
         </button>
@@ -234,16 +288,15 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
           type="button"
           disabled={disabled || index === siblings.length - 1}
           aria-label={`Đưa ${title} xuống`}
-          onClick={() => void move(path, siblings, index, 1)}
+          onClick={() => void move(target, siblings, index, 1)}
         >
           <ArrowDown size={14} />
         </button>
       </span>
     );
   }
-  const id = encodeURIComponent(course.id);
   async function createRevision() {
-    if (!leave() || busy.current || stale) return;
+    if (!(await leave()) || busy.current || stale) return;
     busy.current = true;
     setPending(true);
     setError(null);
@@ -280,7 +333,17 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
         <Link
           href={paths.instructorCourses}
           onClick={(event) => {
-            if (!leave()) event.preventDefault();
+            if (
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            )
+              return;
+            event.preventDefault();
+            void leave().then((allowed) => {
+              if (allowed) router.push(paths.instructorCourses);
+            });
           }}
         >
           <ChevronLeft size={18} aria-hidden="true" />
@@ -296,7 +359,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
           {pending
             ? "Đang lưu…"
             : uploading
-              ? "Đang upload…"
+              ? "Đang xử lý…"
               : dirty
                 ? "Chưa lưu"
                 : null}
@@ -347,124 +410,17 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
           id="editor-tree"
           className={`editor-tree ${menu ? "is-open" : ""}`}
         >
-          <button
-            type="button"
-            className={selection.type === "course" ? "is-active" : ""}
-            onClick={() => select({ type: "course" })}
-          >
-            Thông tin khóa học
-          </button>
-          <h2>Giáo trình</h2>
-          {chapters.map((row, index) => (
-            <details key={row.id} open>
-              <summary>{row.title}</summary>
-              <div className="editor-tree-actions">
-                <button
-                  type="button"
-                  onClick={() => select({ type: "chapter", id: row.id })}
-                >
-                  Sửa chương
-                </button>
-                {ordering(
-                  `courses/${id}/chapters/order`,
-                  chapters,
-                  index,
-                  row.title,
-                )}
-                <button
-                  type="button"
-                  disabled={disabled}
-                  aria-label={`Xóa chương ${row.title}`}
-                  onClick={() => void remove("chapters", row.id, row.version)}
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-              {row.lessons.map((entry, lessonIndex) => (
-                <div key={entry.id} className="editor-tree-lesson">
-                  <div className="editor-lesson-row">
-                    <button
-                      type="button"
-                      className={selectedId === entry.id ? "is-active" : ""}
-                      onClick={() => select({ type: "lesson", id: entry.id })}
-                    >
-                      {entry.title}
-                    </button>
-                    {ordering(
-                      `chapters/${row.id}/lessons/order`,
-                      row.lessons,
-                      lessonIndex,
-                      entry.title,
-                    )}
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      aria-label={`Xóa bài ${entry.title}`}
-                      onClick={() =>
-                        void remove("lessons", entry.id, entry.version)
-                      }
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                  <ul>
-                    {entry.items.map((content, itemIndex) => (
-                      <li key={content.id}>
-                        <button
-                          type="button"
-                          className={
-                            selectedId === content.id ? "is-active" : ""
-                          }
-                          onClick={() =>
-                            select({ type: "item", id: content.id })
-                          }
-                        >
-                          {content.title}
-                        </button>
-                        {ordering(
-                          `lessons/${entry.id}/items/order`,
-                          entry.items,
-                          itemIndex,
-                          content.title,
-                        )}
-                        <button
-                          type="button"
-                          disabled={disabled}
-                          aria-label={`Xóa nội dung ${content.title}`}
-                          onClick={() =>
-                            void remove(
-                              "learning-items",
-                              content.id,
-                              content.version,
-                            )
-                          }
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    className="editor-add-button"
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => select({ type: "new-item", id: entry.id })}
-                  >
-                    + Thêm nội dung
-                  </button>
-                </div>
-              ))}
-              <AddTitle
-                label="Thêm bài"
-                disabled={disabled}
-                onAdd={(title) => add(`chapters/${row.id}/lessons`, title)}
-              />
-            </details>
-          ))}
-          <AddTitle
-            label="Thêm chương"
+          <CourseCurriculumTree
+            chapters={chapters}
+            courseId={course.id}
+            selection={selection}
             disabled={disabled}
-            onAdd={(title) => add(`courses/${id}/chapters`, title)}
+            navigationBusy={pending || uploading}
+            onSelect={select}
+            onDelete={(kind, itemId, version) =>
+              void remove(kind, itemId, version)
+            }
+            renderOrder={ordering}
           />
         </aside>
         <main className="editor-main">
@@ -494,11 +450,15 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
                   </button>
                 </>
               )}
-              {(item || selection.type === "new-item") && (
+              {(item ||
+                selection.type === "new-item" ||
+                selection.type === "new-lesson") && (
                 <>
                   <span aria-hidden="true">/</span>
                   <span aria-current="page">
-                    {item?.title ?? "Thêm nội dung"}
+                    {selection.type === "new-lesson"
+                      ? "Thêm bài học"
+                      : (item?.title ?? "Thêm nội dung")}
                   </span>
                 </>
               )}
@@ -519,6 +479,80 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
           <div
             key={`${revision?.id ?? course.id}:${selection.type}:${selectedId}:${editVersion}`}
           >
+            {(selection.type === "completion" ||
+              selection.type === "chapter-policy") &&
+              (revision ? (
+                <section className="editor-review">
+                  <h2>Điều kiện hoàn thành & chứng chỉ</h2>
+                  <p>
+                    Backend chưa hỗ trợ cập nhật điều kiện hoàn thành riêng cho
+                    revision. Không thể thay đổi policy từ bản sửa giáo trình
+                    này.
+                  </p>
+                </section>
+              ) : (
+                <CourseCompletionForm
+                  courseId={course.id}
+                  version={course.version}
+                  chapters={chapters}
+                  initialChapterId={
+                    selection.type === "chapter-policy"
+                      ? selection.id
+                      : undefined
+                  }
+                  disabled={disabled}
+                  onDirty={() => setDirty(true)}
+                  onSave={(body) =>
+                    mutate(
+                      () =>
+                        authoringApi.updateCompletionPolicy(course.id, body),
+                      { entity: "điều kiện hoàn thành và chứng chỉ" },
+                    )
+                  }
+                />
+              ))}
+            {selection.type === "new-chapter" && (
+              <AddTitle
+                kind="chapter"
+                context={course.title}
+                position={chapters.length + 1}
+                disabled={disabled}
+                pending={pending}
+                onDirty={() => setDirty(true)}
+                onCancel={() => select({ type: "course" })}
+                onAdd={(title) =>
+                  mutate(
+                    () =>
+                      authoringApi.createChapter(course.id, {
+                        title,
+                        revisionId: revision?.id,
+                      }),
+                    { event: "create-chapter", entity: "chương" },
+                  )
+                }
+              />
+            )}
+            {selection.type === "new-lesson" && chapter && (
+              <AddTitle
+                kind="lesson"
+                context={`${course.title} / Chương ${chapters.indexOf(chapter) + 1}: ${chapter.title}`}
+                position={chapter.lessons.length + 1}
+                disabled={disabled}
+                pending={pending}
+                onDirty={() => setDirty(true)}
+                onCancel={() => select({ type: "chapter", id: chapter.id })}
+                onAdd={(title) =>
+                  mutate(
+                    () =>
+                      authoringApi.createLesson(chapter.id, {
+                        title,
+                        revisionId: revision?.id,
+                      }),
+                    { event: "create-lesson", entity: "bài học" },
+                  )
+                }
+              />
+            )}
             {selection.type === "course" && (
               <CourseSettingsForm
                 course={course}
@@ -528,10 +562,15 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
                 onDirty={() => setDirty(true)}
                 onBusy={setUploading}
                 onSave={async (body) => {
-                  await mutate(`courses/${id}`, "PATCH", {
-                    ...body,
-                    expectedVersion: course.version,
-                  });
+                  const saved = await mutate(
+                    () =>
+                      authoringApi.updateCourse(course.id, {
+                        ...body,
+                        expectedVersion: course.version,
+                      }),
+                    { entity: "thông tin khóa học" },
+                  );
+                  if (saved) setSelection({ type: "new-chapter" });
                 }}
               />
             )}
@@ -542,10 +581,15 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
                 disabled={disabled}
                 onDirty={() => setDirty(true)}
                 onSave={async (title) => {
-                  await mutate(`chapters/${chapter.id}`, "PATCH", {
-                    title,
-                    expectedVersion: chapter.version,
-                  });
+                  await mutate(
+                    () =>
+                      authoringApi.updateChapter(chapter.id, {
+                        title,
+                        expectedVersion: chapter.version,
+                        revisionId: revision?.id,
+                      }),
+                    { entity: "chương" },
+                  );
                 }}
               />
             )}
@@ -556,10 +600,15 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
                 disabled={disabled}
                 onDirty={() => setDirty(true)}
                 onSave={async (title) => {
-                  await mutate(`lessons/${lesson.id}`, "PATCH", {
-                    title,
-                    expectedVersion: lesson.version,
-                  });
+                  await mutate(
+                    () =>
+                      authoringApi.updateLesson(lesson.id, {
+                        title,
+                        expectedVersion: lesson.version,
+                        revisionId: revision?.id,
+                      }),
+                    { entity: "bài học" },
+                  );
                 }}
               />
             )}
@@ -573,10 +622,15 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
                 onDirty={() => setDirty(true)}
                 onBusy={setUploading}
                 onSave={async (body) => {
-                  await mutate(`learning-items/${item.id}`, "PATCH", {
-                    ...body,
-                    expectedVersion: item.version,
-                  });
+                  await mutate(
+                    () =>
+                      authoringApi.updateItem(item.id, {
+                        ...body,
+                        expectedVersion: item.version,
+                        revisionId: revision?.id,
+                      }),
+                    { entity: "nội dung" },
+                  );
                 }}
               />
             )}
@@ -589,10 +643,14 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
                 onDirty={() => setDirty(true)}
                 onBusy={setUploading}
                 onSave={async (body) => {
-                  await mutate(`lessons/${lesson.id}/items`, "POST", body, {
-                    type: "lesson",
-                    id: lesson.id,
-                  });
+                  await mutate(
+                    () =>
+                      authoringApi.createItem(lesson.id, {
+                        ...body,
+                        revisionId: revision?.id,
+                      }),
+                    { event: "create-item", entity: "nội dung bài học" },
+                  );
                 }}
               />
             )}
@@ -644,12 +702,15 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
                   disabled={disabled}
                   onClick={() =>
                     void mutate(
-                      revision
-                        ? `course-revisions/${encodeURIComponent(revision.id)}/submit-review`
-                        : `courses/${id}/submit-review`,
-                      "POST",
-                      { expectedVersion: editVersion },
-                      { type: "course" },
+                      () =>
+                        revision
+                          ? authoringApi.submitRevisionReview(revision.id, {
+                              expectedVersion: editVersion,
+                            })
+                          : authoringApi.submitCourseReview(course.id, {
+                              expectedVersion: editVersion,
+                            }),
+                      { event: "submit-review" },
                     )
                   }
                 >

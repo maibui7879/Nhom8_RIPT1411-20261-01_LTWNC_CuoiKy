@@ -1,3 +1,4 @@
+import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { DashboardSection } from "@/components/layout/dashboard-section";
@@ -19,7 +20,7 @@ export default function DashboardSectionPage({
   params: Promise<{ section: string[] }>;
 }) {
   return (
-    <Suspense fallback={<p>Đang tải trang…</p>}>
+    <Suspense fallback={<LoadingSpinner label="Đang tải trang…" />}>
       <Section params={params} />
     </Suspense>
   );

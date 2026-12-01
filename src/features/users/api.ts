@@ -15,9 +15,14 @@ import type {
 import type { PageData, PageQuery } from "@/lib/types";
 import { authenticatedApiRequest } from "@/lib/api-client";
 import type { ApiResponse } from "@/lib/types";
-import type { UserSummary } from "@/lib/contracts/identity";
+import type { UserSummary, PublicUserProfile } from "@/lib/contracts/identity";
 
 export const usersApi = {
+  getPublicProfile(userId: string) {
+    return authenticatedApiRequest<ApiResponse<PublicUserProfile>>(
+      `/api/v1/users/${encodeURIComponent(userId)}/profile`,
+    );
+  },
   getMe() {
     return authenticatedApiRequest<ApiResponse<UserProfile>>(
       "/api/v1/users/me",

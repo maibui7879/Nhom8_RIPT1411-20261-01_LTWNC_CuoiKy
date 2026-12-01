@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { uploadToCloudinary } from "@/lib/cloudinary/client";
-import type { SignedCloudinaryUpload } from "@/lib/cloudinary/types";
+import { courseUploadApi } from "@/features/courses/upload-api";
 
 export function CourseUpload({
   courseId,
@@ -23,25 +23,6 @@ export function CourseUpload({
   const [error, setError] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
-  async function request(body: unknown, signal: AbortSignal) {
-    const response = await fetch(
-      `/api/courses/${encodeURIComponent(courseId)}/upload`,
-      {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...(body as object),
-          ...(revisionId ? { revisionId } : {}),
-        }),
-        signal,
-      },
-    );
-    const payload = await response.json();
-    if (!response.ok)
-      throw new Error(payload.error?.message ?? "Không thể upload.");
-    return payload;
-  }
   return (
     <div className="course-upload">
       <label>
@@ -65,16 +46,21 @@ export function CourseUpload({
             setProgress(0);
             setError(null);
             try {
-              const signed = (await request(
-                { action: "sign", resourceType },
+              const signed = await courseUploadApi.sign(
+                { courseId, revisionId, resourceType },
                 abort.signal,
-              )) as SignedCloudinaryUpload;
+              );
               const asset = await uploadToCloudinary(file, signed, {
                 signal: abort.signal,
                 onProgress: setProgress,
               });
-              const verified = await request(
-                { action: "verify", resourceType, publicId: asset.public_id },
+              const verified = await courseUploadApi.verify(
+                {
+                  courseId,
+                  revisionId,
+                  resourceType,
+                  publicId: asset.public_id,
+                },
                 abort.signal,
               );
               onUploaded({

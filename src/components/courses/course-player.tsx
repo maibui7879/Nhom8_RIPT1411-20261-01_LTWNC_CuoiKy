@@ -178,6 +178,7 @@ export function CoursePlayer({
               max={100}
             />
           </div>
+          <CoursePatchNotices key={courseId} courseId={courseId} variant="sidebar" />
           <nav aria-label="Giáo trình khóa học">
             {chapters.map((chapter, i) => (
               <details
@@ -245,7 +246,6 @@ export function CoursePlayer({
           </nav>
         </aside>
         <main className="learning-main" id="learning-content">
-          <CoursePatchNotices key={courseId} courseId={courseId} />
           {!selected ? (
             <div className="page-status">
               <h2>

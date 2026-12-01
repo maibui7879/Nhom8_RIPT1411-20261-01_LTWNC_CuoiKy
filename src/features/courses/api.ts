@@ -1,10 +1,14 @@
 import type {
   CourseOutlineData,
   InstructorCourseQuery,
+  CourseCompletionPolicy,
+  UpdateCompletionPolicyRequest,
 } from "@/lib/contracts/course";
 import type { EnrollmentSnapshotData } from "@/lib/contracts/enrollment";
 import type { EnrolledCourseData } from "@/lib/contracts/course";
 import { apiRequest, authenticatedApiRequest } from "@/lib/api-client";
+import type { CourseReviewData } from "@/lib/contracts/course";
+import type { PageQuery, VersionRequest } from "@/lib/contracts/pagination";
 import type {
   ApiResponse,
   Course,
@@ -14,6 +18,32 @@ import type {
 } from "@/lib/types";
 
 export const coursesApi = {
+  getCompletionPolicy(courseId: string) {
+    return authenticatedApiRequest<ApiResponse<CourseCompletionPolicy>>(
+      `/api/v1/courses/${encodeURIComponent(courseId)}/completion-policy`,
+    );
+  },
+  updateCompletionPolicy(
+    courseId: string,
+    body: UpdateCompletionPolicyRequest,
+  ) {
+    return authenticatedApiRequest<ApiResponse<CourseCompletionPolicy>>(
+      `/api/v1/courses/${encodeURIComponent(courseId)}/completion-policy`,
+      { method: "PUT", body },
+    );
+  },
+  submitReview(courseId: string, body: VersionRequest) {
+    return authenticatedApiRequest<ApiResponse<Course>>(
+      `/api/v1/courses/${encodeURIComponent(courseId)}/submit-review`,
+      { method: "POST", body },
+    );
+  },
+  getReviewHistory(courseId: string, query?: PageQuery) {
+    return authenticatedApiRequest<ApiResponse<PageData<CourseReviewData>>>(
+      `/api/v1/courses/${encodeURIComponent(courseId)}/reviews`,
+      { query },
+    );
+  },
   list(query?: CourseQuery) {
     return apiRequest<ApiResponse<PageData<Course>>>("/api/v1/courses", {
       query,

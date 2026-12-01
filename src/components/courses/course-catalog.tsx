@@ -9,6 +9,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { CourseCover } from "./course-cover";
+import { CourseInstructor } from "./course-instructor";
 import { courseService } from "@/services/course.service";
 import { paths } from "@/route/paths";
 import {
@@ -150,6 +151,7 @@ export function CatalogView({
                 </div>
                 <div className="catalog-course-copy">
                   <h3>{course.title}</h3>
+                  <CourseInstructor instructorId={course.instructorId} />
                   {course.level && (
                     <span className="catalog-course-level">
                       {
@@ -174,43 +176,6 @@ export function CatalogView({
                     </div>
                   )}
                 </div>
-                {(Boolean(course.learningOutcomes?.length) ||
-                  Boolean(course.targetAudience?.length) ||
-                  Boolean(course.prerequisites?.length)) && (
-                  <div className="catalog-course-decision">
-                    {Boolean(course.learningOutcomes?.length) && (
-                      <div>
-                        <h4>Bạn sẽ học được</h4>
-                        <ul>
-                          {course.learningOutcomes
-                            ?.slice(0, 2)
-                            .map((outcome, index) => (
-                              <li key={index}>{outcome}</li>
-                            ))}
-                        </ul>
-                        {(course.learningOutcomes?.length ?? 0) > 2 && (
-                          <p className="catalog-more-outcomes">
-                            +{course.learningOutcomes!.length - 2} mục tiêu khác
-                          </p>
-                        )}
-                      </div>
-                    )}
-                    <dl>
-                      {Boolean(course.targetAudience?.length) && (
-                        <div>
-                          <dt>Dành cho</dt>
-                          <dd>{course.targetAudience!.join(" · ")}</dd>
-                        </div>
-                      )}
-                      {Boolean(course.prerequisites?.length) && (
-                        <div>
-                          <dt>Cần biết trước</dt>
-                          <dd>{course.prerequisites!.join(" · ")}</dd>
-                        </div>
-                      )}
-                    </dl>
-                  </div>
-                )}
                 <div className="course-card-footer">
                   {course.language && (
                     <span>

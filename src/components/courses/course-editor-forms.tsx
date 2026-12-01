@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Video, FileText, ClipboardCheck } from "lucide-react";
 import type { Course, CreateCourseInput } from "@/lib/types";
 import type { CreateLearningItemRequest } from "@/lib/contracts/course";
@@ -7,6 +7,7 @@ import type { LearningItem } from "@/features/courses/learning-types";
 import { CourseUpload } from "./course-upload";
 import { ImageUpload } from "@/components/shared/image-upload";
 import { MultiValueInput } from "@/components/shared/multi-value-input";
+import { categorySuggestions, CourseFieldDropdown } from "./course-field-options";
 import { uploadCourseImage } from "@/lib/cloudinary/course-image";
 import { CourseContent } from "./course-content";
 import { CourseLearnerInfo } from "./course-learner-info";
@@ -113,6 +114,7 @@ export function CourseSettingsForm({
               required
               maxLength={200}
               defaultValue={course.title}
+              placeholder="Ví dụ: Lập trình web cơ bản với HTML và CSS"
             />
           </label>
           <label>
@@ -121,6 +123,7 @@ export function CourseSettingsForm({
               name="subtitle"
               maxLength={300}
               defaultValue={course.subtitle}
+              placeholder="Tóm tắt nội dung và kỹ năng chính của khóa học"
             />
           </label>
           <div className="course-field-wide settings-description">
@@ -143,6 +146,7 @@ export function CourseSettingsForm({
               required
               rows={5}
               defaultValue={course.description}
+              placeholder="Giới thiệu nội dung, cách học và kỹ năng học viên sẽ thực hành."
             />
           </div>
         </div>
@@ -153,31 +157,14 @@ export function CourseSettingsForm({
         </legend>
         <h2 className="settings-section-title">Phân loại khóa học</h2>
         <div className="course-settings-metadata">
-          <label>
-            Trình độ khóa học
-            <select name="level" defaultValue={course.level ?? ""}>
-              <option value="" disabled>
-                Chọn trình độ
-              </option>
-              <option value="BEGINNER">Cơ bản</option>
-              <option value="INTERMEDIATE">Trung cấp</option>
-              <option value="ADVANCED">Nâng cao</option>
-              <option value="ALL_LEVELS">Mọi trình độ</option>
-            </select>
-          </label>
-          <label>
-            Ngôn ngữ
-            <input
-              name="language"
-              maxLength={100}
-              defaultValue={course.language}
-              placeholder="vi hoặc en"
-            />
-          </label>
+          <CourseFieldDropdown kind="level" defaultValue={course.level ?? ""} onChange={onDirty} />
+          <CourseFieldDropdown kind="language" defaultValue={course.language} onChange={onDirty} />
         </div>
         <MultiValueInput
           name="category"
           label="Danh mục"
+          suggestions={categorySuggestions}
+          placeholder="Chọn hoặc nhập danh mục mới"
           defaultValue={course.category}
           onChange={onDirty}
         />
@@ -224,7 +211,7 @@ export function CourseSettingsForm({
         className="course-action"
         disabled={disabled || uploading}
       >
-        Lưu thông tin
+        Lưu và tạo chương
       </button>
     </form>
   );
@@ -268,64 +255,98 @@ export function TitleForm({
 }
 
 export function AddTitle({
-  label,
+  kind,
+  context,
+  position,
   disabled,
+  pending,
   onAdd,
+  onCancel,
+  onDirty,
 }: {
-  label: string;
+  kind: "chapter" | "lesson";
+  context: string;
+  position: number;
   disabled: boolean;
+  pending: boolean;
   onAdd: (title: string) => Promise<boolean>;
+  onCancel: () => void;
+  onDirty: () => void;
 }) {
-  const [adding, setAdding] = useState(false);
+  const id = useId();
   const [title, setTitle] = useState("");
-  return adding ? (
+  const [error, setError] = useState<string | null>(null);
+  const chapter = kind === "chapter";
+  const noun = chapter ? "chương" : "bài học";
+  return (
     <form
-      className="editor-add-title"
+      className="editor-form editor-create-outline"
+      aria-label={`Thêm ${noun}`}
       onSubmit={async (event) => {
         event.preventDefault();
-        if (!title.trim()) return;
-        if (await onAdd(title.trim())) {
-          setTitle("");
-          setAdding(false);
+        if (disabled || pending) return;
+        if (!title.trim()) {
+          setError(`Nhập tên ${noun}.`);
+          return;
         }
+        setError(null);
+        await onAdd(title.trim());
       }}
     >
-      <label className="sr-only">{label}</label>
-      <input
-        aria-label={label}
-        autoFocus
-        value={title}
-        required
-        maxLength={200}
-        disabled={disabled}
-        onChange={(event) => setTitle(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            setAdding(false);
+      <fieldset disabled={disabled}>
+        <legend>
+          {chapter ? `Tạo chương ${position}` : `Thêm bài học ${position}`}
+        </legend>
+        <p className="editor-parent-context">
+          <strong>{chapter ? "Khóa học" : "Thêm vào"}:</strong> {context}
+        </p>
+        <label htmlFor={id}>
+          Tên {noun} <span aria-hidden="true">*</span>
+        </label>
+        <input
+          id={id}
+          name="title"
+          autoFocus
+          value={title}
+          required
+          maxLength={200}
+          placeholder={
+            chapter
+              ? "Ví dụ: Làm quen với thiết kế giao diện"
+              : "Ví dụ: Thiết lập công cụ và tạo dự án đầu tiên"
           }
-        }}
-      />
-      <button type="submit" disabled={disabled}>
-        Thêm
-      </button>
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => setAdding(false)}
-      >
-        Hủy
-      </button>
+          aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
+          aria-invalid={!!error}
+          onChange={(event) => {
+            setTitle(event.target.value);
+            setError(null);
+            onDirty();
+          }}
+        />
+        <p id={`${id}-hint`} className="editor-create-hint">
+          {chapter
+            ? "Chương nhóm các bài học cùng chủ đề. Sau khi tạo chương, bạn sẽ thêm bài học vào chương này."
+            : "Bài học chứa video, bài đọc hoặc quiz. Sau khi tạo bài, bạn sẽ thêm nội dung."}
+        </p>
+        {error && (
+          <p id={`${id}-error`} className="auth-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="editor-form-footer">
+          <button type="button" onClick={onCancel}>
+            Hủy
+          </button>
+          <button type="submit" className="course-action">
+            {pending
+              ? "Đang tạo…"
+              : chapter
+                ? "Tạo chương và thêm bài"
+                : "Tạo bài và thêm nội dung"}
+          </button>
+        </div>
+      </fieldset>
     </form>
-  ) : (
-    <button
-      className="editor-add-button"
-      type="button"
-      disabled={disabled}
-      onClick={() => setAdding(true)}
-    >
-      + {label}
-    </button>
   );
 }
 

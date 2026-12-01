@@ -17,6 +17,7 @@ import { dashboardServer } from "@/services/dashboard.server";
 import { courseService } from "@/services/course.service";
 import { getDashboardNavigation, paths } from "@/route";
 import { CourseCover } from "@/components/courses/course-cover";
+import { CourseInstructor } from "@/components/courses/course-instructor";
 import type { UserRole } from "@/lib/types";
 
 const statusLabels: Record<string, string> = {
@@ -189,6 +190,11 @@ async function StudentOverview({ catalog }: { catalog?: ReactNode }) {
                         value={course.progressPercent}
                       />
                       <div className="learning-course-footer">
+                        {metadata[index]?.instructorId && (
+                          <CourseInstructor
+                            instructorId={metadata[index]!.instructorId}
+                          />
+                        )}
                         <span>
                           {statusLabels[course.status] || course.status}
                         </span>

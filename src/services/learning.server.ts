@@ -1,0 +1,46 @@
+import "server-only";
+import { serverApiRequest } from "@/lib/server-api";
+import type { ApiResponse } from "@/lib/types";
+import type { CourseOutlineData } from "@/lib/contracts/course";
+import type {
+  CourseProgressData,
+  CourseChapterAccessData,
+  LearningResumeData,
+  LessonProgressData,
+} from "@/lib/contracts/learning";
+
+/** Authenticated server-side mappings. The access token stays in server cookies. */
+export const learningServer = {
+  async getCourseProgress(courseId: string): Promise<CourseProgressData> {
+    const response = await serverApiRequest<ApiResponse<CourseProgressData>>(
+      `/api/v1/learning/courses/${encodeURIComponent(courseId)}/progress`,
+    );
+    return response.data;
+  },
+  async getChapterAccess(courseId: string): Promise<CourseChapterAccessData> {
+    const response = await serverApiRequest<
+      ApiResponse<CourseChapterAccessData>
+    >(
+      `/api/v1/learning/courses/${encodeURIComponent(courseId)}/chapters/access`,
+    );
+    return response.data;
+  },
+  async getResume(courseId: string): Promise<LearningResumeData | null> {
+    const response = await serverApiRequest<
+      ApiResponse<LearningResumeData | null>
+    >(`/api/v1/learning/courses/${encodeURIComponent(courseId)}/resume`);
+    return response.data;
+  },
+  async getLessonProgress(lessonId: string): Promise<LessonProgressData> {
+    const response = await serverApiRequest<ApiResponse<LessonProgressData>>(
+      `/api/v1/learning/lessons/${encodeURIComponent(lessonId)}/progress`,
+    );
+    return response.data;
+  },
+  async getCourseOutline(courseId: string): Promise<CourseOutlineData> {
+    const response = await serverApiRequest<ApiResponse<CourseOutlineData>>(
+      `/api/v1/courses/${encodeURIComponent(courseId)}/outline`,
+    );
+    return response.data;
+  },
+};

@@ -1,0 +1,305 @@
+import { useId, useState, type ReactNode } from "react";
+import {
+  ChevronDown,
+  ClipboardCheck,
+  Ellipsis,
+  FileText,
+  BookOpen,
+  Plus,
+  Settings2,
+  Trash2,
+  Video,
+} from "lucide-react";
+import type { ChapterOutline } from "@/features/courses/learning-types";
+import type { ContentOrderTarget } from "@/features/courses/authoring-api";
+
+export type CurriculumSelection =
+  | { type: "course" | "review" | "new-chapter" | "completion" }
+  | {
+      type:
+        | "chapter"
+        | "lesson"
+        | "item"
+        | "new-item"
+        | "new-lesson"
+        | "chapter-policy";
+      id: string;
+    };
+
+function Tools({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="curriculum-tools">
+      <summary aria-label={`Tùy chọn ${title}`} title={`Tùy chọn ${title}`}>
+        <Ellipsis size={18} aria-hidden="true" />
+      </summary>
+      <div className="curriculum-tools-panel">{children}</div>
+    </details>
+  );
+}
+
+export function CourseCurriculumTree({
+  chapters,
+  courseId,
+  selection,
+  disabled,
+  navigationBusy,
+  onSelect,
+  onDelete,
+  renderOrder,
+}: {
+  chapters: ChapterOutline[];
+  courseId: string;
+  selection: CurriculumSelection;
+  disabled: boolean;
+  navigationBusy: boolean;
+  onSelect: (selection: CurriculumSelection) => void;
+  onDelete: (
+    kind: "chapters" | "lessons" | "learning-items",
+    id: string,
+    version: number,
+  ) => void;
+  renderOrder: (
+    target: ContentOrderTarget,
+    siblings: { id: string }[],
+    index: number,
+    title: string,
+  ) => ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(true);
+  const curriculumId = useId();
+  const inCurriculum = !["course", "completion", "review"].includes(
+    selection.type,
+  );
+  const active = (type: CurriculumSelection["type"], id?: string) =>
+    selection.type === type &&
+    (!id || ("id" in selection && selection.id === id));
+  function deleteButton(
+    kind: "chapters" | "lessons" | "learning-items",
+    row: { id: string; title: string; version: number },
+  ) {
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        aria-label={`Xóa ${row.title}`}
+        title={`Xóa ${row.title}`}
+        onClick={() => onDelete(kind, row.id, row.version)}
+      >
+        <Trash2 size={15} aria-hidden="true" />
+      </button>
+    );
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className={`curriculum-settings ${active("course") ? "is-active" : ""}`}
+        aria-current={active("course") ? "page" : undefined}
+        onClick={() => onSelect({ type: "course" })}
+      >
+        <Settings2 size={17} aria-hidden="true" />
+        Thông tin khóa học
+      </button>
+      <button
+        type="button"
+        className={`curriculum-settings ${active("completion") ? "is-active" : ""}`}
+        aria-current={active("completion") ? "page" : undefined}
+        onClick={() => onSelect({ type: "completion" })}
+      >
+        <ClipboardCheck size={17} aria-hidden="true" />
+        Điều kiện hoàn thành & chứng chỉ
+      </button>
+      <button
+        type="button"
+        className={`curriculum-settings curriculum-section-toggle ${inCurriculum ? "is-active" : ""}`}
+        aria-expanded={expanded}
+        aria-controls={curriculumId}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <BookOpen size={17} aria-hidden="true" />
+        <span>Giáo trình</span>
+        <small>{chapters.length} chương</small>
+        <ChevronDown size={15} aria-hidden="true" />
+      </button>
+      <div
+        id={curriculumId}
+        hidden={!expanded}
+        className="curriculum-section-content"
+      >
+        {chapters.map((chapter, chapterIndex) => (
+          <div className="curriculum-chapter-card" key={chapter.id}>
+            <div className="curriculum-chapter-options">
+              <Tools title={`chương ${chapter.title}`}>
+                <button
+                  type="button"
+                  className="curriculum-rename"
+                  disabled={navigationBusy}
+                  onClick={(event) => {
+                    event.currentTarget
+                      .closest("details")
+                      ?.removeAttribute("open");
+                    onSelect({ type: "chapter", id: chapter.id });
+                  }}
+                >
+                  Sửa tên chương
+                </button>
+                {renderOrder(
+                  { kind: "chapters", parentId: courseId },
+                  chapters,
+                  chapterIndex,
+                  chapter.title,
+                )}
+                {deleteButton("chapters", chapter)}
+              </Tools>
+            </div>
+            <details className="curriculum-chapter" open>
+              <summary>
+                <ChevronDown
+                  className="curriculum-chevron"
+                  size={16}
+                  aria-hidden="true"
+                />
+                <span>
+                  <span className="curriculum-kicker">
+                    Chương {chapterIndex + 1}
+                  </span>
+                  <strong>{chapter.title}</strong>
+                  <span className="curriculum-count">
+                    {chapter.lessons.length} bài học
+                  </span>
+                </span>
+              </summary>
+              <ol className="curriculum-lessons">
+                {chapter.lessons.map((lesson, lessonIndex) => (
+                  <li key={lesson.id} className="curriculum-lesson">
+                    <div className="curriculum-row">
+                      <button
+                        type="button"
+                        className={`curriculum-node ${active("lesson", lesson.id) ? "is-active" : ""}`}
+                        aria-current={
+                          active("lesson", lesson.id) ? "page" : undefined
+                        }
+                        onClick={() =>
+                          onSelect({ type: "lesson", id: lesson.id })
+                        }
+                      >
+                        <span className="curriculum-kicker">
+                          Bài {chapterIndex + 1}.{lessonIndex + 1}
+                        </span>
+                        <strong>{lesson.title}</strong>
+                        <span className="curriculum-count">
+                          {lesson.items.length} nội dung
+                        </span>
+                      </button>
+                      <Tools title={`bài ${lesson.title}`}>
+                        {renderOrder(
+                          { kind: "lessons", parentId: chapter.id },
+                          chapter.lessons,
+                          lessonIndex,
+                          lesson.title,
+                        )}
+                        {deleteButton("lessons", lesson)}
+                      </Tools>
+                    </div>
+                    <ul className="curriculum-items">
+                      {lesson.items.map((item, itemIndex) => {
+                        const Icon =
+                          item.type === "VIDEO"
+                            ? Video
+                            : item.type === "READING"
+                              ? FileText
+                              : ClipboardCheck;
+                        return (
+                          <li key={item.id} className="curriculum-row">
+                            <button
+                              type="button"
+                              className={`curriculum-item ${active("item", item.id) ? "is-active" : ""}`}
+                              aria-current={
+                                active("item", item.id) ? "page" : undefined
+                              }
+                              onClick={() =>
+                                onSelect({ type: "item", id: item.id })
+                              }
+                            >
+                              <Icon size={16} aria-hidden="true" />
+                              <span>
+                                <span>{item.title}</span>
+                                <small>
+                                  {item.type === "VIDEO"
+                                    ? "Video"
+                                    : item.type === "READING"
+                                      ? "Bài đọc"
+                                      : "Quiz"}
+                                </small>
+                              </span>
+                            </button>
+                            <Tools title={`nội dung ${item.title}`}>
+                              {renderOrder(
+                                { kind: "items", parentId: lesson.id },
+                                lesson.items,
+                                itemIndex,
+                                item.title,
+                              )}
+                              {deleteButton("learning-items", item)}
+                            </Tools>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <button
+                      type="button"
+                      className={`curriculum-add curriculum-add-item ${active("new-item", lesson.id) ? "is-active" : ""}`}
+                      disabled={disabled}
+                      onClick={() =>
+                        onSelect({ type: "new-item", id: lesson.id })
+                      }
+                    >
+                      <Plus size={14} aria-hidden="true" />
+                      Thêm nội dung
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <div className="curriculum-chapter-footer">
+                <button
+                  type="button"
+                  className={`curriculum-add ${active("new-lesson", chapter.id) ? "is-active" : ""}`}
+                  disabled={disabled}
+                  onClick={() =>
+                    onSelect({ type: "new-lesson", id: chapter.id })
+                  }
+                >
+                  <Plus size={16} aria-hidden="true" />
+                  Thêm bài học
+                </button>
+                <button
+                  type="button"
+                  className={`curriculum-add ${active("chapter-policy", chapter.id) ? "is-active" : ""}`}
+                  disabled={navigationBusy}
+                  onClick={() =>
+                    onSelect({ type: "chapter-policy", id: chapter.id })
+                  }
+                  title="Cấu hình bài kiểm tra và điều kiện hoàn thành chương"
+                >
+                  <ClipboardCheck size={16} aria-hidden="true" />
+                  {chapter.endSectionQuiz
+                    ? "Bài kiểm tra"
+                    : "Thêm bài kiểm tra"}
+                </button>
+              </div>
+            </details>
+          </div>
+        ))}
+        <button
+          type="button"
+          className={`curriculum-add curriculum-add-chapter ${active("new-chapter") ? "is-active" : ""}`}
+          disabled={disabled}
+          onClick={() => onSelect({ type: "new-chapter" })}
+        >
+          <Plus size={18} aria-hidden="true" />
+          Thêm chương
+        </button>
+      </div>
+    </>
+  );
+}
