@@ -8,6 +8,7 @@ import type {
   WriteCourseRatingReviewRequest,
   CourseRatingSummaryData,
   DiscussionData,
+  DiscussionQuery,
   CreateDiscussionRequest,
   UpdateDiscussionRequest,
   PinDiscussionRequest,
@@ -103,7 +104,7 @@ export const courseModerationApi = {
   },
 };
 export const discussionsApi = {
-  list(courseId: string, query?: PageQuery) {
+  list(courseId: string, query?: DiscussionQuery) {
     return authenticatedApiRequest<ApiResponse<PageData<DiscussionData>>>(
       `/api/v1/courses/${id(courseId)}/discussions`,
       { query },
