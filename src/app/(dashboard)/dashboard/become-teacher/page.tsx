@@ -365,7 +365,6 @@ export default function BecomeTeacherPage() {
 
   // MÀN THEO DÕI HỒ SƠ ĐANG CHỜ DUYỆT (TÓM TẮT ĐẦY ĐỦ THÔNG TIN ĐÃ ĐIỀN Ở BƯỚC 1)
   if (pendingRequest) {
-    const shortCode = `REQ-${pendingRequest.id.slice(0, 8).toUpperCase()}`;
     const parsedPending = parseTeacherApplication(pendingRequest.reason);
 
     return (
@@ -382,9 +381,6 @@ export default function BecomeTeacherPage() {
               <h1 className="text-3xl font-bold tracking-tight text-slate-900">
                 Hồ Sơ Đăng Ký Giảng Viên
               </h1>
-              <span className="rounded-lg bg-[#eef2ff] px-2.5 py-1 font-mono text-xs font-semibold text-[#0284c7]">
-                #{shortCode}
-              </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
                 Đang chờ duyệt

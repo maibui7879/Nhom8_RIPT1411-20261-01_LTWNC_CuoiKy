@@ -458,8 +458,10 @@ export default function ProfilePage() {
                   <input
                     type="email"
                     value={profile.email}
-                    disabled
-                    className="w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 py-2.5 pl-10 pr-3.5 text-sm text-slate-500"
+                    readOnly
+                    tabIndex={-1}
+                    title="Email đăng nhập cố định, không thể thay đổi"
+                    className="w-full cursor-not-allowed select-none rounded-xl border border-slate-200 bg-slate-100 py-2.5 pl-10 pr-3.5 text-sm text-slate-500 outline-none"
                   />
                 </div>
               </div>
