@@ -12,6 +12,9 @@ import {
 } from "./certificates.utils";
 import { CertificatePdf } from "./certificate-pdf";
 import { CertificateVerification } from "./certificate-verification";
+import { CertificatePdfProvider } from "./certificate-pdf-context";
+import { CertificateDownloads } from "./certificate-downloads";
+import { CalendarDays, FileCheck2, Layers3 } from "lucide-react";
 
 export function CertificateDetail({
   viewerId,
@@ -49,7 +52,9 @@ export function CertificateDetail({
         ? "SUPERSEDED"
         : "ACTIVE";
   const title =
-    verification.data?.courseTitle || "Chứng chỉ hoàn thành khóa học";
+    certificate.courseTitle?.trim() ||
+    verification.data?.courseTitle ||
+    "Chứng chỉ hoàn thành khóa học";
   const verified = verification.data
     ? {
         ...verification.data,
@@ -57,48 +62,56 @@ export function CertificateDetail({
         valid: status === "REVOKED" ? false : verification.data.valid,
       }
     : undefined;
-  return (
+  const content = (
     <div className="certificates-detail-grid">
-      <section
-        className="certificates-panel certificates-document"
-        aria-label="Chứng chỉ đang xem"
-      >
-        <header>
-          <h2>{title}</h2>
-          <span className={`certificate-status status-${status.toLowerCase()}`}>
-            {certificateStatuses[status].label}
-          </span>
-        </header>
-        {status === "REVOKED" ? (
-          <div className="certificates-pdf-placeholder">
-            <p>Chứng chỉ đã bị thu hồi.</p>
-            <p className="certificates-note">
-              Bản ghi được giữ trong lịch sử. Không thể xem hoặc tải PDF.
-            </p>
-          </div>
-        ) : (
-          <CertificatePdf
-            key={`${certificate.id}:${status}`}
-            certificateId={certificate.id}
-          />
-        )}
-      </section>
-      <aside className="certificates-side">
+      <div className="certificates-main">
+        <section
+          className="certificates-panel certificates-document"
+          aria-label="Chứng chỉ đang xem"
+        >
+          <header>
+            <h2>{title}</h2>
+            <span
+              className={`certificate-status status-${status.toLowerCase()}`}
+            >
+              {certificateStatuses[status].label}
+            </span>
+          </header>
+          {status === "REVOKED" ? (
+            <div className="certificates-pdf-placeholder">
+              <p>Chứng chỉ đã bị thu hồi.</p>
+              <p className="certificates-note">
+                Bản ghi được giữ trong lịch sử. Không thể xem hoặc tải PDF.
+              </p>
+            </div>
+          ) : (
+            <CertificatePdf
+              key={`${certificate.id}:${status}`}
+              certificateId={certificate.id}
+            />
+          )}
+        </section>
         <section
           className="certificates-panel certificates-metadata"
           aria-labelledby="certificate-info-title"
         >
-          <h2 id="certificate-info-title">Thông tin chứng chỉ</h2>
+          <h2 id="certificate-info-title">
+            <FileCheck2 size={18} aria-hidden="true" /> Thông tin chứng chỉ
+          </h2>
           <p className="certificates-note">
             {certificateStatuses[status].description}
           </p>
           <dl>
             <div>
-              <dt>Ngày cấp</dt>
+              <dt>
+                <CalendarDays size={15} aria-hidden="true" /> Ngày cấp
+              </dt>
               <dd>{certificateDate(certificate.issuedAt)}</dd>
             </div>
             <div>
-              <dt>Phiên bản khóa học</dt>
+              <dt>
+                <Layers3 size={15} aria-hidden="true" /> Phiên bản khóa học
+              </dt>
               <dd>v{certificate.contentVersion}</dd>
             </div>
             <div>
@@ -121,6 +134,9 @@ export function CertificateDetail({
             </button>
           )}
         </section>
+      </div>
+      <aside className="certificates-side">
+        {status !== "REVOKED" && <CertificateDownloads />}
         <CertificateVerification
           code={certificate.verificationCode}
           data={verified}
@@ -132,5 +148,15 @@ export function CertificateDetail({
         {children}
       </aside>
     </div>
+  );
+  return status === "REVOKED" ? (
+    content
+  ) : (
+    <CertificatePdfProvider
+      key={`${certificate.id}:${status}`}
+      certificateId={certificate.id}
+    >
+      {content}
+    </CertificatePdfProvider>
   );
 }

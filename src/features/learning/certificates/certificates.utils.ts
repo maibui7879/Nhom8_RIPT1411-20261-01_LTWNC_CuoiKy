@@ -1,6 +1,5 @@
 import { ApiClientError } from "@/lib/api-client";
 import type { CertificateStatus } from "@/lib/contracts/learning";
-import { getGatewayBaseUrl } from "@/lib/gateway-config";
 
 export const certificateStatuses: Record<
   CertificateStatus,
@@ -40,10 +39,7 @@ export function createCertificateKey() {
   ).join("");
 }
 export const verificationLink = (code: string) =>
-  new URL(
-    `/api/v1/certificates/verify/${encodeURIComponent(code)}`,
-    process.env.NEXT_PUBLIC_API_URL?.trim() || getGatewayBaseUrl(),
-  ).href;
+  `/certificates/verify/${encodeURIComponent(code)}`;
 export function certificateError(error: unknown): string {
   if (error instanceof Error && error.message === "Invalid PDF response")
     return "Máy chủ chưa trả về file PDF hợp lệ. Vui lòng thử lại.";

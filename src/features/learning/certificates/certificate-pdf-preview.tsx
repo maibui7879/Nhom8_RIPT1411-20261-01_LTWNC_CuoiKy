@@ -8,6 +8,7 @@ export function CertificatePdfPreview({ pdf }: { pdf: Blob }) {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [description, setDescription] = useState("");
+  const [ratio, setRatio] = useState<number>();
   useEffect(() => {
     let cancelled = false;
     let document: PDFDocumentLoadingTask | undefined;
@@ -21,7 +22,7 @@ export function CertificatePdfPreview({ pdf }: { pdf: Blob }) {
         if (cancelled) return;
         document = getDocument({ data: new Uint8Array(bytes) });
         const parsed = await document.promise;
-        // Certificate PDFs produced by Learning have exactly one landscape page.
+        // Existing landscape documents and the new portrait template are both immutable PDFs.
         if (parsed.numPages !== 1)
           throw new Error("Unexpected certificate pages");
         const page = await parsed.getPage(1);
@@ -29,6 +30,7 @@ export function CertificatePdfPreview({ pdf }: { pdf: Blob }) {
         const viewport = page.getViewport({
           scale: 1600 / page.getViewport({ scale: 1 }).width,
         });
+        setRatio(viewport.width / viewport.height);
         canvas.current.width = Math.ceil(viewport.width);
         canvas.current.height = Math.ceil(viewport.height);
         render = page.render({ canvas: canvas.current, viewport });
@@ -51,7 +53,11 @@ export function CertificatePdfPreview({ pdf }: { pdf: Blob }) {
     };
   }, [pdf]);
   return (
-    <div className="certificates-pdf-viewer" aria-busy={!ready && !failed}>
+    <div
+      className="certificates-pdf-viewer"
+      style={{ aspectRatio: ready ? ratio : undefined }}
+      aria-busy={!ready && !failed}
+    >
       {failed ? (
         <p role="alert">
           Chưa hiển thị được bản xem trước. Bạn có thể tải PDF hoặc mở bản lớn ở

@@ -8,43 +8,52 @@ vi.mock("unpdf/pdfjs", () => ({ getDocument: vi.fn() }));
 beforeEach(() => vi.resetAllMocks());
 afterEach(cleanup);
 const blob = () => new NodeBlob(["%PDF-actual"]) as unknown as Blob;
-it("CERT-02 renders the actual binary and gives accessible Vietnamese text", async () => {
-  const destroy = vi.fn(async () => undefined),
-    cancel = vi.fn(),
-    draw = vi.fn(() => ({ promise: Promise.resolve(), cancel }));
-  vi.mocked(getDocument).mockReturnValue({
-    destroy,
-    promise: Promise.resolve({
-      numPages: 1,
-      getPage: async () => ({
-        getViewport: ({ scale }: { scale: number }) => ({
-          width: 842 * scale,
-          height: 595 * scale,
-        }),
-        render: draw,
-        getTextContent: async () => ({
-          items: [
-            { str: "Học viên thử Learning" },
-            { str: "Khóa học tiếng Việt" },
-          ],
+it.each([
+  [842, 595],
+  [595, 842],
+])(
+  "CERT-02 renders actual binary and Vietnamese text at %sx%s",
+  async (width, height) => {
+    const destroy = vi.fn(async () => undefined),
+      cancel = vi.fn(),
+      draw = vi.fn(() => ({ promise: Promise.resolve(), cancel }));
+    vi.mocked(getDocument).mockReturnValue({
+      destroy,
+      promise: Promise.resolve({
+        numPages: 1,
+        getPage: async () => ({
+          getViewport: ({ scale }: { scale: number }) => ({
+            width: width * scale,
+            height: height * scale,
+          }),
+          render: draw,
+          getTextContent: async () => ({
+            items: [
+              { str: "Học viên thử Learning" },
+              { str: "Khóa học tiếng Việt" },
+            ],
+          }),
         }),
       }),
-    }),
-  } as unknown as ReturnType<typeof getDocument>);
-  const { unmount } = render(<CertificatePdfPreview pdf={blob()} />);
-  expect(
-    await screen.findByRole("img", {
-      name: "Học viên thử Learning Khóa học tiếng Việt",
-    }),
-  ).toBeVisible();
-  expect(draw).toHaveBeenCalledOnce();
-  expect(getDocument).toHaveBeenCalledWith({
-    data: new Uint8Array(await blob().arrayBuffer()),
-  });
-  unmount();
-  expect(cancel).toHaveBeenCalledOnce();
-  expect(destroy).toHaveBeenCalledOnce();
-});
+    } as unknown as ReturnType<typeof getDocument>);
+    const { unmount } = render(<CertificatePdfPreview pdf={blob()} />);
+    expect(
+      await screen.findByRole("img", {
+        name: "Học viên thử Learning Khóa học tiếng Việt",
+      }),
+    ).toBeVisible();
+    expect(draw).toHaveBeenCalledOnce();
+    expect(screen.getByRole("img").parentElement).toHaveStyle({
+      aspectRatio: String(width / height),
+    });
+    expect(getDocument).toHaveBeenCalledWith({
+      data: new Uint8Array(await blob().arrayBuffer()),
+    });
+    unmount();
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(destroy).toHaveBeenCalledOnce();
+  },
+);
 it("CERT-02 failed parsing has an actionable fallback, never a blank preview", async () => {
   vi.mocked(getDocument).mockReturnValue({
     promise: Promise.reject(new Error("corrupt PDF")),

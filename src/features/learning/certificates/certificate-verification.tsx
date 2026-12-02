@@ -23,7 +23,9 @@ export function CertificateVerification({
   const link = verificationLink(code);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(
+        new URL(link, window.location.origin).href,
+      );
       setCopyMessage("Đã sao chép liên kết xác minh.");
     } catch {
       setCopyMessage(

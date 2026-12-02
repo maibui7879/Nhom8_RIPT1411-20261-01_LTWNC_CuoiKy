@@ -46,16 +46,18 @@ export function CertificateList({
               {selectedCertificate &&
                 !data.items.some((c) => c.id === selectedCertificate.id) && (
                   <option value={selectedCertificate.id}>
-                    Đang xem: Khóa {selectedCertificate.courseId.slice(0, 8)} ·
-                    v{selectedCertificate.contentVersion} ·{" "}
+                    Đang xem:{" "}
+                    {selectedCertificate.courseTitle?.trim() ||
+                      `Khóa ${selectedCertificate.courseId.slice(0, 8)}`}{" "}
+                    · v{selectedCertificate.contentVersion} ·{" "}
                     {certificateStatuses[selectedCertificate.status].label}{" "}
                     (ngoài trang này)
                   </option>
                 )}
               {data.items.map((c) => (
                 <option key={c.id} value={c.id}>
-                  Khóa {c.courseId.slice(0, 8)} · v{c.contentVersion} ·{" "}
-                  {certificateDate(c.issuedAt)} ·{" "}
+                  {c.courseTitle?.trim() || `Khóa ${c.courseId.slice(0, 8)}`} ·
+                  v{c.contentVersion} · {certificateDate(c.issuedAt)} ·{" "}
                   {certificateStatuses[c.status].label}
                 </option>
               ))}

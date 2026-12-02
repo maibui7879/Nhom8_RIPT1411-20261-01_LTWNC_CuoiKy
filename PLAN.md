@@ -14,11 +14,13 @@ Gateway đã deploy và phiên đăng nhập thật. Đã qua 138/138 ca kiểm 
 17/17 ca API qua frontend, kiểm tra TypeScript, ESLint các file thay đổi và
 production build. Đã đối chiếu Figma, điều chỉnh bố cục và kết nối lại trình
 duyệt để rà bản cuối trên desktop/tablet/mobile. Trang học còn chờ ghép trình
-Quiz TV3 và hỏi đáp TV2 khi có component bàn giao. Lượt rà bổ sung phát hiện
-API Dashboard deploy đôi lúc trả 504 sau khoảng 10 giây; FE hiện lỗi/thử lại
-đúng, nhưng cần kiểm tra Learning/Gateway trên server trước khi chốt ổn định.
+Quiz TV3 và hỏi đáp TV2 khi có component bàn giao. Lỗi 504 Dashboard đã được
+sửa và cập nhật riêng Learning ngày 02/12/2026: 31/31 ca API sau deploy đạt,
+UI desktop/tablet/mobile tải lại được. Đã mở Figma 68-3 đối chiếu; các khối
+không có dữ liệu backend tiếp tục bỏ theo phạm vi chốt. Còn cần đưa bản sửa
+nguồn vào lần phát hành chính thức; chưa xác nhận khả năng chịu tải lớn.
 Xem [WORK.md](WORK.md) để tra vị trí file, luồng hoạt động, ví dụ và phạm vi
-đã xác nhận. Chưa commit/push.
+đã xác nhận. Ba màn đã push trước đợt sửa 504; bản sửa backend mới chưa push.
 
 Trang báo cáo INS-03/06/07/09 đã kiểm thử với 105 học viên dữ liệu thử trên
 Identity/Course/Learning/PostgreSQL thật. Đã sửa timeout tổng hợp ở Learning
@@ -145,8 +147,9 @@ học tiếp. Đây là bước đọc dữ liệu, chưa cần thay đổi quy 
 
 Kết quả: đã nối dữ liệu thật, kiểm tra các trạng thái rỗng/lỗi/hết phiên và
 đối chiếu tiến độ với trang học. Bản đầu đã xem desktop/tablet/điện thoại;
-bản điều chỉnh cuối đã rà trực tiếp desktop/tablet/mobile. Đã xác nhận Thử
-lại tải được sau lỗi 504 từ Gateway, còn cần kiểm tra độ trễ API deploy.
+bản điều chỉnh cuối đã rà trực tiếp desktop/tablet/mobile. Ngày 02/12/2026 đã
+sửa và deploy Learning cho lỗi 504; 31/31 ca API sau cập nhật đạt. Độ trễ phổ
+biến 4–7 giây, một lượt 11,357 giây trả 200; tiếp tục theo dõi khi có tải thật.
 Xem WORK.md.
 
 ### Tham khảo PRG-02 và PRG-08 My Learning và trang tiến độ — chưa triển khai riêng
@@ -272,7 +275,7 @@ Không dùng kết quả này để khẳng định đã thử chứng chỉ ACT
 | Tên học viên trên giấy chứng chỉ                                     | PDF có tên lấy từ Identity và lưu trong bản PDF đã cấp. API danh sách không trả tên; code xác minh công khai hiện trả `recipientName: null`.                                  | Xem đúng PDF. Không dùng tên hồ sơ hiện tại để giả làm tên đã in trên chứng chỉ cũ.                                                                                              |
 | Tên khóa học                                                         | PDF và dữ liệu lưu trong DB có tên khóa tại thời điểm cấp. `CertificateData` của danh sách chưa có `courseTitle`; API xác minh trả tên cho ACTIVE/SUPERSEDED, ẩn khi REVOKED. | Chỉ gọi xác minh cho bản đang chọn nếu cần metadata. Khi thiếu, nhận diện bằng mã/phiên bản; không lấy tên khóa mới nhất thay cho tên bản chứng chỉ cũ.                          |
 | Ngày cấp, mã, phiên bản, trạng thái                                  | Có `issuedAt`, `verificationCode`, `contentVersion`, `status`, `supersededByCertificateId`.                                                                                   | Dùng dữ liệu thật; mã mẫu `LUMINA-CERT-8942-VN-2025` không phải định dạng backend đang sinh.                                                                                     |
-| Giấy chứng chỉ dọc, mẫu Lumina Academy                               | PDF hiện là **A4 ngang**, nhãn LMS, viền và màu do backend dựng.                                                                                                              | Giữ khối xem lớn và cột thao tác theo Figma; bên trong hiển thị PDF ngang thật. Muốn giấy giống Figma cần đổi mẫu PDF phía backend trong một phạm vi riêng.                      |
+| Giấy chứng chỉ dọc, mẫu Lumina Academy                               | **Cập nhật 02/12/2026 theo phê duyệt:** mẫu cấp mới là A4 dọc, Lumina LMS, viền mảnh và watermark. PDF ngang đã lưu giữ nguyên. | Hiện PDF thật đúng tỷ lệ; nút tải ở cột phải, thông tin dưới giấy. Không thêm điểm/xếp loại/chữ ký mẫu khi backend không có. |
 | Xếp loại Xuất sắc/High Distinction                                   | Không có trường xếp loại hoặc quy tắc phân loại chứng chỉ.                                                                                                                    | Ẩn ở bản đầu, không suy ra từ mastery/quiz.                                                                                                                                      |
 | Điểm cuối khóa 94,5/100                                              | Không có `finalScore` cho chứng chỉ.                                                                                                                                          | Ẩn, không tự lấy trung bình các quiz để điền.                                                                                                                                    |
 | 60 giờ chuyên sâu, 8 module đồ án                                    | Không có khối lượng đào tạo đã xác nhận gắn với chứng chỉ.                                                                                                                    | Bỏ số mẫu; tổng thời lượng video hoặc số chương hiện tại không tương đương nội dung ghi trên giấy này.                                                                           |
@@ -464,14 +467,46 @@ từ `src/components/courses/`. Không tạo bản sao riêng của các compone
 
 ## Kết quả bàn giao đầu tiên
 
+**Rà đủ chức năng và kiểm thử trước push, 02/12/2026:** đã đối chiếu PRG-05,
+INS-03/06/07/09 và CERT-01–07 trong ba màn; bảng chi tiết cuối WORK.md. 96
+test FE, 22 mock backend và 23 API check server đạt. Đã sửa việc server chạy
+Reports cũ gây 504 bằng overlay riêng Learning; CSV mới đủ 105 người. Chưa
+đóng việc triển khai FE: production build còn lỗi tải Google Fonts, browser
+chat không khả dụng để rà UI mới, QR PDF còn dẫn API. Không push player/env/AI.
+
+**Bổ sung CERT-05 ngày 02/12/2026:** đã tạo trang xác minh FE công khai
+`/certificates/verify/{code}` và form nhập mã, nối API thật không cần đăng
+nhập. Nút mở/sao chép trên màn Chứng chỉ dẫn sang FE. Đã rà ACTIVE, thay thế,
+thu hồi, mã không tồn tại và bố cục 390px; TypeScript/lint đạt. Chưa push/deploy
+FE; QR PDF đã cấp vẫn giữ API cũ. Chi tiết, file và ví dụ nằm cuối WORK.md.
+
+**Bổ sung CERT-03 ngày 02/12/2026:** ô chọn và tiêu đề chứng chỉ dùng tên
+khóa đã lưu lúc cấp qua `CertificateData.courseTitle`. API server đã trả đủ
+tên cho 25 chứng chỉ, bao gồm bản thu hồi/thay thế; giao diện đã xác nhận.
+Không đổi PDF đã lưu. Source FE/BE và contract chưa commit/push. Xem WORK.md.
+
+**Cập nhật CERT-02/03/05 ngày 02/12/2026:** đã làm lại bố cục Chứng chỉ theo
+Figma 100-525, cập nhật riêng renderer PDF của Learning lên server sau phê
+duyệt, mẫu cấp mới A4 dọc có watermark. Đã cấp một chứng chỉ thử mới qua API,
+gửi lặp cùng key trả cùng chứng chỉ, giải mã QR xác minh ACTIVE; PDF đã lưu
+cũ giữ nguyên. UI đã rà desktop/tablet/mobile, bản ngang cũ và thu hồi. FE
+đang chạy local; source FE/BE chưa commit/push trong lượt này. Xem WORK.md.
+
+**Bổ sung INS-09 ngày 02/12/2026:** đã nối tên quiz từ metadata Quiz hoặc item
+Course đúng ID/assessmentVersion, thêm khóa nháp thử riêng có 3 quiz/4 học
+viên/13 kết quả giả lập. API đã đối chiếu tên, số lượt, phân bố và điểm đúng.
+Lượt này chưa đổi bố cục chọn quiz sang bảng Figma, không sửa backend/contract,
+chưa push FE. Xem WORK.md mục INS-09 cuối file để tra dữ liệu và giới hạn.
+
 Trong ba màn phụ trách, đã triển khai **PRG-05 — Dashboard tiến độ cá nhân**
 và **INS-03/06/07/09 — trang báo cáo Learning**. Code trang học đã làm chỉ
 giữ để bàn giao, không tính vào danh sách ba màn.
 Đã khép lượt kiểm thử báo cáo với 105 học viên và CERT-01 đến CERT-07 với dữ
 liệu thử riêng, API triển khai thật và FE local. Cả ba màn chính đã có code;
 nghiệm thu CERT gồm 43 ca API, 41 ca CERT tự động, PDF/QR và trạng thái sau
-thu hồi; build chuẩn đã qua. Các phần chưa thuộc phạm vi như làm Quiz trọn
-luồng, trang xác minh HTML riêng và kiểm thử tải lớn được ghi trong WORK.md.
+thu hồi; build chuẩn đã qua. Các phần như làm Quiz trọn luồng và kiểm thử tải
+lớn được ghi trong WORK.md. Trang xác minh HTML đã được bổ sung local theo
+mục CERT-05 ngày 02/12/2026 ở trên.
 Đợt bàn giao tách theo Dashboard, Báo cáo và Chứng chỉ, chỉ push nhánh
 `feat/learning/progress`; giữ code Học bài chi tiết ở máy để bàn giao riêng.
 Không đưa env riêng hoặc thay đổi file AI agent vào ba commit này.

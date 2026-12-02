@@ -10,6 +10,8 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { learningService } from "@/services/learning.service";
 import { CertificatePdf } from "../certificate-pdf";
+import { CertificatePdfProvider } from "../certificate-pdf-context";
+import { CertificateDownloads } from "../certificate-downloads";
 import { deferred } from "./certificates.fixture";
 vi.mock("@/services/learning.service", () => ({
   learningService: { downloadCertificate: vi.fn() },
@@ -19,6 +21,26 @@ vi.mock("../certificate-pdf-preview", () => ({
 }));
 const pdf = (text = "%PDF-1.7 real downloaded bytes") =>
   new NodeBlob([text], { type: "application/pdf" }) as unknown as Blob;
+
+it("CERT-02 preview and download rail share one request and one PDF URL", async () => {
+  vi.mocked(learningService.downloadCertificate).mockResolvedValue(pdf());
+  render(
+    <CertificatePdfProvider certificateId="shared">
+      <CertificatePdf certificateId="shared" />
+      <CertificateDownloads />
+    </CertificatePdfProvider>,
+  );
+  expect(await screen.findByRole("link", { name: "Tải PDF" })).toHaveAttribute(
+    "href",
+    "blob:real-pdf",
+  );
+  expect(screen.getByRole("link", { name: "Mở bản lớn" })).toHaveAttribute(
+    "href",
+    "blob:real-pdf",
+  );
+  expect(learningService.downloadCertificate).toHaveBeenCalledOnce();
+  expect(URL.createObjectURL).toHaveBeenCalledOnce();
+});
 beforeEach(() => {
   vi.resetAllMocks();
   Object.defineProperty(URL, "createObjectURL", {
