@@ -75,6 +75,12 @@ const navigationByRole: Record<UserRole, NavigationItem[]> = {
       description: "Chứng chỉ các khóa học đã hoàn thành.",
       icon: GraduationCap,
     },
+    {
+      title: "Đăng ký giảng viên",
+      href: paths.becomeTeacher,
+      description: "Đăng ký trở thành Giảng viên và theo dõi hồ sơ.",
+      icon: UserRoundCheck,
+    },
   ],
   INSTRUCTOR: [
     overview,
@@ -101,6 +107,12 @@ const navigationByRole: Record<UserRole, NavigationItem[]> = {
       href: "/dashboard/instructor/reports",
       description: "Kết quả và tiến độ học viên trong khóa học của bạn.",
       icon: ChartNoAxesCombined,
+    },
+    {
+      title: "Đăng ký giảng viên",
+      href: paths.becomeTeacher,
+      description: "Kết quả phê duyệt hồ sơ giảng viên của bạn.",
+      icon: UserRoundCheck,
     },
   ],
   ADMIN: [
@@ -176,11 +188,22 @@ export const courseDetailRoute: DashboardRoute = {
   description: "Nội dung khóa học.",
   icon: BookOpen,
 };
+export const teacherRequestDetailRoute: DashboardRoute = {
+  title: "Chi tiết hồ sơ Giảng viên",
+  href: "/dashboard/admin/teacher-requests/[requestId]",
+  description: "Thẩm định và phê duyệt hồ sơ đăng ký Giảng viên.",
+  icon: UserRoundCheck,
+  roles: ["ADMIN"],
+};
 
 export function getDashboardRoute(href: string) {
   return (
     dashboardRoutes.find((route) => route.href === href) ??
-    (/^\/dashboard\/courses\/[^/]+$/.test(href) ? courseDetailRoute : undefined)
+    (/^\/dashboard\/courses\/[^/]+$/.test(href)
+      ? courseDetailRoute
+      : /^\/dashboard\/admin\/teacher-requests\/[^/]+$/.test(href)
+        ? teacherRequestDetailRoute
+        : undefined)
   );
 }
 
