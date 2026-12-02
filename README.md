@@ -285,6 +285,11 @@ Cách ghép component Quiz:
 
 **Nhánh:** `feat/learning/progress`.
 
+**Phạm vi FE chốt lại theo chủ dự án ngày 02/12/2026: đúng ba màn chính —
+Dashboard học viên, Báo cáo học tập và Nhận/xem chứng chỉ.** Học bài chi tiết
+không thuộc phân công FE hiện tại của TV4. Code trang học đã làm được giữ
+để bàn giao; các API tiến độ của Learning vẫn là backend của TV4.
+
 ### Cần đọc
 
 - Frontend: [dashboard](<./src/app/(dashboard)/dashboard/page.tsx>), [course page](<./src/app/(course)/(workspace)/dashboard/courses/[courseId]/page.tsx>), [learning API](./src/features/learning/api.ts), [learning service](./src/services/learning.service.ts), [course service](./src/services/course.service.ts).
@@ -292,26 +297,19 @@ Cách ghép component Quiz:
 
 ### Màn hình và component
 
-| Màn hình                                                                                                                              | Component cần tạo/ghép                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [Student Dashboard](https://www.figma.com/design/YXRuMQQZ4iqVI1RioMs2bE/Untitled?node-id=68-3), My Learning, Progress                 | LearningCourseCard, ProgressBar, ResumeButton                                            |
-| [Học video và giáo trình](https://www.figma.com/design/YXRuMQQZ4iqVI1RioMs2bE/Untitled?node-id=68-798)                                | LearningPage, ProgressBar, CompleteButton, ResumeButton; ghép nội dung TV2 và quiz TV3   |
-| Hỏi đáp dưới bài                                                                                                                      | Ghép DiscussionList, DiscussionItem, ReplyForm do TV2 cung cấp; truyền courseId/lessonId |
-| [Báo cáo giảng viên](https://www.figma.com/design/YXRuMQQZ4iqVI1RioMs2bE/Untitled?node-id=100-1006), danh sách/chi tiết học viên, CSV | ReportFilters, LearnerTable, LearnerProgress, ExportCsvButton                            |
-| [Chứng chỉ](https://www.figma.com/design/YXRuMQQZ4iqVI1RioMs2bE/Untitled?node-id=100-525), làm sau phần bắt buộc                      | CertificateCard, DownloadButton, VerifyCertificate                                       |
+| Màn hình                                                                                                                              | Component cần tạo/ghép                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [Dashboard học viên](https://www.figma.com/design/YXRuMQQZ4iqVI1RioMs2bE/Untitled?node-id=68-3)                                       | LearningCourseCard, ProgressBar, ResumeButton                 |
+| [Báo cáo giảng viên](https://www.figma.com/design/YXRuMQQZ4iqVI1RioMs2bE/Untitled?node-id=100-1006), danh sách/chi tiết học viên, CSV | ReportFilters, LearnerTable, LearnerProgress, ExportCsvButton |
+| [Chứng chỉ](https://www.figma.com/design/YXRuMQQZ4iqVI1RioMs2bE/Untitled?node-id=100-525), làm sau phần bắt buộc                      | CertificateCard, DownloadButton, VerifyCertificate            |
 
 ### Thứ tự làm
 
-1. My Learning/dashboard lấy khóa đã ghi danh, tiến độ và chỗ học tiếp. Course API cung cấp cấu trúc/nội dung, Learning cung cấp tiến độ; không tạo hai bộ nội dung riêng.
-2. Phụ trách file page trang học và LearningPage: ghép VideoPlayer, MarkdownContent, CurriculumSidebar từ TV2 với ProgressBar, CompleteButton và ResumeButton của mình. TV2 lo đọc/hiển thị nội dung Course; TV4 lo trạng thái học, lưu vị trí và hoàn thành. Không tạo player hoặc trình đọc Markdown thứ hai.
-3. Trang học kiểm tra login/ghi danh, backend kiểm tra lại. Khóa chương/lý do khóa lấy từ API, không tự mở bài kế tiếp vì đã bấm nút UI.
-4. Complete item/bài gửi `{ completed: true, contentVersion }`, đọc lại tiến độ. Quiz hoàn thành do backend quyết định. Item 100% chưa chắc khóa completed khi quiz bắt buộc chưa đạt.
-5. Resume gửi lessonId/learningItemId/contentVersion/positionSeconds/expectedRevision. Lần đầu revision 0, lần sau dùng số server trả; bị 409 thì đọc lại. Không ghi checkpoint cũ sau khi đã chuyển bài.
-6. Ghép component hỏi đáp TV2 cung cấp vào dưới bài học, truyền courseId/lessonId đang mở. TV2 phụ trách API/service, gửi câu hỏi/trả lời và phân trang; TV4 chỉ lo vị trí hiển thị và kiểm tra component nhận đúng bài khi chuyển bài. Không tạo bộ component hoặc hàm gọi API hỏi đáp thứ hai.
-7. Báo cáo lấy học viên/tiến độ/điểm theo khóa giảng viên sở hữu, Admin theo quyền backend. TV3 cung cấp thống kê quiz. CSV xuất dữ liệu thật được phép đọc, đủ mọi trang phù hợp bộ lọc; xử lý dấu phẩy, xuống dòng và ô bị spreadsheet hiểu là công thức. Manifest hiện chưa có route xuất CSV riêng.
-8. Làm dashboard tiến độ và báo cáo Learning trước, rồi mới chứng chỉ PDF/gợi ý học. Thống kê ghi danh của Course do TV2 làm; TV4 cung cấp số liệu hoàn thành/tiến độ từ Learning khi trang đó cần ghép thêm.
+1. Dashboard học viên lấy khóa đã ghi danh, tiến độ, kết quả gần đây và chỗ học tiếp. Course cung cấp nội dung, Learning cung cấp tiến độ; không tạo hai bộ nội dung riêng.
+2. Báo cáo học tập lấy tiến độ/hoàn thành/kỹ năng/điểm theo khóa có quyền xem. Chi tiết tiến độ học viên nằm trong báo cáo, không nhận toàn bộ trang quản lý học viên của Course. CSV dùng dữ liệu thật, đủ các trang; xử lý ký tự đặc biệt và công thức spreadsheet.
+3. Nhận/xem chứng chỉ: hiển thị trạng thái, cấp khi backend xác nhận đủ điều kiện và tải PDF thật. Xác minh theo mã/QR là luồng trong nhóm Chứng chỉ, không tính thêm một màn chính. Trang học, trình làm Quiz và hỏi đáp không nằm trong kế hoạch ba màn này.
 
-**Tự kiểm tra:** chưa/canceled enrollment, chương khóa, complete lặp không cộng đôi, contentVersion cũ, resume null/xung đột, chuyển bài truyền đúng ID cho nội dung/hỏi đáp TV2, giảng viên chỉ xem báo cáo khóa mình, CSV đúng bộ lọc/đủ dữ liệu. Frontend test hàm %/hiển thị biên; backend test quy tắc tiến độ thật.
+**Tự kiểm tra trong phạm vi ba màn:** dashboard khớp tiến độ backend; giảng viên chỉ xem khóa có quyền; danh sách/chi tiết/biểu đồ và CSV đủ dữ liệu; cấp chứng chỉ chống trùng, tải PDF và hiển thị đúng trạng thái thay thế/thu hồi. Nghiệp vụ khóa chương, hoàn thành và resume vẫn do backend Learning kiểm tra; màn học sử dụng các API này theo phân công riêng.
 
 ## 9. Yêu cầu đề bài phải có người phụ trách
 

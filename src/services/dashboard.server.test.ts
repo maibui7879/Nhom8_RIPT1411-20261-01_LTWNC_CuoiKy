@@ -16,6 +16,7 @@ it("uses the Learning dashboard response for a learner without inventing counter
   expect(await dashboardServer.student()).toEqual(data);
   expect(serverApiRequest).toHaveBeenCalledExactlyOnceWith(
     "/api/v1/learning/me/dashboard",
+    { signal: expect.any(AbortSignal) },
   );
 });
 

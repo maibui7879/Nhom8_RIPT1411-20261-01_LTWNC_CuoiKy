@@ -1,0 +1,101 @@
+import Link from "next/link";
+import { ArrowRight, Clock3 } from "lucide-react";
+import { CourseCover } from "@/components/courses/course-cover";
+import { paths } from "@/route/paths";
+import type { DashboardCourse } from "./dashboard.types";
+import {
+  formatActivityDate,
+  formatPercent,
+  learningStatusLabels,
+} from "./dashboard.utils";
+import "./dashboard.css";
+
+export function DashboardCourseCard({ course }: { course: DashboardCourse }) {
+  const { progress, action } = course;
+  const needsReview =
+    progress.status === "OUTDATED" || progress.status === "RESET";
+  const pendingAssessments = Math.max(
+    0,
+    progress.totalRequiredAssessments - progress.passedRequiredAssessments,
+  );
+  const date = formatActivityDate(progress.lastActivityAt);
+  const progressId = `lesson-progress-${progress.courseId}`;
+  return (
+    <article className="learning-dashboard-courseCard">
+      <Link
+        href={action.href}
+        className="learning-dashboard-coverLink"
+        tabIndex={-1}
+        aria-hidden="true"
+        prefetch={false}
+      >
+        <CourseCover src={course.thumbnailUrl} title={progress.title} />
+      </Link>
+      <div className="learning-dashboard-courseCopy">
+        <div className="learning-dashboard-courseMeta">
+          {course.category && (
+            <span className="learning-dashboard-category">
+              {course.category}
+            </span>
+          )}
+          <span
+            className={`${"learning-dashboard-status"} ${needsReview ? "learning-dashboard-reviewStatus" : ""}`}
+          >
+            {learningStatusLabels[progress.status]}
+          </span>
+        </div>
+        <h3>
+          <Link href={action.href} prefetch={false}>
+            {progress.title}
+          </Link>
+        </h3>
+        <div className="learning-dashboard-progressHeading">
+          <label htmlFor={progressId}>
+            {progress.completedRequiredLessons}/{progress.totalRequiredLessons}{" "}
+            bài bắt buộc
+          </label>
+          <strong>{formatPercent(progress.lessonProgressPercent)}</strong>
+        </div>
+        <progress
+          id={progressId}
+          className="learning-dashboard-progress"
+          value={progress.lessonProgressPercent}
+          max={100}
+        />
+        {needsReview ? (
+          <p className="learning-dashboard-notice">
+            Nội dung đã thay đổi. Học lại phần được yêu cầu để hoàn thành khóa.
+          </p>
+        ) : progress.lessonProgressPercent === 100 && pendingAssessments > 0 ? (
+          <p className="learning-dashboard-notice">
+            Đã xong các bài học; còn {pendingAssessments} quiz bắt buộc chưa
+            đạt.
+          </p>
+        ) : null}
+        <div className="learning-dashboard-courseFooter">
+          {date && (
+            <span className="learning-dashboard-activityDate">
+              <Clock3 size={13} aria-hidden="true" />
+              <time dateTime={progress.lastActivityAt}>{date}</time>
+            </span>
+          )}
+          <Link
+            className="learning-dashboard-primaryAction"
+            href={action.href}
+            prefetch={false}
+          >
+            {action.label}
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+        <Link
+          className="learning-dashboard-courseDetail"
+          href={paths.course(progress.courseId)}
+          prefetch={false}
+        >
+          Thông tin khóa học
+        </Link>
+      </div>
+    </article>
+  );
+}

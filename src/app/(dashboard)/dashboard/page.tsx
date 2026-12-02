@@ -7,6 +7,7 @@ import type { CatalogSearchParams } from "@/features/courses/catalog-query";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/require-user";
 import { getDashboardRoute, overviewTitles, paths } from "@/route";
+import { DashboardLoading } from "@/features/learning/dashboard/dashboard-states";
 
 export const metadata: Metadata = {
   title: getDashboardRoute(paths.dashboard)?.title,
@@ -55,7 +56,15 @@ async function ProtectedOverview({
           <ArrowRight size={15} aria-hidden="true" />
         </Link>
       </header>
-      <Suspense fallback={<p role="status">Đang tải dữ liệu tổng quan…</p>}>
+      <Suspense
+        fallback={
+          user.role === "STUDENT" ? (
+            <DashboardLoading />
+          ) : (
+            <p role="status">Đang tải dữ liệu tổng quan…</p>
+          )
+        }
+      >
         <DashboardOverview role={user.role} catalog={catalog} />
       </Suspense>
     </div>
