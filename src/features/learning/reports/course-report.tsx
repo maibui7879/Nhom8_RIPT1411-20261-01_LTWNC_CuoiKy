@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import type { Course } from "@/lib/types";
 import { learningService } from "@/services/learning.service";
-import { reportSignal } from "./reports.api";
+import { reportSignal, reportsApi } from "./reports.api";
 import {
   analyticsDateQuery,
   dateRangeFor,
@@ -51,6 +51,14 @@ export function CourseReport({
         analyticsDateQuery(range),
         reportSignal(signal),
       ),
+  });
+  const quizRefs = (analytics.data?.quizScores ?? []).map(
+    ({ quizId, assessmentVersion }) => ({ quizId, assessmentVersion }),
+  );
+  const quizNames = useQuery({
+    queryKey: [...key, "quiz-names", quizRefs],
+    queryFn: ({ signal }) => reportsApi.quizNames(course.id, quizRefs, signal),
+    enabled: quizRefs.length > 0,
   });
   const fetching =
     statistics.isFetching || weak.isFetching || analytics.isFetching;
@@ -119,7 +127,14 @@ export function CourseReport({
           <QuizScores
             key={`${course.id}:${range.from}:${range.to}`}
             data={analytics.data}
+            quizNames={quizNames.data}
           />
+          {quizNames.isError && (
+            <ReportError
+              error={quizNames.error}
+              retry={() => void quizNames.refetch()}
+            />
+          )}
         </>
       )}
       <section className="learning-reports-panel">

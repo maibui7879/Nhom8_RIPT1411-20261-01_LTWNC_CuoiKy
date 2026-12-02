@@ -28,7 +28,8 @@ vi.mock("@/services/learning.service", () => ({
     getInstructorLearners: vi.fn(),
   },
 }));
-vi.mock("../reports.api", () => ({
+vi.mock("../reports.api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../reports.api")>()),
   reportSignal: (s: AbortSignal) => s,
   reportsApi: { profiles: vi.fn(async () => ({})) },
 }));
@@ -203,7 +204,13 @@ it("INS-09 charts preserve band counts, show gaps as zero and keep quiz versions
         data={data}
         range={{ from: "2026-11-25", to: "2026-11-28" }}
       />
-      <QuizScores data={data} />
+      <QuizScores
+        data={data}
+        quizNames={{
+          "quiz-test:1": "Kiến thức nền tảng",
+          "quiz-test:2": "Tổng kết",
+        }}
+      />
     </>,
   );
   const bands = screen.getByRole("list", {
@@ -218,6 +225,10 @@ it("INS-09 charts preserve band counts, show gaps as zero and keep quiz versions
     screen.getByRole("img", { name: /Số bài hoàn thành theo thời gian/ }),
   ).toBeInTheDocument();
   expect(screen.getByText("39,1%")).toBeVisible();
+  expect(
+    screen.getByRole("option", { name: "Kiến thức nền tảng · v1" }),
+  ).toBeVisible();
+  expect(screen.getByRole("option", { name: "Tổng kết · v2" })).toBeVisible();
   await userEvent.selectOptions(
     screen.getByLabelText("Quiz / phiên bản"),
     "quiz-test:2",

@@ -12,6 +12,7 @@ import {
   shortId,
   type ReportDateRange,
 } from "./reports.utils";
+import { reportQuizKey } from "./reports.api";
 
 function BandChart({
   bands,
@@ -197,7 +198,13 @@ export function LessonTrend({
   );
 }
 
-export function QuizScores({ data }: { data: LearningAnalyticsData }) {
+export function QuizScores({
+  data,
+  quizNames = {},
+}: {
+  data: LearningAnalyticsData;
+  quizNames?: Record<string, string>;
+}) {
   const selectId = useId();
   const [selection, setSelection] = useState("");
   const series =
@@ -221,7 +228,9 @@ export function QuizScores({ data }: { data: LearningAnalyticsData }) {
                   value={`${quiz.quizId}:${quiz.assessmentVersion}`}
                   key={`${quiz.quizId}:${quiz.assessmentVersion}`}
                 >
-                  Quiz {shortId(quiz.quizId)} · v{quiz.assessmentVersion}
+                  {quizNames[reportQuizKey(quiz)] ??
+                    `Quiz ${shortId(quiz.quizId)}`}{" "}
+                  · v{quiz.assessmentVersion}
                 </option>
               ))}
             </select>
