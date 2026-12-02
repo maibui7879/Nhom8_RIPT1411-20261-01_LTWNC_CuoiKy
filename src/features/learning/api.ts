@@ -11,10 +11,14 @@ import type {
   CompleteLessonRequest,
   CompleteItemRequest,
   SaveResumeRequest,
+  LearningStatisticsData,
+  LearningWeakSkillsData,
+  LearningReportDateQuery,
 } from "@/lib/contracts/learning";
 import type {
   LearnerAssessmentSummary,
   LearnerProgressSummary,
+  LearnerProgressDetail,
 } from "@/lib/contracts/reporting";
 import type { PageData } from "@/lib/types";
 import type {
@@ -119,18 +123,52 @@ export const learningApi = {
     );
   },
 
-  getInstructorLearners(courseId: string, query?: PageQuery) {
+  getInstructorLearners(
+    courseId: string,
+    query?: PageQuery,
+    signal?: AbortSignal,
+  ) {
     return authenticatedApiRequest<
       ApiResponse<PageData<LearnerProgressSummary>>
     >(`/api/v1/learning/courses/${encodeURIComponent(courseId)}/learners`, {
       query,
+      signal,
     });
   },
 
-  getInstructorAnalytics(courseId: string, query?: LearningAnalyticsQuery) {
+  getInstructorLearner(courseId: string, userId: string, signal?: AbortSignal) {
+    return authenticatedApiRequest<ApiResponse<LearnerProgressDetail>>(
+      `/api/v1/learning/courses/${encodeURIComponent(courseId)}/learners/${encodeURIComponent(userId)}`,
+      { signal },
+    );
+  },
+
+  getInstructorStatistics(
+    courseId: string,
+    query?: LearningReportDateQuery,
+    signal?: AbortSignal,
+  ) {
+    return authenticatedApiRequest<ApiResponse<LearningStatisticsData>>(
+      `/api/v1/learning/courses/${encodeURIComponent(courseId)}/statistics`,
+      { query, signal },
+    );
+  },
+
+  getInstructorWeakSkills(courseId: string, signal?: AbortSignal) {
+    return authenticatedApiRequest<ApiResponse<LearningWeakSkillsData>>(
+      `/api/v1/learning/courses/${encodeURIComponent(courseId)}/weak-skills`,
+      { signal },
+    );
+  },
+
+  getInstructorAnalytics(
+    courseId: string,
+    query?: LearningAnalyticsQuery,
+    signal?: AbortSignal,
+  ) {
     return authenticatedApiRequest<ApiResponse<LearningAnalyticsData>>(
       `/api/v1/learning/courses/${encodeURIComponent(courseId)}/analytics`,
-      { query },
+      { query, signal },
     );
   },
 };

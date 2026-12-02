@@ -6,7 +6,10 @@ import type {
 import { learningApi } from "@/features/learning/api";
 import { unwrapApiResponse } from "./api-result";
 import type { PageQuery } from "@/lib/types";
-import type { LearningAnalyticsQuery } from "@/lib/contracts/learning";
+import type {
+  LearningAnalyticsQuery,
+  LearningReportDateQuery,
+} from "@/lib/contracts/learning";
 
 export const learningService = {
   async getDashboard() {
@@ -60,18 +63,46 @@ export const learningService = {
   async getInstructorLearners(
     courseId: string,
     query?: { page?: number; limit?: number },
+    signal?: AbortSignal,
   ) {
     return unwrapApiResponse(
-      learningApi.getInstructorLearners(courseId, query),
+      learningApi.getInstructorLearners(courseId, query, signal),
+    );
+  },
+
+  async getInstructorLearner(
+    courseId: string,
+    userId: string,
+    signal?: AbortSignal,
+  ) {
+    return unwrapApiResponse(
+      learningApi.getInstructorLearner(courseId, userId, signal),
+    );
+  },
+
+  async getInstructorStatistics(
+    courseId: string,
+    query?: LearningReportDateQuery,
+    signal?: AbortSignal,
+  ) {
+    return unwrapApiResponse(
+      learningApi.getInstructorStatistics(courseId, query, signal),
+    );
+  },
+
+  async getInstructorWeakSkills(courseId: string, signal?: AbortSignal) {
+    return unwrapApiResponse(
+      learningApi.getInstructorWeakSkills(courseId, signal),
     );
   },
 
   async getInstructorAnalytics(
     courseId: string,
     query?: LearningAnalyticsQuery,
+    signal?: AbortSignal,
   ) {
     return unwrapApiResponse(
-      learningApi.getInstructorAnalytics(courseId, query),
+      learningApi.getInstructorAnalytics(courseId, query, signal),
     );
   },
 };
