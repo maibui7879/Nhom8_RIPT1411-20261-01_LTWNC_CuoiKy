@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { connection } from "next/server";
 import { ApiClientError } from "@/lib/api-client";
 import type { CertificateVerificationData } from "@/lib/contracts/learning";
 import { learningService } from "@/services/learning.service";
@@ -14,6 +15,7 @@ import { certificate } from "./certificates.fixture";
 vi.mock("@/services/learning.service", () => ({
   learningService: { verifyCertificate: vi.fn() },
 }));
+vi.mock("next/server", () => ({ connection: vi.fn() }));
 const code = "a".repeat(32);
 const active: CertificateVerificationData = {
   valid: true,
@@ -22,7 +24,10 @@ const active: CertificateVerificationData = {
   issuedAt: "2026-12-02T09:42:41Z",
   recipientName: null,
 };
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(connection).mockResolvedValue(undefined);
+});
 afterEach(cleanup);
 async function show(value = active, suppliedCode = code) {
   vi.mocked(learningService.verifyCertificate).mockResolvedValue(value);
@@ -32,6 +37,25 @@ async function show(value = active, suppliedCode = code) {
     }),
   );
 }
+it("CERT-05 waits for a live request before reading verification state", async () => {
+  let receiveRequest!: () => void;
+  vi.mocked(connection).mockReturnValue(
+    new Promise<void>((resolve) => {
+      receiveRequest = resolve;
+    }),
+  );
+  vi.mocked(learningService.verifyCertificate).mockResolvedValue(active);
+  const pending = PublicCertificateVerification({
+    params: Promise.resolve({ code }),
+  });
+  expect(learningService.verifyCertificate).not.toHaveBeenCalled();
+  receiveRequest();
+  await pending;
+  expect(learningService.verifyCertificate).toHaveBeenCalledWith(
+    code,
+    expect.any(AbortSignal),
+  );
+});
 it("CERT-05 renders public ACTIVE data without requiring a profile or a private endpoint", async () => {
   await show();
   expect(

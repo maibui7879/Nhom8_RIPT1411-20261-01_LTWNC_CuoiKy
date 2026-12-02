@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import {
   BookOpen,
   CircleCheck,
@@ -183,6 +184,7 @@ export async function PublicCertificateVerification({
 }: {
   params: Promise<{ code: string }>;
 }) {
+  await connection();
   const { code } = await params;
   let data: CertificateVerificationData | undefined;
   let error: string | undefined;
