@@ -5,7 +5,6 @@ import {
   ClipboardCheck,
   GraduationCap,
   LayoutDashboard,
-  MessageSquare,
   ShieldCheck,
   Users,
   UserRoundCheck,
@@ -98,12 +97,6 @@ const navigationByRole: Record<UserRole, NavigationItem[]> = {
       icon: ClipboardCheck,
     },
     {
-      title: "Hỏi đáp",
-      href: "/dashboard/instructor/discussions",
-      description: "Trao đổi với học viên theo khóa học.",
-      icon: MessageSquare,
-    },
-    {
       title: "Báo cáo học tập",
       href: "/dashboard/instructor/reports",
       description: "Kết quả và tiến độ học viên trong khóa học của bạn.",
@@ -161,6 +154,7 @@ export const dashboardRoutes: readonly DashboardRoute[] = [
     href: paths.profile,
     description: "Quản lý thông tin tài khoản của bạn.",
     icon: UserRound,
+    sidebarRoles: ["STUDENT", "INSTRUCTOR", "ADMIN"],
   },
   {
     title: "Thông báo",

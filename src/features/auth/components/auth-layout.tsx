@@ -7,7 +7,7 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children }: AuthLayoutProps) {
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-white text-slate-900">
+    <div className="auth-shell min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-white text-slate-900">
       <aside className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-[#dbeafe] via-[#eff6ff] to-[#f8fafc] p-12 border-r border-slate-100">
         <div className="my-auto flex items-center gap-3.5">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#2563eb] text-white shadow-sm">

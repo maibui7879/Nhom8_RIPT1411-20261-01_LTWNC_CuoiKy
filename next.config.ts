@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -7,7 +8,14 @@ const nextConfig: NextConfig = {
   turbopack: {
     rules: {
       "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
+        loaders: [
+          {
+            loader: "@tailwindcss/turbopack",
+            // Keep generated .next files/logs outside the class scanner's
+            // watched directories to avoid triggering another compilation.
+            options: { base: path.resolve(process.cwd(), "src") },
+          },
+        ],
         as: "*.css",
       },
     },

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   BookOpen,
   CheckCircle2,
@@ -13,9 +13,15 @@ import {
   LockKeyhole,
   PlayCircle,
   ClipboardCheck,
+  MessageSquare,
+  Pencil,
+  PanelRightClose,
+  PanelRightOpen,
 } from "lucide-react";
 import { CourseContent, safeMediaUrl } from "./course-content";
 import { CoursePatchNotices } from "./course-patch-notices";
+import { CourseDiscussions } from "./course-discussions";
+import { DetailModal } from "@/components/modals/detail-modal";
 import { learningService } from "@/services/learning.service";
 import { paths } from "@/route/paths";
 import type {
@@ -53,11 +59,12 @@ export function CoursePlayer({
   lessonProgress,
   resume,
   locked,
+  instructor = false,
 }: {
   courseId: string;
   title: string;
   chapters: ChapterTree[];
-  progress: CourseProgress;
+  progress: CourseProgress | null;
   selected: {
     item: LearningItem;
     lessonTitle: string;
@@ -66,16 +73,24 @@ export function CoursePlayer({
   lessonProgress: LessonProgress | null;
   resume: LearningResume | null;
   locked: boolean;
+  instructor?: boolean;
 }) {
   const router = useRouter();
   const [menu, setMenu] = useState(false);
+  const [discussionOpen, setDiscussionOpen] = useState(true);
+  const discussionId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resumeMessage, setResumeMessage] = useState<string | null>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const queuedSeek = useRef<number | null>(null);
   const saving = useRef(false);
   const revision = useRef(resume?.revision ?? 0);
   const item = selected?.item;
+  const itemHref = (itemId: string) =>
+    instructor
+      ? paths.manageCourse(courseId, itemId)
+      : paths.learn(courseId, itemId);
   const done = lessonProgress?.items.some(
     (row) => row.learningItemId === item?.id && row.status === "COMPLETED",
   );
@@ -84,7 +99,7 @@ export function CoursePlayer({
     .flatMap((chapter) => chapter.lessons.flatMap((lesson) => lesson.items));
   const index = available.findIndex((entry) => entry.id === item?.id);
   async function complete(lesson = false) {
-    if (!item || pending) return;
+    if (!item || pending || instructor || !progress) return;
     setPending(true);
     setError(null);
     try {
@@ -108,7 +123,7 @@ export function CoursePlayer({
     }
   }
   async function savePosition() {
-    if (!item || saving.current) return;
+    if (!item || saving.current || instructor || !progress) return;
     saving.current = true;
     setResumeMessage(null);
     try {
@@ -139,14 +154,40 @@ export function CoursePlayer({
   }
   const source =
     item?.type === "VIDEO" ? safeMediaUrl(item.videoUrl) : undefined;
+  function seekVideo(seconds: number) {
+    const player = video.current;
+    if (!player || !Number.isFinite(seconds) || seconds < 0) return;
+    setError(null);
+    if (player.readyState === 0) queuedSeek.current = seconds;
+    else {
+      if (Number.isFinite(player.duration) && seconds > player.duration) {
+        setError("Mốc thời gian vượt quá thời lượng video đang xem.");
+        return;
+      }
+      player.currentTime = seconds;
+    }
+    void player
+      .play()
+      .catch(() =>
+        setError("Chưa phát được video. Bấm Play để tiếp tục tại mốc đã chọn."),
+      );
+  }
   return (
     <div className="course-learning-shell">
       <header className="course-learning-header">
-        <Link href={paths.course(courseId)}>
+        <Link
+          href={instructor ? paths.instructorCourses : paths.course(courseId)}
+        >
           <ChevronLeft size={18} aria-hidden="true" />
-          Thông tin khóa học
+          {instructor ? "Khóa học của tôi" : "Thông tin khóa học"}
         </Link>
         <h1>{title}</h1>
+        {instructor && (
+          <Link className="course-edit-link" href={paths.editCourse(courseId)}>
+            <Pencil size={16} aria-hidden="true" />
+            Sửa khóa học
+          </Link>
+        )}
         <button
           type="button"
           className="course-curriculum-toggle"
@@ -165,24 +206,49 @@ export function CoursePlayer({
         >
           <div className="learning-progress">
             <h2>Nội dung khóa học</h2>
-            <div>
-              <span>
-                {progress.completedRequiredItems}/{progress.totalRequiredItems}{" "}
-                nội dung bắt buộc
-              </span>
-              <strong>{progress.progressPercent}%</strong>
-            </div>
-            <progress
-              aria-label="Tiến độ khóa học"
-              value={progress.progressPercent}
-              max={100}
-            />
+            {progress && !instructor && (
+              <>
+                <div>
+                  <span>
+                    {progress.completedRequiredItems}/
+                    {progress.totalRequiredItems} nội dung bắt buộc
+                  </span>
+                  <strong>{progress.progressPercent}%</strong>
+                </div>
+                <progress
+                  aria-label="Tiến độ khóa học"
+                  value={progress.progressPercent}
+                  max={100}
+                />
+              </>
+            )}
           </div>
-          <CoursePatchNotices
-            key={courseId}
-            courseId={courseId}
-            variant="sidebar"
-          />
+          {!instructor && (
+            <>
+              <CoursePatchNotices
+                key={courseId}
+                courseId={courseId}
+                variant="sidebar"
+              />
+              <DetailModal
+                title="Thảo luận khóa học"
+                triggerClassName="learning-updates-trigger"
+                trigger={
+                  <>
+                    <MessageSquare size={18} aria-hidden="true" />
+                    <span>Thảo luận khóa học</span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </>
+                }
+              >
+                <CourseDiscussions
+                  key={courseId}
+                  courseId={courseId}
+                  title="Tất cả thảo luận"
+                />
+              </DetailModal>
+            </>
+          )}
           <nav aria-label="Giáo trình khóa học">
             {chapters.map((chapter, i) => (
               <details
@@ -219,7 +285,7 @@ export function CoursePlayer({
                           return (
                             <li key={entry.id}>
                               <Link
-                                href={paths.learn(courseId, entry.id)}
+                                href={itemHref(entry.id)}
                                 aria-current={
                                   entry.id === item?.id ? "page" : undefined
                                 }
@@ -263,144 +329,202 @@ export function CoursePlayer({
             </div>
           ) : (
             <>
-              <header className="learning-item-heading">
-                <p>
-                  {selected.chapterTitle} / {selected.lessonTitle}
-                </p>
-                <h2>{item!.title}</h2>
-                <span>
-                  {item!.required ? "Nội dung bắt buộc" : "Nội dung bổ sung"}
-                </span>
-              </header>
-              {item!.type === "VIDEO" ? (
-                <section
-                  className="learning-video-section"
-                  aria-label="Video bài học"
-                >
-                  {source ? (
-                    <video
-                      key={item!.id}
-                      ref={video}
-                      controls
-                      playsInline
-                      preload="metadata"
-                      src={source}
-                      onLoadedMetadata={() => {
-                        if (
-                          video.current &&
-                          resume?.learningItemId === item!.id &&
-                          resume.positionSeconds
-                        )
-                          video.current.currentTime = Math.min(
-                            resume.positionSeconds,
-                            video.current.duration || resume.positionSeconds,
-                          );
-                      }}
-                      onPause={() => void savePosition()}
-                      onError={() =>
-                        setError(
-                          "Không phát được video từ URL này. Kiểm tra kết nối hoặc mở video trực tiếp.",
-                        )
-                      }
-                    />
-                  ) : (
-                    <p role="alert">URL video không hợp lệ.</p>
-                  )}
-                  {source && (
-                    <a
-                      href={source}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="dashboard-text-link"
-                    >
-                      Mở video trực tiếp ↗
-                    </a>
-                  )}
-                  {Boolean(item!.attachments?.length) && (
-                    <div className="learning-attachments">
-                      <h3>Tài liệu đính kèm</h3>
-                      <ul>
-                        {item!.attachments?.map((file, i) =>
-                          safeMediaUrl(file.fileUrl) ? (
-                            <li key={i}>
-                              <a
-                                href={safeMediaUrl(file.fileUrl)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                {file.fileName} ↗
-                              </a>
-                            </li>
-                          ) : null,
-                        )}
-                      </ul>
-                    </div>
-                  )}
-                </section>
-              ) : item!.type === "READING" ? (
-                <section className="learning-reading">
-                  <CourseContent
-                    body={item!.body}
-                    format={item!.bodyFormat === "HTML" ? "HTML" : "MARKDOWN"}
-                  />
-                </section>
-              ) : (
-                <section className="learning-quiz-notice">
-                  <ClipboardCheck size={28} aria-hidden="true" />
-                  <h3>Bài kiểm tra</h3>
+              <div className="learning-item-topbar">
+                <header className="learning-item-heading">
                   <p>
-                    Trình làm quiz chưa được tích hợp. Kết quả quiz sẽ được
-                    backend dùng để xác nhận hoàn thành.
+                    {selected.chapterTitle} / {selected.lessonTitle}
                   </p>
-                </section>
-              )}
-              <div className="learning-item-actions">
-                <button type="button" onClick={() => void savePosition()}>
-                  Lưu vị trí học
-                </button>
-                {item!.type !== "QUIZ" && (
-                  <button
-                    className="course-action"
-                    type="button"
-                    disabled={pending || done}
-                    onClick={() => void complete()}
-                  >
-                    {done
-                      ? "Đã hoàn thành nội dung"
-                      : pending
-                        ? "Đang lưu…"
-                        : "Đánh dấu hoàn thành"}
-                  </button>
-                )}
-                {lessonProgress?.status !== "COMPLETED" && (
+                  <h2>{item!.title}</h2>
+                  <span>
+                    {item!.required ? "Nội dung bắt buộc" : "Nội dung bổ sung"}
+                  </span>
+                </header>
+                <div className="learning-viewer-toolbar">
                   <button
                     type="button"
-                    disabled={pending}
-                    onClick={() => void complete(true)}
+                    className="learning-discussion-toggle"
+                    aria-expanded={discussionOpen}
+                    aria-controls={discussionId}
+                    onClick={() => setDiscussionOpen((open) => !open)}
                   >
-                    Hoàn thành bài học
-                  </button>
-                )}
-              </div>
-              {resumeMessage && (
-                <p role="status" className="learning-save-message">
-                  {resumeMessage}
-                </p>
-              )}
-              {error && (
-                <div role="alert" className="auth-error">
-                  <p>{error}</p>
-                  <button type="button" onClick={() => router.refresh()}>
-                    Tải lại dữ liệu
+                    {discussionOpen ? (
+                      <PanelRightClose size={16} aria-hidden="true" />
+                    ) : (
+                      <PanelRightOpen size={16} aria-hidden="true" />
+                    )}
+                    {discussionOpen ? "Đóng thảo luận" : "Mở thảo luận"}
                   </button>
                 </div>
-              )}
+              </div>
+              <div
+                className={`learning-viewer-grid ${item!.type === "VIDEO" ? "has-video has-discussion" : item!.type === "READING" ? "has-reading has-discussion" : ""} ${discussionOpen ? "" : "discussion-closed"}`}
+              >
+                <div className="learning-viewer-content">
+                  {item!.type === "VIDEO" ? (
+                    <section
+                      className="learning-video-section"
+                      aria-label="Video bài học"
+                    >
+                      {source ? (
+                        <video
+                          key={item!.id}
+                          ref={video}
+                          controls
+                          playsInline
+                          preload="metadata"
+                          src={source}
+                          onLoadedMetadata={() => {
+                            if (video.current && queuedSeek.current !== null) {
+                              video.current.currentTime = Math.min(
+                                queuedSeek.current,
+                                video.current.duration || queuedSeek.current,
+                              );
+                              queuedSeek.current = null;
+                              return;
+                            }
+                            if (
+                              video.current &&
+                              resume?.learningItemId === item!.id &&
+                              resume.positionSeconds
+                            )
+                              video.current.currentTime = Math.min(
+                                resume.positionSeconds,
+                                video.current.duration ||
+                                  resume.positionSeconds,
+                              );
+                          }}
+                          onPause={() => void savePosition()}
+                          onError={() =>
+                            setError(
+                              "Không phát được video từ URL này. Kiểm tra kết nối hoặc mở video trực tiếp.",
+                            )
+                          }
+                        />
+                      ) : (
+                        <p role="alert">URL video không hợp lệ.</p>
+                      )}
+                      {source && (
+                        <a
+                          href={source}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="dashboard-text-link"
+                        >
+                          Mở video trực tiếp ↗
+                        </a>
+                      )}
+                      {Boolean(item!.attachments?.length) && (
+                        <div className="learning-attachments">
+                          <h3>Tài liệu đính kèm</h3>
+                          <ul>
+                            {item!.attachments?.map((file, i) =>
+                              safeMediaUrl(file.fileUrl) ? (
+                                <li key={i}>
+                                  <a
+                                    href={safeMediaUrl(file.fileUrl)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    {file.fileName} ↗
+                                  </a>
+                                </li>
+                              ) : null,
+                            )}
+                          </ul>
+                        </div>
+                      )}
+                    </section>
+                  ) : item!.type === "READING" ? (
+                    <section className="learning-reading">
+                      <CourseContent
+                        body={item!.body}
+                        format={
+                          item!.bodyFormat === "HTML" ? "HTML" : "MARKDOWN"
+                        }
+                      />
+                    </section>
+                  ) : (
+                    <section className="learning-quiz-notice">
+                      <ClipboardCheck size={28} aria-hidden="true" />
+                      <h3>Bài kiểm tra</h3>
+                      <p>
+                        Trình làm quiz chưa được tích hợp. Kết quả quiz sẽ được
+                        backend dùng để xác nhận hoàn thành.
+                      </p>
+                    </section>
+                  )}
+                  {!instructor && (
+                    <div className="learning-item-actions">
+                      <button type="button" onClick={() => void savePosition()}>
+                        Lưu vị trí học
+                      </button>
+                      {item!.type !== "QUIZ" && (
+                        <button
+                          className="course-action"
+                          type="button"
+                          disabled={pending || done}
+                          onClick={() => void complete()}
+                        >
+                          {done
+                            ? "Đã hoàn thành nội dung"
+                            : pending
+                              ? "Đang lưu…"
+                              : "Đánh dấu hoàn thành"}
+                        </button>
+                      )}
+                      {lessonProgress?.status !== "COMPLETED" && (
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => void complete(true)}
+                        >
+                          Hoàn thành bài học
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {resumeMessage && (
+                    <p role="status" className="learning-save-message">
+                      {resumeMessage}
+                    </p>
+                  )}
+                  {error && (
+                    <div role="alert" className="auth-error">
+                      <p>{error}</p>
+                      <button type="button" onClick={() => router.refresh()}>
+                        Tải lại dữ liệu
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div
+                  id={discussionId}
+                  className="learning-discussions-panel"
+                  hidden={!discussionOpen}
+                >
+                  <CourseDiscussions
+                    key={item!.lessonId}
+                    courseId={courseId}
+                    lessonId={item!.lessonId}
+                    title="Hỏi đáp bài học"
+                    moderator={instructor}
+                    onSeek={
+                      item!.type === "VIDEO" && source ? seekVideo : undefined
+                    }
+                    videoDuration={
+                      item!.type === "VIDEO" && item!.durationSeconds > 0
+                        ? item!.durationSeconds
+                        : undefined
+                    }
+                  />
+                </div>
+              </div>
               <nav
                 className="learning-item-pagination"
                 aria-label="Chuyển nội dung"
               >
                 {index > 0 ? (
-                  <Link href={paths.learn(courseId, available[index - 1].id)}>
+                  <Link href={itemHref(available[index - 1].id)}>
                     <ChevronLeft size={17} aria-hidden="true" />
                     Nội dung trước
                   </Link>
@@ -408,7 +532,7 @@ export function CoursePlayer({
                   <span />
                 )}
                 {index >= 0 && index < available.length - 1 ? (
-                  <Link href={paths.learn(courseId, available[index + 1].id)}>
+                  <Link href={itemHref(available[index + 1].id)}>
                     Nội dung tiếp
                     <ChevronRight size={17} aria-hidden="true" />
                   </Link>

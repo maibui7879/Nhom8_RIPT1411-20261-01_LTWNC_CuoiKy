@@ -331,7 +331,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
     <div className="course-editor">
       <header className="editor-header">
         <Link
-          href={paths.instructorCourses}
+          href={paths.manageCourse(course.id)}
           onClick={(event) => {
             if (
               event.metaKey ||
@@ -342,7 +342,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
               return;
             event.preventDefault();
             void leave().then((allowed) => {
-              if (allowed) router.push(paths.instructorCourses);
+              if (allowed) router.push(paths.manageCourse(course.id));
             });
           }}
         >

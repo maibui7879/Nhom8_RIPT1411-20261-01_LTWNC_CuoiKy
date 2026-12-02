@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Bell,
-  ChevronDown,
   CircleHelp,
   Search,
   GraduationCap,
@@ -13,19 +12,12 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  UserRound,
-  LogOut,
   X,
 } from "lucide-react";
 import { useAuthStore } from "@/store/auth-store";
-import { authService } from "@/services/auth.service";
+import { AccountMenu } from "./account-menu";
 import type { AuthUser } from "@/lib/types";
-import {
-  getDashboardNavigation,
-  isNavigationActive,
-  roleLabels,
-  paths,
-} from "@/route";
+import { getDashboardNavigation, isNavigationActive, paths } from "@/route";
 
 export function MainLayout({
   children,
@@ -38,16 +30,12 @@ export function MainLayout({
   const loading = useAuthStore((state) => state.loading);
   const session =
     storedSession ?? (loading && initialUser ? { user: initialUser } : null);
-  const [logoutError, setLogoutError] = useState<string | null>(null);
   const pathname = usePathname();
-  const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const mobileMenu = useRef<HTMLDialogElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const role = session?.user.role ?? null;
   const navigation = getDashboardNavigation(role);
-  const roleLabel = role ? roleLabels[role] : "Khách";
-  const displayName = session?.user.displayName || session?.user.email;
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -134,48 +122,6 @@ export function MainLayout({
             ))}
           </ul>
         </nav>
-        <div className="shell-sidebar-footer">
-          {session && (
-            <button
-              type="button"
-              className="shell-nav-link w-full"
-              title={compact ? "Đăng xuất" : undefined}
-              onClick={async () => {
-                try {
-                  await authService.logout();
-                  router.replace(paths.login);
-                  router.refresh();
-                } catch (error) {
-                  setLogoutError(
-                    error instanceof Error
-                      ? error.message
-                      : "Không thể đăng xuất. Vui lòng thử lại.",
-                  );
-                }
-              }}
-            >
-              <LogOut size={19} aria-hidden="true" />
-              <span className={compact ? "sr-only" : ""}>Đăng xuất</span>
-            </button>
-          )}
-          <Link
-            href={session ? paths.profile : paths.login}
-            className="shell-nav-link"
-            title={
-              compact ? (session ? "Hồ sơ tài khoản" : "Đăng nhập") : undefined
-            }
-            onClick={() => mobileMenu.current?.close()}
-          >
-            {session ? (
-              <UserRound size={19} aria-hidden="true" />
-            ) : (
-              <LogIn size={19} aria-hidden="true" />
-            )}
-            <span className={compact ? "sr-only" : ""}>
-              {session ? "Hồ sơ tài khoản" : "Đăng nhập"}
-            </span>
-          </Link>
-        </div>
       </>
     );
   }
@@ -269,20 +215,7 @@ export function MainLayout({
                   <Bell size={19} aria-hidden="true" />
                 </Link>
                 <span className="shell-header-divider" />
-                <Link
-                  href={paths.profile}
-                  className="shell-account"
-                  aria-label={`Hồ sơ tài khoản ${displayName}`}
-                >
-                  <span className="shell-account-copy">
-                    <strong>{displayName}</strong>
-                    <span>{roleLabel}</span>
-                  </span>
-                  <span className="shell-avatar" aria-hidden="true">
-                    {displayName?.charAt(0).toUpperCase()}
-                  </span>
-                  <ChevronDown size={14} aria-hidden="true" />
-                </Link>
+                <AccountMenu user={session.user} />
               </>
             ) : (
               <Link href={paths.login} className="shell-sign-in">
@@ -292,11 +225,6 @@ export function MainLayout({
           </div>
         </header>
         <main id="dashboard-content" tabIndex={-1} className="shell-content">
-          {logoutError && (
-            <p role="alert" className="auth-error">
-              {logoutError}
-            </p>
-          )}
           {children}
         </main>
       </div>

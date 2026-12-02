@@ -35,7 +35,7 @@ describe("Shared route access configuration", () => {
         getDashboardNavigation(role).some(
           (route) => route.href === paths.profile,
         ),
-      ).toBe(false);
+      ).toBe(true);
       expect(
         getDashboardNavigation(role).every((route) =>
           canAccessDashboardRoute(route, role),

@@ -5,6 +5,8 @@ export const paths = {
   courses: "/dashboard/courses",
   myLearning: "/dashboard/my-learning",
   instructorCourses: "/dashboard/instructor/courses",
+  manageCourse: (courseId: string, itemId?: string) =>
+    `/dashboard/instructor/courses/${encodeURIComponent(courseId)}${itemId ? `?item=${encodeURIComponent(itemId)}` : ""}`,
   courseApprovals: "/dashboard/admin/course-approvals",
   reviewCourse: (courseId: string, revisionId?: string) =>
     `/dashboard/admin/course-approvals/${encodeURIComponent(courseId)}${revisionId ? `?revisionId=${encodeURIComponent(revisionId)}` : ""}`,

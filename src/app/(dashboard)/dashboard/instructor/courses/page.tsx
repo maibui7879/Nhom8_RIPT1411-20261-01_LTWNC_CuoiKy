@@ -168,7 +168,7 @@ async function CourseList({
                       </p>
                     )}
                     <h2 id={`course-title-${course.id}`}>
-                      <Link href={paths.editCourse(course.id)}>
+                      <Link href={paths.manageCourse(course.id)}>
                         {course.title}
                       </Link>
                     </h2>
@@ -197,21 +197,18 @@ async function CourseList({
                     )}
                     <div className="instructor-course-links">
                       <Link
-                        href={paths.editCourse(course.id)}
+                        href={paths.manageCourse(course.id)}
                         className="course-action"
                       >
-                        {course.status === "IN_REVIEW" ? (
-                          <Eye size={16} aria-hidden="true" />
-                        ) : (
-                          <Pencil size={16} aria-hidden="true" />
-                        )}
-                        {course.status === "DRAFT"
-                          ? "Tiếp tục soạn"
-                          : course.status === "REJECTED"
-                            ? "Chỉnh sửa và gửi lại"
-                            : course.status === "PUBLISHED"
-                              ? "Quản lý giáo trình"
-                              : "Xem nội dung đã gửi"}
+                        <Eye size={16} aria-hidden="true" />
+                        Quản lý khóa học
+                      </Link>
+                      <Link
+                        href={paths.editCourse(course.id)}
+                        className="instructor-secondary-action"
+                      >
+                        <Pencil size={16} aria-hidden="true" />
+                        Sửa
                       </Link>
                       {course.status === "PUBLISHED" && !suspended && (
                         <Link

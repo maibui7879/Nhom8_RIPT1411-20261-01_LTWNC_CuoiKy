@@ -78,7 +78,12 @@ describe("Dashboard role navigation", () => {
     expect(
       nav.getByRole("link", { name: "Quản lý khóa học" }),
     ).toBeInTheDocument();
-    expect(nav.getByRole("link", { name: "Hỏi đáp" })).toBeInTheDocument();
+    expect(
+      nav.queryByRole("link", { name: "Hỏi đáp" }),
+    ).not.toBeInTheDocument();
+    expect(
+      nav.getByRole("link", { name: "Hồ sơ tài khoản" }),
+    ).toBeInTheDocument();
     expect(
       nav.queryByRole("link", { name: "Khóa học của tôi" }),
     ).not.toBeInTheDocument();

@@ -1,5 +1,8 @@
 /** Shared Gateway origin for auth handlers and API services. */
 export function getGatewayBaseUrl(): string {
+  // next dev must never accidentally call the deployed backend.
+  if (process.env.NODE_ENV === "development") return "http://localhost:3000";
+
   const configured =
     (typeof window === "undefined"
       ? process.env.API_GATEWAY_URL
