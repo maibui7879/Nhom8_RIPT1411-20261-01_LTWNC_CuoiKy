@@ -563,7 +563,7 @@ export default function ProfilePage() {
               <div className="space-y-1.5">
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                   <Code2 className="h-3.5 w-3.5" />
-                  <span>GitHub Profile</span>
+                  <span>GitHub</span>
                 </label>
                 <div className="relative flex items-center">
                   <input
@@ -592,7 +592,7 @@ export default function ProfilePage() {
               <div className="space-y-1.5">
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                   <Briefcase className="h-3.5 w-3.5 text-[#0a66c2]" />
-                  <span>LinkedIn Network</span>
+                  <span>LinkedIn</span>
                 </label>
                 <input
                   type="url"
