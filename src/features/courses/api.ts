@@ -74,10 +74,13 @@ export const coursesApi = {
     );
   },
 
-  getMyEnrollments(query?: { page?: number; limit?: number }) {
+  getMyEnrollments(
+    query?: { page?: number; limit?: number },
+    signal?: AbortSignal,
+  ) {
     return authenticatedApiRequest<ApiResponse<PageData<EnrolledCourseData>>>(
       "/api/v1/enrollments/me",
-      { query },
+      { query, signal },
     );
   },
 

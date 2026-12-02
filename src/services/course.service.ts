@@ -41,8 +41,11 @@ export const courseService = {
     return unwrapApiResponse(coursesApi.enroll(courseId));
   },
 
-  async listMyEnrollments(query?: { page?: number; limit?: number }) {
-    return unwrapApiResponse(coursesApi.getMyEnrollments(query));
+  async listMyEnrollments(
+    query?: { page?: number; limit?: number },
+    signal?: AbortSignal,
+  ) {
+    return unwrapApiResponse(coursesApi.getMyEnrollments(query, signal));
   },
 
   cancelEnrollment(enrollmentId: string) {

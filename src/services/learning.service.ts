@@ -16,8 +16,8 @@ export const learningService = {
     return unwrapApiResponse(learningApi.getDashboard());
   },
 
-  async getCourseProgress(courseId: string) {
-    return unwrapApiResponse(learningApi.getCourseProgress(courseId));
+  async getCourseProgress(courseId: string, signal?: AbortSignal) {
+    return unwrapApiResponse(learningApi.getCourseProgress(courseId, signal));
   },
 
   async getLessonProgress(lessonId: string) {
@@ -44,16 +44,22 @@ export const learningService = {
     return unwrapApiResponse(learningApi.getRecommendations(query));
   },
 
-  async getMyCertificates(query?: PageQuery) {
-    return unwrapApiResponse(learningApi.getMyCertificates(query));
+  async getMyCertificates(query?: PageQuery, signal?: AbortSignal) {
+    return unwrapApiResponse(learningApi.getMyCertificates(query, signal));
   },
 
-  downloadCertificate(certificateId: string) {
-    return learningApi.downloadCertificate(certificateId);
+  async issueCertificate(courseId: string, key: string, signal?: AbortSignal) {
+    return unwrapApiResponse(
+      learningApi.issueCertificate(courseId, key, signal),
+    );
   },
 
-  async verifyCertificate(code: string) {
-    return unwrapApiResponse(learningApi.verifyCertificate(code));
+  downloadCertificate(certificateId: string, signal?: AbortSignal) {
+    return learningApi.downloadCertificate(certificateId, signal);
+  },
+
+  async verifyCertificate(code: string, signal?: AbortSignal) {
+    return unwrapApiResponse(learningApi.verifyCertificate(code, signal));
   },
 
   async getQuizScores(courseId: string, mine = true, query?: PageQuery) {

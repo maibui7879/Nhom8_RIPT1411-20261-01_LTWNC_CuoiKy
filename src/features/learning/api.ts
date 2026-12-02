@@ -36,10 +36,10 @@ export const learningApi = {
     );
   },
 
-  getCourseProgress(courseId: string) {
+  getCourseProgress(courseId: string, signal?: AbortSignal) {
     return authenticatedApiRequest<ApiResponse<CourseProgressData>>(
       `/api/v1/learning/courses/${encodeURIComponent(courseId)}/progress`,
-      {},
+      { signal },
     );
   },
 
@@ -92,25 +92,38 @@ export const learningApi = {
     );
   },
 
-  getMyCertificates(query?: PageQuery) {
+  getMyCertificates(query?: PageQuery, signal?: AbortSignal) {
     return authenticatedApiRequest<ApiResponse<PageData<CertificateData>>>(
       "/api/v1/learning/me/certificates",
-      { query },
+      { query, signal },
     );
   },
 
-  downloadCertificate(certificateId: string) {
+  issueCertificate(
+    courseId: string,
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ) {
+    return authenticatedApiRequest<ApiResponse<CertificateData>>(
+      `/api/v1/learning/courses/${encodeURIComponent(courseId)}/certificate`,
+      { method: "POST", idempotencyKey, signal },
+    );
+  },
+
+  downloadCertificate(certificateId: string, signal?: AbortSignal) {
     return authenticatedApiRequest<Blob>(
       `/api/v1/learning/me/certificates/${encodeURIComponent(certificateId)}/download`,
       {
         responseType: "blob",
+        signal,
       },
     );
   },
 
-  verifyCertificate(code: string) {
+  verifyCertificate(code: string, signal?: AbortSignal) {
     return apiRequest<ApiResponse<CertificateVerificationData>>(
       `/api/v1/certificates/verify/${encodeURIComponent(code)}`,
+      { signal },
     );
   },
 
