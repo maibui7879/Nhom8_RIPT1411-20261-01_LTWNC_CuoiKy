@@ -67,14 +67,15 @@ npm run dev
 
 Linux/macOS thay `Copy-Item` bằng `cp`. PowerShell chặn `npm.ps1` thì dùng `npm.cmd`.
 
-Theo [env mẫu](./.env.example):
+Tạo env local theo [env mẫu](./.env.example), rồi đặt địa chỉ Gateway hiện tại như dưới đây. Cấu hình env riêng trên máy hoặc nơi deploy, không đưa file env vào commit:
 
 ```dotenv
 NEXT_PUBLIC_APP_URL=http://localhost:5173
-NEXT_PUBLIC_API_URL=http://localhost:3000
+NEXT_PUBLIC_API_URL=https://savlivo.online
+API_GATEWAY_URL=https://savlivo.online
 ```
 
-Mở `http://localhost:5173`. API URL là địa chỉ Gateway, không thêm `/api/v1` vì code đã có phần đó. Không đặt token/khóa riêng vào biến `NEXT_PUBLIC_*`.
+Mở `http://localhost:5173`. API URL là địa chỉ Gateway, không thêm `/api/v1` vì code đã có phần đó. Cả hai biến backend trỏ đến `https://savlivo.online`: server/BFF dùng `API_GATEWAY_URL`, mã phía trình duyệt dùng `NEXT_PUBLIC_API_URL`. Nếu chạy backend local, thay cả hai bằng `http://localhost:3000`. Không đặt token/khóa riêng vào biến `NEXT_PUBLIC_*`.
 
 Frontend cố định cổng **5173** cho cả `npm run dev` và `npm run start` (chạy `npm run build` trước khi start). Các cổng **3000–3005** dành cho backend. Nếu 5173 đã được dùng, lệnh sẽ báo lỗi để xử lý process đang chiếm cổng, không tự chuyển sang cổng backend.
 

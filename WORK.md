@@ -2,6 +2,16 @@
 
 Cập nhật ngày 02/12/2026. Nhánh: `feat/learning/progress`.
 
+**Backend hiện dùng:** `https://savlivo.online`. Đã đổi env local và env mẫu,
+khởi động lại FE tại `http://localhost:5173`, kiểm tra qua FE với Identity và
+API thật. Lượt đổi tên miền đạt 31 kiểm tra API/trang server, 136 test tự động,
+TypeScript, lint và production build. Đã sửa lỗi prerender của CERT-05 và kiểm
+tra lại bốn trạng thái công khai. Chưa rà lại UI bằng trình duyệt trong lượt
+này vì công cụ điều khiển browser bị dừng; xem mục cuối để phân biệt kết quả
+API, component và giao diện thực tế. Đợt bàn giao chỉ gồm source và tài liệu;
+mọi file env, kể cả env mẫu, và file AI agent được giữ ngoài commit theo yêu
+cầu chủ dự án.
+
 **Phạm vi FE hiện tại theo chủ dự án: đúng ba màn:** Dashboard học viên,
 Báo cáo học tập và Nhận/xem chứng chỉ. Học bài chi tiết đã bỏ khỏi phân công
 của mình. Phần mô tả code trang học bên dưới là lịch sử triển khai để bàn giao;
@@ -38,7 +48,7 @@ trong phạm vi dữ liệu thử này.** Xem mục CERT cuối file và [PLAN.m
 **Vị trí:** `src/features/learning/dashboard/`.
 **Trang:** `/dashboard`, khi tài khoản có vai trò `STUDENT`.
 **Thiết kế:** [Student Dashboard, frame 68-3](https://www.figma.com/design/YXRuMQQZ4iqVI1RioMs2bE/Untitled?node-id=68-3).
-**Backend:** Gateway `http://3.104.48.121` đã deploy.
+**Backend hiện tại:** Gateway `https://savlivo.online` đã deploy.
 
 **Trạng thái hiện tại:** đã triển khai PRG-05 và xử lý lỗi 504 trên Learning
 đang deploy ngày 02/12/2026. API và giao diện đã kiểm thử lại thành công.
@@ -171,7 +181,7 @@ và code hiện có để bàn giao. Các kết quả dưới đây mô tả ph�
 **Vị trí:** `src/features/learning/player/`.
 **Trang:** `/dashboard/courses/{courseId}/learn?item={learningItemId}`.
 **Thiết kế:** [Trang học, frame 68-798](https://www.figma.com/design/YXRuMQQZ4iqVI1RioMs2bE/Untitled?node-id=68-798).
-**Backend:** Gateway `http://3.104.48.121` đã deploy, dùng đăng nhập Identity thật.
+**Backend hiện tại:** Gateway `https://savlivo.online` đã deploy, dùng đăng nhập Identity thật.
 
 **Trạng thái:** đã triển khai và kiểm thử phần Learning: học bài đọc/video,
 hiển thị quyền mở chương, hoàn thành nội dung/bài, lưu và khôi phục vị trí.
@@ -842,14 +852,14 @@ khóa 1 rồi khóa 2 đến khóa 7, trang có thể chờ quá lâu và báo l
 theo nhóm nên vẫn trả đúng 7 khóa, số bài và vị trí học tiếp, nhưng giảm số lần
 chờ database. Bản sửa không tự cộng tiến độ hoặc mở chương chưa đủ điều kiện.
 
-| Kiểm tra | Kết quả |
-| --- | --- |
-| Test mới backend với provider giả | 14/14 unit và 8/8 HTTP audit đạt; build Learning đạt. |
-| Nest chạy tách biệt với Identity/Course/PostgreSQL thật | 3 lượt thường và 3 lượt đồng thời trả 200, kết quả trùng dữ liệu bản cũ; thường 3,9–4,5 giây. |
-| API sau deploy | 31/31 đạt: quyền truy cập, rỗng, 14 lượt Dashboard qua Gateway, 7 API tiến độ từng khóa để đối chiếu, đăng nhập FE, 4 lượt qua BFF và 2 lượt render trang. |
-| Giao diện | Thử lại, Làm mới và reload thành công; desktop 1440, tablet 768, mobile 390px không tràn ngang, console không có lỗi. |
-| Dữ liệu hiện trên trang | 7 khóa ghi danh; 4 hoàn thành; 4 bài bắt buộc hoàn thành; 1 quiz gần đây 80%; 3 khóa chưa bắt đầu hiện trong phần học tiếp. |
-| Triển khai | Chỉ thay Learning; 7 container healthy, 6 container khác giữ nguyên ID. Không đổi schema hoặc dữ liệu. |
+| Kiểm tra                                                | Kết quả                                                                                                                                                    |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Test mới backend với provider giả                       | 14/14 unit và 8/8 HTTP audit đạt; build Learning đạt.                                                                                                      |
+| Nest chạy tách biệt với Identity/Course/PostgreSQL thật | 3 lượt thường và 3 lượt đồng thời trả 200, kết quả trùng dữ liệu bản cũ; thường 3,9–4,5 giây.                                                              |
+| API sau deploy                                          | 31/31 đạt: quyền truy cập, rỗng, 14 lượt Dashboard qua Gateway, 7 API tiến độ từng khóa để đối chiếu, đăng nhập FE, 4 lượt qua BFF và 2 lượt render trang. |
+| Giao diện                                               | Thử lại, Làm mới và reload thành công; desktop 1440, tablet 768, mobile 390px không tràn ngang, console không có lỗi.                                      |
+| Dữ liệu hiện trên trang                                 | 7 khóa ghi danh; 4 hoàn thành; 4 bài bắt buộc hoàn thành; 1 quiz gần đây 80%; 3 khóa chưa bắt đầu hiện trong phần học tiếp.                                |
+| Triển khai                                              | Chỉ thay Learning; 7 container healthy, 6 container khác giữ nguyên ID. Không đổi schema hoặc dữ liệu.                                                     |
 
 **Độ trễ và giới hạn.** Không có 504 trong lượt xác nhận. 14 lượt trực tiếp
 qua Gateway có trung vị 5,769 giây, nhanh nhất 4,647 giây và một lượt chậm
@@ -864,14 +874,14 @@ Không chỉnh sửa file Figma. Giao diện tương đồng về nền nhạt, 
 trắng, nhóm 4 thống kê, thanh tiến độ, nút học và bố cục chính/cột phụ;
 **chưa giống hoàn toàn về kích thước, nội dung và các khối**.
 
-| Phần Figma | Giao diện hiện tại và lý do |
-| --- | --- |
-| Giờ học tuần, tăng trưởng, top 5%, mục tiêu tháng, lịch trực tiếp | Không có trường/API Learning tương ứng, tiếp tục bỏ theo yêu cầu chủ dự án. Không dựng số giả. |
-| Thẻ thống kê | Dùng số khóa đang học/hoàn thành, bài đã hoàn thành và điểm quiz gần đây; không đổi số bài thành số giờ. |
-| Hoạt động hỗn hợp, forum/assignment/certificate | Cột phụ dùng bước học tiếp và quiz gần đây có dữ liệu API; không dựng timeline chưa có backend. |
-| Ảnh, tên khóa, danh mục và người dạy mẫu | Dùng dữ liệu Course thật. Khóa thiếu ảnh hiện biểu tượng thay thế; không dùng ảnh stock để giả dữ liệu. |
-| Lời chào và banner mời làm giảng viên | Không thêm lời chào trang trí; banner thuộc luồng khác, không mở rộng phạm vi ba màn Learning. |
-| Header/sidebar và bộ lọc catalog | Dùng thành phần chung hiện có; menu theo vai trò Student và catalog Course. Không nhận thêm các menu Admin/Instructor từ ảnh mẫu. |
+| Phần Figma                                                        | Giao diện hiện tại và lý do                                                                                                       |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Giờ học tuần, tăng trưởng, top 5%, mục tiêu tháng, lịch trực tiếp | Không có trường/API Learning tương ứng, tiếp tục bỏ theo yêu cầu chủ dự án. Không dựng số giả.                                    |
+| Thẻ thống kê                                                      | Dùng số khóa đang học/hoàn thành, bài đã hoàn thành và điểm quiz gần đây; không đổi số bài thành số giờ.                          |
+| Hoạt động hỗn hợp, forum/assignment/certificate                   | Cột phụ dùng bước học tiếp và quiz gần đây có dữ liệu API; không dựng timeline chưa có backend.                                   |
+| Ảnh, tên khóa, danh mục và người dạy mẫu                          | Dùng dữ liệu Course thật. Khóa thiếu ảnh hiện biểu tượng thay thế; không dùng ảnh stock để giả dữ liệu.                           |
+| Lời chào và banner mời làm giảng viên                             | Không thêm lời chào trang trí; banner thuộc luồng khác, không mở rộng phạm vi ba màn Learning.                                    |
+| Header/sidebar và bộ lọc catalog                                  | Dùng thành phần chung hiện có; menu theo vai trò Student và catalog Course. Không nhận thêm các menu Admin/Instructor từ ảnh mẫu. |
 
 **Bằng chứng:** thư mục `D:/lms/learning-fe-checks/2026-12-02/dashboard/`, gồm
 `DASHBOARD-REPORT.md`, `public-api-summary.json`, `public-api-results.json`,
@@ -906,11 +916,11 @@ Khóa ở contentVersion 11 sau khi soạn nội dung; bốn lượt ghi danh v�
 Quiz và item được tạo qua API Course/Quiz; chín hoàn thành bài và 13 kết quả
 chấm được seed riêng để thử báo cáo, không phải lượt nộp Quiz thật.
 
-| Quiz | Lượt đã chấm | Điểm TB toàn kỳ của dữ liệu thử |
-| --- | ---: | ---: |
-| Quiz 1: Kiến thức nền tảng | 6 | 73,33% |
-| Quiz 2: Vận dụng kiến thức | 4 | 76,25% |
-| Quiz 3: Tổng kết khóa học | 3 | 60% |
+| Quiz                       | Lượt đã chấm | Điểm TB toàn kỳ của dữ liệu thử |
+| -------------------------- | -----------: | ------------------------------: |
+| Quiz 1: Kiến thức nền tảng |            6 |                          73,33% |
+| Quiz 2: Vận dụng kiến thức |            4 |                          76,25% |
+| Quiz 3: Tổng kết khóa học  |            3 |                             60% |
 
 **Ví dụ:** mở Báo cáo của khóa thử, chọn “Quiz 2: Vận dụng kiến thức · v1”;
 phần thống kê nhận đúng bốn lượt, các khoảng điểm `[0,0,1,3]` và bảng điểm
@@ -940,14 +950,14 @@ commit/push source mới trong lượt này. FE chạy local bằng `next dev` c
 
 ### Vị trí và công dụng
 
-| File trong `src/features/learning/certificates/` | Tác dụng |
-| --- | --- |
-| `certificate-detail.tsx` | Vùng xem giấy và thông tin ở cột chính; cột phải chứa tải PDF, xác minh và yêu cầu cấp. Giữ luật ACTIVE/SUPERSEDED/REVOKED. |
-| `certificate-pdf-context.tsx` | Tải một lần PDF thật cho chứng chỉ đang chọn; vùng xem và nút tải dùng chung Blob/URL. Hủy request và thu hồi URL khi đổi chứng chỉ/rời trang. |
-| `certificate-downloads.tsx` | Nút tải PDF trong cột phải theo Figma, dung lượng tính từ file thật; có mở PDF lớn, không thêm tải PNG/LinkedIn giả. |
-| `certificate-pdf.tsx` | Xem bản PDF và thanh mở bản lớn dưới giấy. Giữ kiểm tra chữ ký `%PDF-`, loading, lỗi và thử lại. |
-| `certificate-pdf-preview.tsx` | Vẽ trực tiếp PDF xuống canvas; tỷ lệ lấy từ trang PDF thực tế để hỗ trợ cả giấy ngang đã cấp và mẫu dọc mới. |
-| `certificates.css` | Màu/viền/khối tải/cột thông tin, picker gọn; tự xếp lại trên tablet/điện thoại. Không sửa shell chung. |
+| File trong `src/features/learning/certificates/` | Tác dụng                                                                                                                                       |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `certificate-detail.tsx`                         | Vùng xem giấy và thông tin ở cột chính; cột phải chứa tải PDF, xác minh và yêu cầu cấp. Giữ luật ACTIVE/SUPERSEDED/REVOKED.                    |
+| `certificate-pdf-context.tsx`                    | Tải một lần PDF thật cho chứng chỉ đang chọn; vùng xem và nút tải dùng chung Blob/URL. Hủy request và thu hồi URL khi đổi chứng chỉ/rời trang. |
+| `certificate-downloads.tsx`                      | Nút tải PDF trong cột phải theo Figma, dung lượng tính từ file thật; có mở PDF lớn, không thêm tải PNG/LinkedIn giả.                           |
+| `certificate-pdf.tsx`                            | Xem bản PDF và thanh mở bản lớn dưới giấy. Giữ kiểm tra chữ ký `%PDF-`, loading, lỗi và thử lại.                                               |
+| `certificate-pdf-preview.tsx`                    | Vẽ trực tiếp PDF xuống canvas; tỷ lệ lấy từ trang PDF thực tế để hỗ trợ cả giấy ngang đã cấp và mẫu dọc mới.                                   |
+| `certificates.css`                               | Màu/viền/khối tải/cột thông tin, picker gọn; tự xếp lại trên tablet/điện thoại. Không sửa shell chung.                                         |
 
 **Backend:** `D:/lms/lms-backend/services/learning-service/src/modules/certificates/pdf/certificate-pdf.ts`.
 Renderer mới A4 dọc, nhãn Lumina LMS, viền góc mảnh, tên người nhận, ô tên khóa,
@@ -1101,20 +1111,20 @@ vào đợt commit này. Thư mục lần lượt là `src/features/learning/das
 
 ### Đối chiếu từng chức năng
 
-| Mã / phần | Đã có trong code | Kết quả / phạm vi kiểm chứng |
-| --- | --- | --- |
-| PRG-05 Dashboard | Số khóa đang học/hoàn thành, số bài, điểm quiz gần đây; ba khóa học tiếp, bước kế tiếp, làm mới; rỗng/lỗi/hết phiên | 8 test FE; API thật ba lượt trả 200, dữ liệu đúng tài khoản. Việc học bài/làm quiz nằm ở trang ghép của nhóm. |
-| INS-03 | Danh sách theo số bài hoàn thành, phân trang, mở chi tiết bài hoàn thành và lần học gần nhất | API thật đọc 100+5 = 105 người riêng biệt, chi tiết 200; UI test sáu trang 20+20+20+20+20+5. |
-| INS-06 | Số học viên, tỷ lệ hoàn thành, tiến độ bài trung bình | API thật trả 200; tổng và trung bình đối chiếu lại với 105 dòng danh sách. |
-| INS-07 | Kỹ năng yếu, số người đủ bằng chứng, tỷ lệ yếu | API thật 200; tỷ lệ đối chiếu weakLearnerCount/assessedLearnerCount. Không tính người thiếu bằng chứng là yếu. |
-| INS-09 | Lọc ngày/khóa, biểu đồ phân bố và bài hoàn thành, điểm theo quiz/assessmentVersion; tên quiz đúng phiên bản; CSV toàn danh sách | API ba quiz thử đúng tên, số lượt và phân bố. Hàm CSV thật đọc hai trang API vừa capture, xuất đủ 105 người với BOM UTF-8. Bộ Reports 35 test đạt. |
-| CERT-01 | Yêu cầu cấp khi đủ điều kiện; kiểm tra bản ghi danh/version và thông báo từ policy server | Có giao diện và 12 test nhóm issuance (gồm CERT-06), hồi quy mock backend. Không tạo chứng chỉ hoặc quiz mới trong lượt này. |
-| CERT-02 | Xem PDF thật, tải/mở PDF cùng một bản, khổ dọc mới/khổ ngang cũ, font Việt, watermark | Test hai tỷ lệ PDF, một request cho preview+nút tải, lỗi binary và hủy response cũ; PDF trên server trùng hash file đã cấp, 1 trang A4 dọc, chữ Việt và QR đọc được. |
-| CERT-03 | Danh sách, chọn giấy, tên snapshot, trang trước/sau, liên kết giấy ngoài trang hiện tại | API đủ 25 bản có tên; test tên của bản thu hồi/chọn khác trang. |
-| CERT-04 | Mã xác minh do backend tạo, FE hiển thị đúng mã | FE không tự sinh mã xác minh; nhóm mock chống trùng và mã duy nhất đạt. |
-| CERT-05 | Trạng thái xác minh, mở/sao chép liên kết FE, trang public không đăng nhập, nhập mã, thử lại | 10 test mới cho public/privacy/copy/tên; API thật ACTIVE/SUPERSEDED/REVOKED/unknown đúng. Copy URL được đối chiếu trong unit test với clipboard mock. |
-| CERT-06 | Giữ giấy cũ khi chưa đạt bản mới; bấm yêu cầu có Idempotency-Key, retry cùng key; xem bản thay thế | Đã có, hồi quy issuance và backend mock đạt; API xác nhận giấy lịch sử SUPERSEDED. Không cấp lại v2 mới trong lượt này. |
-| CERT-07 | FE phản ánh thu hồi và chặn preview/download; backend chỉ admin thu hồi | API xác minh invalid/REVOKED và tải trả 409. Quyền admin/mutation được kiểm tra ở mock và đợt API trước; không tạo trang quản trị admin trong ba màn học viên/giảng viên này. |
+| Mã / phần        | Đã có trong code                                                                                                                | Kết quả / phạm vi kiểm chứng                                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PRG-05 Dashboard | Số khóa đang học/hoàn thành, số bài, điểm quiz gần đây; ba khóa học tiếp, bước kế tiếp, làm mới; rỗng/lỗi/hết phiên             | 8 test FE; API thật ba lượt trả 200, dữ liệu đúng tài khoản. Việc học bài/làm quiz nằm ở trang ghép của nhóm.                                                                 |
+| INS-03           | Danh sách theo số bài hoàn thành, phân trang, mở chi tiết bài hoàn thành và lần học gần nhất                                    | API thật đọc 100+5 = 105 người riêng biệt, chi tiết 200; UI test sáu trang 20+20+20+20+20+5.                                                                                  |
+| INS-06           | Số học viên, tỷ lệ hoàn thành, tiến độ bài trung bình                                                                           | API thật trả 200; tổng và trung bình đối chiếu lại với 105 dòng danh sách.                                                                                                    |
+| INS-07           | Kỹ năng yếu, số người đủ bằng chứng, tỷ lệ yếu                                                                                  | API thật 200; tỷ lệ đối chiếu weakLearnerCount/assessedLearnerCount. Không tính người thiếu bằng chứng là yếu.                                                                |
+| INS-09           | Lọc ngày/khóa, biểu đồ phân bố và bài hoàn thành, điểm theo quiz/assessmentVersion; tên quiz đúng phiên bản; CSV toàn danh sách | API ba quiz thử đúng tên, số lượt và phân bố. Hàm CSV thật đọc hai trang API vừa capture, xuất đủ 105 người với BOM UTF-8. Bộ Reports 35 test đạt.                            |
+| CERT-01          | Yêu cầu cấp khi đủ điều kiện; kiểm tra bản ghi danh/version và thông báo từ policy server                                       | Có giao diện và 12 test nhóm issuance (gồm CERT-06), hồi quy mock backend. Không tạo chứng chỉ hoặc quiz mới trong lượt này.                                                  |
+| CERT-02          | Xem PDF thật, tải/mở PDF cùng một bản, khổ dọc mới/khổ ngang cũ, font Việt, watermark                                           | Test hai tỷ lệ PDF, một request cho preview+nút tải, lỗi binary và hủy response cũ; PDF trên server trùng hash file đã cấp, 1 trang A4 dọc, chữ Việt và QR đọc được.          |
+| CERT-03          | Danh sách, chọn giấy, tên snapshot, trang trước/sau, liên kết giấy ngoài trang hiện tại                                         | API đủ 25 bản có tên; test tên của bản thu hồi/chọn khác trang.                                                                                                               |
+| CERT-04          | Mã xác minh do backend tạo, FE hiển thị đúng mã                                                                                 | FE không tự sinh mã xác minh; nhóm mock chống trùng và mã duy nhất đạt.                                                                                                       |
+| CERT-05          | Trạng thái xác minh, mở/sao chép liên kết FE, trang public không đăng nhập, nhập mã, thử lại                                    | 10 test mới cho public/privacy/copy/tên; API thật ACTIVE/SUPERSEDED/REVOKED/unknown đúng. Copy URL được đối chiếu trong unit test với clipboard mock.                         |
+| CERT-06          | Giữ giấy cũ khi chưa đạt bản mới; bấm yêu cầu có Idempotency-Key, retry cùng key; xem bản thay thế                              | Đã có, hồi quy issuance và backend mock đạt; API xác nhận giấy lịch sử SUPERSEDED. Không cấp lại v2 mới trong lượt này.                                                       |
+| CERT-07          | FE phản ánh thu hồi và chặn preview/download; backend chỉ admin thu hồi                                                         | API xác minh invalid/REVOKED và tải trả 409. Quyền admin/mutation được kiểm tra ở mock và đợt API trước; không tạo trang quản trị admin trong ba màn học viên/giảng viên này. |
 
 **Kết luận về tính năng:** đã có các luồng của ba màn theo API/phạm vi đã
 chốt. Những phần Figma không có dữ liệu backend (doanh thu, khó từng câu,
@@ -1171,3 +1181,103 @@ Không đánh đồng "có chức năng" với "giống từng pixel" hoặc "đ
 gồm `remote-api-results.json`, `reports-api-pages.json`, `learners-105.csv`,
 `report-probe-results.json`, `report-deployment.json`, `report-patch-manifest.json`,
 `pdf-check.json`, `portrait-verified.png`; không chứa mật khẩu/token trong báo cáo.
+
+## Đổi địa chỉ backend FE sang HTTPS — 02/12/2026
+
+**Mã chức năng/phạm vi:** PRG-05 Dashboard; INS-03/06/07/09 Báo cáo;
+CERT-01–07 Chứng chỉ, gồm trang công khai CERT-05.
+
+**Vị trí thư mục/file:**
+
+- `.env.local`: cấu hình riêng trên máy, không theo dõi bằng Git.
+- `.env.example`: mẫu địa chỉ backend đã đổi trên máy, giữ ngoài đợt commit
+  theo yêu cầu không đẩy file env; người nhận code đặt biến theo README.
+- `README.md`: hướng dẫn cấu hình hai biến gateway cùng địa chỉ.
+- `src/lib/gateway-config.ts`: code hiện có đọc địa chỉ gateway từ env.
+- `src/lib/api-client.ts` và `src/app/api/gateway/[...path]/route.ts`:
+  luồng API hiện có, không cần đổi từng endpoint.
+- `src/features/learning/certificates/public-verification/public-verification.tsx`:
+  thêm `await connection()` trước khi đọc trạng thái chứng chỉ.
+- `src/features/learning/certificates/test/public-verification.test.tsx`:
+  thêm ca xác nhận không gọi xác minh trước khi nhận yêu cầu thực.
+
+**Cấu hình và cách hoạt động:** hai biến `NEXT_PUBLIC_API_URL` và
+`API_GATEWAY_URL` cùng là `https://savlivo.online`, không có `/api/v1` ở cuối.
+FE đã khởi động lại để nạp cấu hình. Browser vẫn gọi `/api/gateway/...` cùng
+origin của FE; lớp API phía server chuyển tiếp tới gateway HTTPS mới. Đăng
+nhập và giữ phiên vẫn dùng cookie HttpOnly. Không đưa token vào HTML hoặc env
+public. Source/config runtime không còn IP cũ; những địa chỉ IP trong ghi nhận
+kiểm thử cũ bên trên là lịch sử.
+
+**Ví dụ dễ hiểu:** người học mở Dashboard local, bấm làm mới. FE gửi yêu cầu
+đến `/api/gateway/learning/me/dashboard`; FE server lấy dữ liệu từ
+`https://savlivo.online/api/v1/learning/me/dashboard` và trả lại đúng người
+đang đăng nhập. Không cần mở backend trên máy. Link tải chứng chỉ trong API
+hiện cũng bắt đầu bằng `https://savlivo.online`.
+
+### Kiểm tra Dashboard — PRG-05
+
+- Đăng nhập học viên qua FE, giữ phiên và hai lượt dashboard API trả 200,
+  khoảng 6,1–6,4 giây. Dữ liệu đúng user, không trùng khóa, phần trăm trong
+  khoảng 0–100. HTML Dashboard có các khối tiến độ, không có thông báo lỗi.
+- Người chưa đăng nhập gọi API bị 401. Không tái hiện 504 trong lượt này;
+  đây là kiểm tra chức năng, chưa phải đo tải hoặc cam kết độ trễ dài hạn.
+
+### Kiểm tra Báo cáo — INS-03/06/07/09
+
+- Tài khoản giảng viên mở route báo cáo trả HTML 200; API danh sách đọc hai
+  trang 100+5 = 105 mã học viên riêng biệt, khoảng 5,2 và 2,9 giây.
+- Chi tiết có bài hoàn thành/lần học gần nhất; thống kê khớp danh sách,
+  kỹ năng yếu đúng số người được đánh giá, tổng biểu đồ phân bố bằng 105.
+- Khóa thử ba quiz trả đủ ba assessment và metadata đúng tên/phiên bản.
+  Tài khoản học viên gọi báo cáo giảng viên bị 403.
+- Hàm CSV đang dùng trong sản phẩm chạy với capture API mới, xuất file BOM
+  UTF-8 đủ 105 người. Test component kiểm tra phân trang sáu trang. Không ghi
+  nhận đã bấm tải CSV trong browser ở lượt này.
+
+### Kiểm tra Chứng chỉ — CERT
+
+- API danh sách trả 25 bản riêng biệt, đúng chủ sở hữu, có tên snapshot và
+  downloadUrl HTTPS. Trang Chứng chỉ trả HTML 200.
+- Tải PDF qua FE trả đúng `application/pdf`, bytes/hash bằng file dọc đã cấp
+  trước đó; SHA-256
+  `783aeea16f25d46ed5a1d1a4888084dd0d98a4025b45a0df84e17ac11931d263`.
+- API và trang public phân biệt ACTIVE, SUPERSEDED, REVOKED và mã không tồn
+  tại. Bản REVOKED ẩn dữ liệu công khai; tải PDF bị 409. Danh sách riêng khi
+  chưa đăng nhập bị 401.
+- Dò log tìm được lỗi Next.js prerender `Date.now()` trên trang public.
+  Đã thêm `connection()` bên trong component dưới Suspense, trước API có
+  timeout; kết quả xác minh chỉ đọc lúc có request, không cache kết luận.
+  Sau sửa, bốn trang ACTIVE/thay thế/thu hồi/không tìm thấy trả đúng kết quả,
+  không còn lỗi render mới. Thông báo cache bypass của Next dev là thông tin
+  môi trường phát triển, được ghi tách khỏi lỗi.
+- Không cấp, cấp lại hay thu hồi thêm chứng chỉ trên server trong lượt đổi
+  URL này. Các nhánh mutation được kiểm tra lại qua test component hiện có;
+  dữ liệu thật dùng các chứng chỉ đã tạo trong lần nghiệm thu trước.
+
+### Kết quả và giới hạn của lượt này
+
+- **31/31** kiểm tra API/HTML qua FE thật đạt; sau sửa CERT-05, thêm **4/4**
+  kiểm tra trang public đạt, không có lỗi runtime mới.
+- **136/136** test đạt: Dashboard 8, Reports 35, Certificates 54, cộng 39
+  ca API client/đăng nhập/server Dashboard/route. Các test component dùng
+  dữ liệu giả lập; riêng CSV dùng capture API vừa lấy từ server.
+- TypeScript, ESLint file sửa, Prettier và **production build đạt**. Lỗi
+  Google Fonts ở lần trước không còn tái hiện; build dùng `.env.local` mới.
+- Công cụ Computer Use bị dừng vì không xác định được URL browser trên
+  Windows để kiểm tra chính sách. Đã dừng toàn bộ thao tác UI; không dùng
+  công cụ browser khác thay thế trong lượt này. HTML/component đạt không
+  thay cho kiểm tra trực quan, hydration và thao tác bằng browser thực.
+- FE vẫn chạy local. Liên kết chia sẻ xác minh lấy origin FE; chưa deploy
+  FE lên tên miền công khai. QR trong PDF đã cấp giữ URL API cũ lúc cấp,
+  không viết lại bytes PDF. Backend vẫn phục vụ địa chỉ cũ cho các giấy đó.
+- Bàn giao đúng nhánh `feat/learning/progress`, tách commit sửa CERT-05 và
+  hướng dẫn tên miền mới. Không đưa bất kỳ file env hoặc AI agent nào vào
+  commit. Các thay đổi player có sẵn được giữ nguyên; không đổi backend,
+  dữ liệu DB hoặc quyền tài khoản.
+
+**Bằng chứng:** `D:/lms/learning-fe-checks/2026-12-02/domain-fe/` gồm
+`summary.json`, `api-checks.json`, `component-tests.json`,
+`certificate-runtime-retest.json`, `production-build.log`,
+`reports-api-pages.json`, `learners-105.csv`, `certificate-from-fe.pdf`.
+Không lưu cookie/token/mật khẩu trong các báo cáo này.

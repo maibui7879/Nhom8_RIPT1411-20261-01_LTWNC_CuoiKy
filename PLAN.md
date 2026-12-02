@@ -3,6 +3,15 @@
 Ngày lập: 01/12/2026. Nhánh thực hiện: `feat/learning/progress`.
 Mã nguồn đang đọc: `d8413ee`, đã nhận bốn commit từ main.
 
+**Cập nhật mới nhất ngày 02/12/2026 — địa chỉ backend:** FE đã chuyển sang
+`https://savlivo.online` bằng cả `NEXT_PUBLIC_API_URL` và `API_GATEWAY_URL`;
+đã khởi động lại local. 31 kiểm tra API/HTML và 136 test tự động đạt. Sửa lỗi
+render trang xác minh CERT-05, kiểm tra lại bốn trạng thái đạt. TypeScript,
+lint và production build đạt, thay thế giới hạn lỗi tải font ở ghi nhận cũ.
+Chưa rà UI bằng browser trong lượt này do Computer Use bị dừng, chưa deploy
+FE. Bàn giao source/tài liệu trên nhánh Learning; mọi file env và AI agent
+giữ ngoài commit theo yêu cầu. Chi tiết phạm vi và bằng chứng ở cuối WORK.md.
+
 **Phạm vi chốt lại ngày 02/12/2026 theo yêu cầu chủ dự án: đúng ba màn —
 Dashboard học viên, Báo cáo học tập, Nhận và xem chứng chỉ. Học bài chi tiết
 không thuộc phạm vi FE đang phụ trách.** Dashboard (PRG-05) và Báo cáo
@@ -84,8 +93,8 @@ giữ để tham khảo, không tự mở rộng phạm vi sang trang do ngườ
 | Báo cáo giảng viên | [100-1006](https://www.figma.com/design/YXRuMQQZ4iqVI1RioMs2bE/Untitled?node-id=100-1006) | Tiến độ học viên, tỷ lệ hoàn thành, kỹ năng yếu, biểu đồ học tập |
 | Chứng chỉ          | [100-525](https://www.figma.com/design/YXRuMQQZ4iqVI1RioMs2bE/Untitled?node-id=100-525)   | Cấp, xem, tải PDF và xác minh; trạng thái thay thế/thu hồi       |
 
-Đã đối chiếu danh mục API tại [Swagger của server](http://3.104.48.121/docs)
-và [OpenAPI đang triển khai](http://3.104.48.121/docs-json). Sau bước lập kế
+Đã đối chiếu danh mục API tại [Swagger của server](https://savlivo.online/docs)
+và [OpenAPI đang triển khai](https://savlivo.online/docs-json). Sau bước lập kế
 hoạch, đã kiểm thử Dashboard/trang học với tài khoản Student thật và dữ liệu
 test trên server; kết quả chi tiết ghi trong [WORK.md](WORK.md).
 
@@ -120,7 +129,7 @@ Không viết lại đăng nhập, video/Markdown, danh mục khóa hay trình l
 
 Chưa thuộc mã chức năng nghiệp vụ. Khi bắt đầu triển khai:
 
-- Dùng env local với `API_GATEWAY_URL=http://3.104.48.121`, không thêm `/api/v1`
+- Dùng env local với `API_GATEWAY_URL=https://savlivo.online`, không thêm `/api/v1`
   hay `/docs` vào URL gốc. Giữ FE ở cổng 5173.
 - Dùng phiên đăng nhập sẵn có, cookie HttpOnly và Next.js Gateway proxy.
   Không đưa token vào localStorage hoặc tự tạo bộ xác thực Learning.
@@ -263,7 +272,7 @@ sách, lựa chọn và xem chứng chỉ nằm cùng nhóm màn này; không nh
 Học bài chi tiết hoặc tạo trang quản trị chứng chỉ của người khác.
 
 **Căn cứ đã đọc:** [Figma frame 100-525](https://www.figma.com/design/YXRuMQQZ4iqVI1RioMs2bE/Untitled?node-id=100-525),
-[OpenAPI đang deploy](http://3.104.48.121/docs-json), contract FE và controller,
+[OpenAPI đang deploy](https://savlivo.online/docs-json), contract FE và controller,
 service, repository, mẫu PDF của Learning trong backend. Trước khi seed dữ liệu, đã gọi GET danh sách bằng tài khoản Student thử và nhận 0 chứng chỉ. Mã xác minh
 không tồn tại trả HTTP 200, `valid: false`, các thông tin còn lại `null`.
 Không dùng kết quả này để khẳng định đã thử chứng chỉ ACTIVE hay PDF thật.
@@ -275,7 +284,7 @@ Không dùng kết quả này để khẳng định đã thử chứng chỉ ACT
 | Tên học viên trên giấy chứng chỉ                                     | PDF có tên lấy từ Identity và lưu trong bản PDF đã cấp. API danh sách không trả tên; code xác minh công khai hiện trả `recipientName: null`.                                  | Xem đúng PDF. Không dùng tên hồ sơ hiện tại để giả làm tên đã in trên chứng chỉ cũ.                                                                                              |
 | Tên khóa học                                                         | PDF và dữ liệu lưu trong DB có tên khóa tại thời điểm cấp. `CertificateData` của danh sách chưa có `courseTitle`; API xác minh trả tên cho ACTIVE/SUPERSEDED, ẩn khi REVOKED. | Chỉ gọi xác minh cho bản đang chọn nếu cần metadata. Khi thiếu, nhận diện bằng mã/phiên bản; không lấy tên khóa mới nhất thay cho tên bản chứng chỉ cũ.                          |
 | Ngày cấp, mã, phiên bản, trạng thái                                  | Có `issuedAt`, `verificationCode`, `contentVersion`, `status`, `supersededByCertificateId`.                                                                                   | Dùng dữ liệu thật; mã mẫu `LUMINA-CERT-8942-VN-2025` không phải định dạng backend đang sinh.                                                                                     |
-| Giấy chứng chỉ dọc, mẫu Lumina Academy                               | **Cập nhật 02/12/2026 theo phê duyệt:** mẫu cấp mới là A4 dọc, Lumina LMS, viền mảnh và watermark. PDF ngang đã lưu giữ nguyên. | Hiện PDF thật đúng tỷ lệ; nút tải ở cột phải, thông tin dưới giấy. Không thêm điểm/xếp loại/chữ ký mẫu khi backend không có. |
+| Giấy chứng chỉ dọc, mẫu Lumina Academy                               | **Cập nhật 02/12/2026 theo phê duyệt:** mẫu cấp mới là A4 dọc, Lumina LMS, viền mảnh và watermark. PDF ngang đã lưu giữ nguyên.                                               | Hiện PDF thật đúng tỷ lệ; nút tải ở cột phải, thông tin dưới giấy. Không thêm điểm/xếp loại/chữ ký mẫu khi backend không có.                                                     |
 | Xếp loại Xuất sắc/High Distinction                                   | Không có trường xếp loại hoặc quy tắc phân loại chứng chỉ.                                                                                                                    | Ẩn ở bản đầu, không suy ra từ mastery/quiz.                                                                                                                                      |
 | Điểm cuối khóa 94,5/100                                              | Không có `finalScore` cho chứng chỉ.                                                                                                                                          | Ẩn, không tự lấy trung bình các quiz để điền.                                                                                                                                    |
 | 60 giờ chuyên sâu, 8 module đồ án                                    | Không có khối lượng đào tạo đã xác nhận gắn với chứng chỉ.                                                                                                                    | Bỏ số mẫu; tổng thời lượng video hoặc số chương hiện tại không tương đương nội dung ghi trên giấy này.                                                                           |
@@ -334,7 +343,7 @@ Không tạo thêm lớp `certificates.api.ts` lặp lại các endpoint đã c�
 
 #### API đã có trên backend deploy
 
-Gốc API: `http://3.104.48.121`. Trình duyệt gọi qua BFF `/api/gateway` của FE
+Gốc API: `https://savlivo.online`. Trình duyệt gọi qua BFF `/api/gateway` của FE
 và cookie HttpOnly; không gắn Bearer token vào URL tải hoặc để lộ service token.
 
 | Mã chức năng  | API                                                    | Dùng trên màn                                                                                                                                  |
