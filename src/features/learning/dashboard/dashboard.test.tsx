@@ -93,7 +93,10 @@ it("renders the new-student empty state with discovery available", async () => {
     nextCourse: null,
     metadataUnavailable: false,
   });
-  render(await StudentDashboard({}));
+  render(await StudentDashboard({ displayName: "Học viên mới" }));
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "Học viên mới",
+  );
   expect(
     screen.getByRole("heading", { name: "Bạn chưa có khóa học đang học" }),
   ).toBeInTheDocument();

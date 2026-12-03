@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { requireUser } from "@/lib/require-user";
 import { getDashboardRoute, overviewTitles, paths } from "@/route";
 import { DashboardLoading } from "@/features/learning/dashboard/dashboard-states";
+import { DashboardHeader } from "@/features/learning/dashboard/dashboard-header";
 
 export const metadata: Metadata = {
   title: getDashboardRoute(paths.dashboard)?.title,
@@ -31,41 +32,46 @@ async function ProtectedOverview({
     ) : undefined;
   return (
     <div className="dashboard-page">
-      <header
-        className={`dashboard-welcome ${user.role === "INSTRUCTOR" ? "instructor-welcome" : ""}`}
-      >
-        <div>
-          <h1>{overviewTitles[user.role]}</h1>
-        </div>
-        <Link
-          className="reference-button"
-          href={
-            user.role === "STUDENT"
-              ? "#learning-continue"
-              : user.role === "INSTRUCTOR"
+      {user.role !== "STUDENT" && (
+        <header
+          className={`dashboard-welcome ${user.role === "INSTRUCTOR" ? "instructor-welcome" : ""}`}
+        >
+          <div>
+            <h1>{overviewTitles[user.role]}</h1>
+          </div>
+          <Link
+            className="reference-button"
+            href={
+              user.role === "INSTRUCTOR"
                 ? "/dashboard/instructor/courses"
                 : "/dashboard/admin/users"
-          }
-        >
-          <BookOpen size={17} aria-hidden="true" />
-          {user.role === "STUDENT"
-            ? "Việc học của bạn"
-            : user.role === "INSTRUCTOR"
+            }
+          >
+            <BookOpen size={17} aria-hidden="true" />
+            {user.role === "INSTRUCTOR"
               ? "Quản lý khóa học"
               : "Quản lý người dùng"}
-          <ArrowRight size={15} aria-hidden="true" />
-        </Link>
-      </header>
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </header>
+      )}
       <Suspense
         fallback={
           user.role === "STUDENT" ? (
-            <DashboardLoading />
+            <>
+              <DashboardHeader displayName={user.displayName} />
+              <DashboardLoading />
+            </>
           ) : (
             <p role="status">Đang tải dữ liệu tổng quan…</p>
           )
         }
       >
-        <DashboardOverview role={user.role} catalog={catalog} />
+        <DashboardOverview
+          role={user.role}
+          catalog={catalog}
+          displayName={user.displayName}
+        />
       </Suspense>
     </div>
   );

@@ -65,7 +65,7 @@ const navigationByRole: Record<UserRole, NavigationItem[]> = {
     },
     {
       title: "Tiến độ học tập",
-      href: "/dashboard/progress",
+      href: paths.progress,
       description: "Theo dõi quá trình học và hoàn thành bài.",
       icon: ChartNoAxesCombined,
     },

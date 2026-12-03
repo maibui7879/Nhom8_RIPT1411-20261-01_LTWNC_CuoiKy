@@ -233,11 +233,14 @@ async function AdminOverview() {
 export async function DashboardOverview({
   role,
   catalog,
+  displayName,
 }: {
   role: UserRole;
   catalog?: ReactNode;
+  displayName?: string;
 }) {
-  if (role === "STUDENT") return <StudentDashboard catalog={catalog} />;
+  if (role === "STUDENT")
+    return <StudentDashboard catalog={catalog} displayName={displayName} />;
 
   let content;
   try {

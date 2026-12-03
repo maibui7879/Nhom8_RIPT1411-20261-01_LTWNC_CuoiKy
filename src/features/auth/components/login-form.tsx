@@ -196,6 +196,7 @@ export function LoginForm() {
 
       <form
         method="post"
+        action="/api/auth/login"
         onSubmit={(event) => void handleSubmit(onSubmit)(event)}
         noValidate
         className="space-y-4"
