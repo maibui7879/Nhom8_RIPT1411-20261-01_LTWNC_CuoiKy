@@ -9,12 +9,14 @@ function DetailDialog({
   subtitle,
   children,
   onClose,
+  dialogClassName,
 }: {
   id: string;
   title: string;
   subtitle?: string;
   children: ReactNode;
   onClose: () => void;
+  dialogClassName?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -31,7 +33,7 @@ function DetailDialog({
     <dialog
       ref={dialog}
       id={id}
-      className="app-detail-modal"
+      className={`app-detail-modal ${dialogClassName ?? ""}`}
       aria-modal="true"
       aria-labelledby={`${id}-title`}
       aria-describedby={subtitle ? `${id}-subtitle` : undefined}
@@ -67,6 +69,7 @@ export function DetailModal({
   children,
   triggerClassName,
   onOpen,
+  dialogClassName,
 }: {
   title: string;
   subtitle?: string;
@@ -74,6 +77,7 @@ export function DetailModal({
   children: ReactNode;
   triggerClassName?: string;
   onOpen?: () => void;
+  dialogClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -98,6 +102,7 @@ export function DetailModal({
           title={title}
           subtitle={subtitle}
           onClose={() => setOpen(false)}
+          dialogClassName={dialogClassName}
         >
           {children}
         </DetailDialog>

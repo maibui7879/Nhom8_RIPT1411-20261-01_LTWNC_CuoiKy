@@ -35,6 +35,7 @@ export interface AdminRoleRequestData extends Omit<
   RoleRequestData,
   "updatedAt"
 > {
+  version: number;
   user: {
     id: string;
     email: string;

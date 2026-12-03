@@ -11,10 +11,14 @@ import type {
   CompleteLessonRequest,
   CompleteItemRequest,
   SaveResumeRequest,
+  LearningStatisticsData,
+  LearningWeakSkillsData,
+  LearningReportDateQuery,
 } from "@/lib/contracts/learning";
 import type {
   LearnerAssessmentSummary,
   LearnerProgressSummary,
+  LearnerProgressDetail,
 } from "@/lib/contracts/reporting";
 import type { PageData } from "@/lib/types";
 import type {
@@ -32,10 +36,10 @@ export const learningApi = {
     );
   },
 
-  getCourseProgress(courseId: string) {
+  getCourseProgress(courseId: string, signal?: AbortSignal) {
     return authenticatedApiRequest<ApiResponse<CourseProgressData>>(
       `/api/v1/learning/courses/${encodeURIComponent(courseId)}/progress`,
-      {},
+      { signal },
     );
   },
 
@@ -88,25 +92,38 @@ export const learningApi = {
     );
   },
 
-  getMyCertificates(query?: PageQuery) {
+  getMyCertificates(query?: PageQuery, signal?: AbortSignal) {
     return authenticatedApiRequest<ApiResponse<PageData<CertificateData>>>(
       "/api/v1/learning/me/certificates",
-      { query },
+      { query, signal },
     );
   },
 
-  downloadCertificate(certificateId: string) {
+  issueCertificate(
+    courseId: string,
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ) {
+    return authenticatedApiRequest<ApiResponse<CertificateData>>(
+      `/api/v1/learning/courses/${encodeURIComponent(courseId)}/certificate`,
+      { method: "POST", idempotencyKey, signal },
+    );
+  },
+
+  downloadCertificate(certificateId: string, signal?: AbortSignal) {
     return authenticatedApiRequest<Blob>(
       `/api/v1/learning/me/certificates/${encodeURIComponent(certificateId)}/download`,
       {
         responseType: "blob",
+        signal,
       },
     );
   },
 
-  verifyCertificate(code: string) {
+  verifyCertificate(code: string, signal?: AbortSignal) {
     return apiRequest<ApiResponse<CertificateVerificationData>>(
       `/api/v1/certificates/verify/${encodeURIComponent(code)}`,
+      { signal },
     );
   },
 
@@ -119,18 +136,52 @@ export const learningApi = {
     );
   },
 
-  getInstructorLearners(courseId: string, query?: PageQuery) {
+  getInstructorLearners(
+    courseId: string,
+    query?: PageQuery,
+    signal?: AbortSignal,
+  ) {
     return authenticatedApiRequest<
       ApiResponse<PageData<LearnerProgressSummary>>
     >(`/api/v1/learning/courses/${encodeURIComponent(courseId)}/learners`, {
       query,
+      signal,
     });
   },
 
-  getInstructorAnalytics(courseId: string, query?: LearningAnalyticsQuery) {
+  getInstructorLearner(courseId: string, userId: string, signal?: AbortSignal) {
+    return authenticatedApiRequest<ApiResponse<LearnerProgressDetail>>(
+      `/api/v1/learning/courses/${encodeURIComponent(courseId)}/learners/${encodeURIComponent(userId)}`,
+      { signal },
+    );
+  },
+
+  getInstructorStatistics(
+    courseId: string,
+    query?: LearningReportDateQuery,
+    signal?: AbortSignal,
+  ) {
+    return authenticatedApiRequest<ApiResponse<LearningStatisticsData>>(
+      `/api/v1/learning/courses/${encodeURIComponent(courseId)}/statistics`,
+      { query, signal },
+    );
+  },
+
+  getInstructorWeakSkills(courseId: string, signal?: AbortSignal) {
+    return authenticatedApiRequest<ApiResponse<LearningWeakSkillsData>>(
+      `/api/v1/learning/courses/${encodeURIComponent(courseId)}/weak-skills`,
+      { signal },
+    );
+  },
+
+  getInstructorAnalytics(
+    courseId: string,
+    query?: LearningAnalyticsQuery,
+    signal?: AbortSignal,
+  ) {
     return authenticatedApiRequest<ApiResponse<LearningAnalyticsData>>(
       `/api/v1/learning/courses/${encodeURIComponent(courseId)}/analytics`,
-      { query },
+      { query, signal },
     );
   },
 };

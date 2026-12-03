@@ -4,6 +4,11 @@ export const paths = {
   dashboard: "/dashboard",
   courses: "/dashboard/courses",
   myLearning: "/dashboard/my-learning",
+  becomeTeacher: "/dashboard/become-teacher",
+  adminUsers: "/dashboard/admin/users",
+  teacherRequests: "/dashboard/admin/teacher-requests",
+  teacherRequestDetail: (requestId: string) =>
+    `/dashboard/admin/teacher-requests/${encodeURIComponent(requestId)}`,
   instructorCourses: "/dashboard/instructor/courses",
   manageCourse: (courseId: string, itemId?: string) =>
     `/dashboard/instructor/courses/${encodeURIComponent(courseId)}${itemId ? `?item=${encodeURIComponent(itemId)}` : ""}`,

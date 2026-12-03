@@ -10,6 +10,10 @@ export default defineConfig({
     },
   },
   test: {
+    env: {
+      API_GATEWAY_URL: "http://gateway.test",
+      NEXT_PUBLIC_API_URL: "http://gateway.test",
+    },
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],

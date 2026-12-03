@@ -1,0 +1,244 @@
+.certificate-public-page {
+  min-height: 100vh;
+  background: #f7f9fc;
+  color: #172d3c;
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.certificate-public-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1088px;
+  margin: 0 auto;
+  padding: 24px 32px;
+}
+
+.certificate-public-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #087d8d;
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.certificate-public-header-link {
+  color: #3e5665;
+}
+
+.certificate-public-header-link:hover,
+.certificate-public-refresh:hover {
+  text-decoration: underline;
+}
+
+.certificate-public-content {
+  max-width: 760px;
+  padding: 36px 32px 64px;
+  margin: 0 auto;
+}
+
+.certificate-public-content h1 {
+  margin: 0 0 24px;
+  font-size: 26px;
+  line-height: 1.35;
+  letter-spacing: -0.5px;
+  font-weight: 650;
+}
+
+.certificate-public-result,
+.certificate-public-error,
+.certificate-public-loading {
+  padding: 28px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.certificate-public-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.certificate-public-status > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.certificate-public-status h2,
+.certificate-public-error h2 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.certificate-public-status p,
+.certificate-public-error p {
+  color: #526573;
+}
+
+.certificate-public-status[data-tone="active"] {
+  color: #18704b;
+}
+
+.certificate-public-status[data-tone="historical"] {
+  color: #855511;
+}
+
+.certificate-public-status[data-tone="revoked"],
+.certificate-public-status[data-tone="unknown"] {
+  color: #a32e3f;
+}
+
+.certificate-public-details {
+  padding: 24px;
+  margin-top: 24px;
+  background: #f7f9fc;
+  border-radius: 4px;
+}
+
+.certificate-public-details h3 {
+  margin: 0 0 20px;
+  font-size: 20px;
+  line-height: 1.5;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.certificate-public-details dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.certificate-public-details dt {
+  color: #526573;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.certificate-public-details dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.certificate-public-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+  min-height: 36px;
+  color: #087487;
+  font-weight: 500;
+}
+
+.certificate-public-form {
+  margin-top: 28px;
+}
+
+.certificate-public-form label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.certificate-public-form-row {
+  display: flex;
+  gap: 12px;
+}
+
+.certificate-public-form input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #c7d3dc;
+  border-radius: 6px;
+  background: #fff;
+  color: #172d3c;
+  font-size: 14px;
+}
+
+.certificate-public-form button {
+  flex: none;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 6px;
+  background: #087d8d;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.certificate-public-form button:hover {
+  background: #066574;
+}
+
+.certificate-public-help {
+  margin-top: 8px;
+  color: #526573;
+  font-size: 13px;
+}
+
+.certificate-public-skip {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  padding: 8px 12px;
+  background: #fff;
+  z-index: 10;
+}
+
+.certificate-public-skip:focus {
+  top: 8px;
+}
+
+.certificate-public-page a:focus-visible,
+.certificate-public-page button:focus-visible,
+.certificate-public-page input:focus-visible {
+  outline: 2px solid #087d8d;
+  outline-offset: 3px;
+}
+
+@media (max-width: 540px) {
+  .certificate-public-header {
+    padding: 20px;
+  }
+
+  .certificate-public-content {
+    padding: 24px 20px 40px;
+  }
+
+  .certificate-public-content h1 {
+    font-size: 24px;
+  }
+
+  .certificate-public-result,
+  .certificate-public-error {
+    padding: 20px;
+  }
+
+  .certificate-public-details {
+    padding: 16px;
+  }
+
+  .certificate-public-details h3 {
+    font-size: 18px;
+  }
+
+  .certificate-public-details dl {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .certificate-public-form-row {
+    flex-direction: column;
+  }
+}

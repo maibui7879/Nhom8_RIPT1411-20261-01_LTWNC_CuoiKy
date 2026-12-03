@@ -1,0 +1,272 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { ApiClientError } from "@/lib/api-client";
+import { learningService } from "@/services/learning.service";
+import { learningStatusLabels } from "../shared/learning-display";
+import {
+  reportNumber,
+  reportPercent,
+  reportError,
+  shortId,
+} from "./reports.utils";
+import { reportSignal, reportsApi } from "./reports.api";
+import { ReportError, ReportLoading } from "./report-states";
+import { LearnerDetail } from "./learner-detail";
+import { exportLearnerProgress } from "./reports-export";
+
+export function LearnerTable({
+  viewerId,
+  courseId,
+  courseTitle,
+}: {
+  viewerId: string;
+  courseId: string;
+  courseTitle: string;
+}) {
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<{ id: string; name: string } | null>(
+    null,
+  );
+  const [exporting, setExporting] = useState<{
+    loaded: number;
+    total: number;
+  } | null>(null);
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const exportAbort = useRef<AbortController | null>(null);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      exportAbort.current?.abort();
+    };
+  }, []);
+  const learners = useQuery({
+    queryKey: ["learning-reports", viewerId, courseId, "learners", page],
+    queryFn: ({ signal }) =>
+      learningService.getInstructorLearners(
+        courseId,
+        { page, limit: 20 },
+        reportSignal(signal),
+      ),
+  });
+  const ids = learners.data?.items.map((row) => row.userId) ?? [];
+  const profiles = useQuery({
+    queryKey: ["learning-reports", viewerId, courseId, "profiles", ids],
+    queryFn: ({ signal }) => reportsApi.profiles(ids, signal),
+    enabled: ids.length > 0,
+  });
+
+  async function download() {
+    if (exportAbort.current) return;
+    const controller = new AbortController();
+    exportAbort.current = controller;
+    setExportError(null);
+    setExportMessage(null);
+    setExporting({ loaded: 0, total: learners.data?.total ?? 0 });
+    try {
+      const count = await exportLearnerProgress(
+        courseId,
+        courseTitle,
+        controller.signal,
+        (loaded, total) => {
+          if (mounted.current) setExporting({ loaded, total });
+        },
+      );
+      if (mounted.current)
+        setExportMessage(
+          `Đã xuất tiến độ của ${reportNumber(count)} học viên.`,
+        );
+    } catch (error) {
+      if (mounted.current && !controller.signal.aborted)
+        setExportError(
+          error instanceof ApiClientError
+            ? reportError(error)
+            : error instanceof Error
+              ? error.message
+              : "Chưa xuất được file CSV.",
+        );
+    } finally {
+      exportAbort.current = null;
+      if (mounted.current) setExporting(null);
+    }
+  }
+  return (
+    <section
+      className="learning-reports-panel"
+      aria-labelledby="report-learners-title"
+    >
+      <div className="learning-reports-section-heading">
+        <h3 id="report-learners-title">Tiến độ học viên</h3>
+        <div className="learning-reports-export">
+          <button
+            type="button"
+            onClick={() => void download()}
+            disabled={!!exporting || !learners.data?.total}
+          >
+            <Download size={15} aria-hidden="true" />
+            {exporting
+              ? `Đang xuất ${reportNumber(exporting.loaded)}/${reportNumber(exporting.total)}…`
+              : "Xuất CSV toàn bộ"}
+          </button>
+          {exporting && (
+            <button type="button" onClick={() => exportAbort.current?.abort()}>
+              Hủy xuất
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="learning-reports-note">
+        Tiến độ theo bài bắt buộc, tính toàn khóa. CSV gồm tất cả các trang và
+        nhận diện học viên bằng mã; không áp dụng bộ lọc ngày của biểu đồ.
+      </p>
+      {exportMessage && <p role="status">{exportMessage}</p>}
+      {exportError && (
+        <p className="learning-reports-error" role="alert">
+          {exportError}
+        </p>
+      )}
+      {learners.isPending ? (
+        <ReportLoading label="Đang tải tiến độ học viên…" />
+      ) : learners.isError ? (
+        <ReportError
+          error={learners.error}
+          retry={() => void learners.refetch()}
+        />
+      ) : !learners.data.items.length ? (
+        <p className="learning-reports-empty-inline">
+          {page === 1
+            ? "Chưa có học viên trong báo cáo khóa này."
+            : "Trang này không còn học viên."}
+          {page > 1 && (
+            <button type="button" onClick={() => setPage(1)}>
+              Về trang đầu
+            </button>
+          )}
+        </p>
+      ) : (
+        <>
+          <p className="learning-reports-note">
+            Hiển thị {(page - 1) * learners.data.limit + 1}–
+            {Math.min(page * learners.data.limit, learners.data.total)} /{" "}
+            {reportNumber(learners.data.total)} học viên
+          </p>
+          {profiles.isError && (
+            <p className="learning-reports-note">
+              Chưa tải được hồ sơ hiển thị; vẫn có thể xem tiến độ theo mã học
+              viên.
+            </p>
+          )}
+          <div className="learning-reports-table-scroll">
+            <table className="learning-reports-learners">
+              <caption className="sr-only">
+                Danh sách tiến độ học viên toàn khóa
+              </caption>
+              <thead>
+                <tr>
+                  <th>Học viên</th>
+                  <th>Tiến độ theo bài</th>
+                  <th>Trạng thái khóa</th>
+                  <th>Phiên bản</th>
+                  <th>
+                    <span className="sr-only">Thao tác</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {learners.data.items.map(({ userId, progress }) => {
+                  const name =
+                    profiles.data?.[userId]?.displayName ||
+                    `Học viên ${shortId(userId)}`;
+                  return (
+                    <tr key={userId}>
+                      <th scope="row">
+                        <span>{name}</span>
+                        <small title={userId}>Mã: {shortId(userId)}</small>
+                      </th>
+                      <td>
+                        <div className="learning-reports-progress-label">
+                          <span>
+                            {progress.completedRequiredLessons}/
+                            {progress.totalRequiredLessons} bài
+                          </span>
+                          <strong>
+                            {reportPercent(progress.lessonProgressPercent)}
+                          </strong>
+                        </div>
+                        <progress
+                          value={progress.lessonProgressPercent}
+                          max={100}
+                          aria-label={`Tiến độ ${name}`}
+                        />
+                      </td>
+                      <td>
+                        <span
+                          className={`learning-reports-status ${["OUTDATED", "RESET"].includes(progress.status) ? "needs-review" : ""}`}
+                        >
+                          {learningStatusLabels[progress.status]}
+                        </span>
+                      </td>
+                      <td>v{progress.contentVersion}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="learning-reports-text-button"
+                          onClick={() => setSelected({ id: userId, name })}
+                          aria-label={`Xem chi tiết ${name}`}
+                        >
+                          Xem chi tiết
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <nav
+            className="learning-reports-pager"
+            aria-label="Phân trang tiến độ học viên"
+          >
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+              Trước
+            </button>
+            <span>
+              Trang {page}/
+              {Math.max(
+                1,
+                Math.ceil(learners.data.total / learners.data.limit),
+              )}
+            </span>
+            <button
+              type="button"
+              disabled={page * learners.data.limit >= learners.data.total}
+              onClick={() => setPage(page + 1)}
+            >
+              Sau
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          </nav>
+        </>
+      )}
+      {selected && (
+        <LearnerDetail
+          key={`${courseId}:${selected.id}`}
+          viewerId={viewerId}
+          courseId={courseId}
+          userId={selected.id}
+          name={selected.name}
+          onClose={() => setSelected(null)}
+        />
+      )}
+    </section>
+  );
+}

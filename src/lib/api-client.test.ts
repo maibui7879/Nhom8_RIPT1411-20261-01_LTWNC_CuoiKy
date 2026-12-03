@@ -14,6 +14,7 @@ const fetchMock = vi.fn<typeof fetch>();
 
 describe("Gateway API client", () => {
   beforeEach(() => {
+    vi.stubEnv("API_GATEWAY_URL", "http://gateway.test");
     vi.stubEnv("NEXT_PUBLIC_API_URL", "http://gateway.test");
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockReset();
@@ -147,13 +148,18 @@ describe("Gateway API client", () => {
     await adminUsersApi.updateStatus("user-1", {
       status: "ACTIVE",
       expectedVersion: 2,
+      reason: "Restore test account",
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
       new URL("http://frontend.test/api/gateway/admin/users/user-1/status"),
       expect.objectContaining({
         method: "PATCH",
-        body: JSON.stringify({ status: "ACTIVE", expectedVersion: 2 }),
+        body: JSON.stringify({
+          status: "ACTIVE",
+          expectedVersion: 2,
+          reason: "Restore test account",
+        }),
       }),
     );
     const headers = fetchMock.mock.calls[0][1]?.headers as Headers;

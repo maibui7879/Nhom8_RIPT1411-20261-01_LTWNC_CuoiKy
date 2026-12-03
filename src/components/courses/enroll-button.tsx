@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { LoaderCircle } from "lucide-react";
+import { useAlertModal } from "@/components/modals/alert-modal";
 import { useAuth } from "@/components/auth/auth-provider";
 import { courseService } from "@/services/course.service";
 import { ApiClientError } from "@/lib/api-client";
@@ -11,6 +13,8 @@ import { loginForCourse, paths } from "@/route/paths";
 export function EnrollButton({ courseId }: { courseId: string }) {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const { confirm } = useAlertModal();
+  const lock = useRef(false);
   const [pending, setPending] = useState(false);
   const [enrolledUserId, setEnrolledUserId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,20 +43,47 @@ export function EnrollButton({ courseId }: { courseId: string }) {
         type="button"
         className="course-action"
         disabled={pending}
+        aria-busy={pending}
+        aria-haspopup="dialog"
         onClick={async () => {
-          setPending(true);
-          setError(null);
+          if (lock.current) return;
+          lock.current = true;
           try {
-            await courseService.enrollInCourse(courseId);
+            const accepted = await confirm({
+              title: "Xác nhận ghi danh",
+              message: "Bạn muốn ghi danh khóa học này?",
+              confirmLabel: "Ghi danh",
+              cancelLabel: "Hủy",
+            });
+            if (!accepted) return;
+            setPending(true);
+            setError(null);
+            let alreadyEnrolled = false;
+            try {
+              await courseService.enrollInCourse(courseId);
+            } catch (cause) {
+              if (
+                cause instanceof ApiClientError &&
+                cause.code === "ALREADY_ENROLLED"
+              )
+                alreadyEnrolled = true;
+              else throw cause;
+            }
             setEnrolledUserId(user.id);
+            setPending(false);
+            const startLearning = await confirm({
+              title: alreadyEnrolled
+                ? "Bạn đã ghi danh khóa học này"
+                : "Ghi danh thành công",
+              message: "Bạn muốn vào học ngay?",
+              variant: "success",
+              confirmLabel: "Học ngay",
+              cancelLabel: "Để sau",
+            });
+            if (startLearning) router.push(paths.learn(courseId));
           } catch (cause) {
             if (cause instanceof ApiClientError && cause.status === 401)
               router.push(loginForCourse(courseId));
-            else if (
-              cause instanceof ApiClientError &&
-              cause.code === "ALREADY_ENROLLED"
-            )
-              setEnrolledUserId(user.id);
             else
               setError(
                 cause instanceof Error
@@ -60,10 +91,18 @@ export function EnrollButton({ courseId }: { courseId: string }) {
                   : "Không thể ghi danh. Vui lòng thử lại.",
               );
           } finally {
+            lock.current = false;
             setPending(false);
           }
         }}
       >
+        {pending && (
+          <LoaderCircle
+            size={17}
+            className="animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+        )}
         {pending ? "Đang ghi danh…" : "Ghi danh khóa học"}
       </button>
       {error && (

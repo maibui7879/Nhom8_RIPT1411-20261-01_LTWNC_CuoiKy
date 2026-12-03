@@ -176,12 +176,40 @@ export function CoursePlayer({
     <div className="course-learning-shell">
       <header className="course-learning-header">
         <Link
+          className="course-learning-back"
           href={instructor ? paths.instructorCourses : paths.course(courseId)}
+          aria-label={instructor ? "Khóa học của tôi" : "Thông tin khóa học"}
+          title={instructor ? "Khóa học của tôi" : "Thông tin khóa học"}
         >
           <ChevronLeft size={18} aria-hidden="true" />
-          {instructor ? "Khóa học của tôi" : "Thông tin khóa học"}
         </Link>
-        <h1>{title}</h1>
+        <div className="course-learning-heading">
+          <h1 title={title}>{title}</h1>
+          {selected && (
+            <p title={`${selected.chapterTitle} / ${selected.lessonTitle}`}>
+              <BookOpen size={12} aria-hidden="true" />
+              <span>
+                {selected.chapterTitle} / {selected.lessonTitle}
+              </span>
+            </p>
+          )}
+        </div>
+        {progress && !instructor && (
+          <div className="course-header-progress">
+            <div>
+              <span>
+                {progress.completedRequiredItems}/{progress.totalRequiredItems}{" "}
+                nội dung bắt buộc
+              </span>
+              <strong>{progress.progressPercent}%</strong>
+            </div>
+            <progress
+              aria-label="Tiến độ khóa học"
+              value={progress.progressPercent}
+              max={100}
+            />
+          </div>
+        )}
         {instructor && (
           <Link className="course-edit-link" href={paths.editCourse(courseId)}>
             <Pencil size={16} aria-hidden="true" />
@@ -206,22 +234,6 @@ export function CoursePlayer({
         >
           <div className="learning-progress">
             <h2>Nội dung khóa học</h2>
-            {progress && !instructor && (
-              <>
-                <div>
-                  <span>
-                    {progress.completedRequiredItems}/
-                    {progress.totalRequiredItems} nội dung bắt buộc
-                  </span>
-                  <strong>{progress.progressPercent}%</strong>
-                </div>
-                <progress
-                  aria-label="Tiến độ khóa học"
-                  value={progress.progressPercent}
-                  max={100}
-                />
-              </>
-            )}
           </div>
           {!instructor && (
             <>
@@ -232,6 +244,7 @@ export function CoursePlayer({
               />
               <DetailModal
                 title="Thảo luận khóa học"
+                dialogClassName="discussion-modal"
                 triggerClassName="learning-updates-trigger"
                 trigger={
                   <>
@@ -245,6 +258,7 @@ export function CoursePlayer({
                   key={courseId}
                   courseId={courseId}
                   title="Tất cả thảo luận"
+                  chapters={chapters}
                 />
               </DetailModal>
             </>
@@ -507,6 +521,7 @@ export function CoursePlayer({
                     courseId={courseId}
                     lessonId={item!.lessonId}
                     title="Hỏi đáp bài học"
+                    chapters={chapters}
                     moderator={instructor}
                     onSeek={
                       item!.type === "VIDEO" && source ? seekVideo : undefined

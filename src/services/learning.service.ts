@@ -6,15 +6,18 @@ import type {
 import { learningApi } from "@/features/learning/api";
 import { unwrapApiResponse } from "./api-result";
 import type { PageQuery } from "@/lib/types";
-import type { LearningAnalyticsQuery } from "@/lib/contracts/learning";
+import type {
+  LearningAnalyticsQuery,
+  LearningReportDateQuery,
+} from "@/lib/contracts/learning";
 
 export const learningService = {
   async getDashboard() {
     return unwrapApiResponse(learningApi.getDashboard());
   },
 
-  async getCourseProgress(courseId: string) {
-    return unwrapApiResponse(learningApi.getCourseProgress(courseId));
+  async getCourseProgress(courseId: string, signal?: AbortSignal) {
+    return unwrapApiResponse(learningApi.getCourseProgress(courseId, signal));
   },
 
   async getLessonProgress(lessonId: string) {
@@ -41,16 +44,22 @@ export const learningService = {
     return unwrapApiResponse(learningApi.getRecommendations(query));
   },
 
-  async getMyCertificates(query?: PageQuery) {
-    return unwrapApiResponse(learningApi.getMyCertificates(query));
+  async getMyCertificates(query?: PageQuery, signal?: AbortSignal) {
+    return unwrapApiResponse(learningApi.getMyCertificates(query, signal));
   },
 
-  downloadCertificate(certificateId: string) {
-    return learningApi.downloadCertificate(certificateId);
+  async issueCertificate(courseId: string, key: string, signal?: AbortSignal) {
+    return unwrapApiResponse(
+      learningApi.issueCertificate(courseId, key, signal),
+    );
   },
 
-  async verifyCertificate(code: string) {
-    return unwrapApiResponse(learningApi.verifyCertificate(code));
+  downloadCertificate(certificateId: string, signal?: AbortSignal) {
+    return learningApi.downloadCertificate(certificateId, signal);
+  },
+
+  async verifyCertificate(code: string, signal?: AbortSignal) {
+    return unwrapApiResponse(learningApi.verifyCertificate(code, signal));
   },
 
   async getQuizScores(courseId: string, mine = true, query?: PageQuery) {
@@ -60,18 +69,46 @@ export const learningService = {
   async getInstructorLearners(
     courseId: string,
     query?: { page?: number; limit?: number },
+    signal?: AbortSignal,
   ) {
     return unwrapApiResponse(
-      learningApi.getInstructorLearners(courseId, query),
+      learningApi.getInstructorLearners(courseId, query, signal),
+    );
+  },
+
+  async getInstructorLearner(
+    courseId: string,
+    userId: string,
+    signal?: AbortSignal,
+  ) {
+    return unwrapApiResponse(
+      learningApi.getInstructorLearner(courseId, userId, signal),
+    );
+  },
+
+  async getInstructorStatistics(
+    courseId: string,
+    query?: LearningReportDateQuery,
+    signal?: AbortSignal,
+  ) {
+    return unwrapApiResponse(
+      learningApi.getInstructorStatistics(courseId, query, signal),
+    );
+  },
+
+  async getInstructorWeakSkills(courseId: string, signal?: AbortSignal) {
+    return unwrapApiResponse(
+      learningApi.getInstructorWeakSkills(courseId, signal),
     );
   },
 
   async getInstructorAnalytics(
     courseId: string,
     query?: LearningAnalyticsQuery,
+    signal?: AbortSignal,
   ) {
     return unwrapApiResponse(
-      learningApi.getInstructorAnalytics(courseId, query),
+      learningApi.getInstructorAnalytics(courseId, query, signal),
     );
   },
 };
