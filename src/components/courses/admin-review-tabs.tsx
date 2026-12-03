@@ -19,7 +19,7 @@ export function AdminReviewTabs({
   history: ReactNode;
 }) {
   const id = useId();
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(1);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const tabs = [
     { label: "Thông tin khóa học", icon: FileText, content: information },

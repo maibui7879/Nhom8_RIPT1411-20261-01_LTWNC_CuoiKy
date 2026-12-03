@@ -1,7 +1,6 @@
 import { ChevronDown, ClipboardCheck, FileText, Video } from "lucide-react";
 import type { CourseOutlineData } from "@/lib/contracts/course";
 import { CourseContent, safeMediaUrl } from "./course-content";
-import { DetailModal } from "@/components/modals/detail-modal";
 
 export function AdminReviewOutline({
   outline,
@@ -49,36 +48,30 @@ export function AdminReviewOutline({
               {!lesson.items.length && <p>Chưa có nội dung.</p>}
               {lesson.items.map((item) => (
                 <div key={item.id} className="admin-review-item">
-                  <DetailModal
-                    title={item.title}
-                    subtitle={`${chapter.title} / ${lesson.title} · ${item.required ? "Bắt buộc" : "Tùy chọn"}`}
-                    triggerClassName="admin-review-item-trigger"
-                    trigger={
-                      <>
-                        {item.type === "VIDEO" ? (
-                          <Video size={16} aria-hidden="true" />
-                        ) : item.type === "READING" ? (
-                          <FileText size={16} aria-hidden="true" />
-                        ) : (
-                          <ClipboardCheck size={16} aria-hidden="true" />
-                        )}
-                        <span>{item.title}</span>
-                        <small>
-                          {item.type === "VIDEO"
-                            ? "Video"
-                            : item.type === "READING"
-                              ? "Bài đọc"
-                              : "Quiz"}
-                          {item.required ? " · Bắt buộc" : " · Tùy chọn"}
-                        </small>
-                        <ChevronDown
-                          className="admin-review-chevron"
-                          size={15}
-                          aria-hidden="true"
-                        />
-                      </>
-                    }
-                  >
+                  <details className="admin-review-preview">
+                    <summary className="admin-review-item-trigger">
+                      {item.type === "VIDEO" ? (
+                        <Video size={16} aria-hidden="true" />
+                      ) : item.type === "READING" ? (
+                        <FileText size={16} aria-hidden="true" />
+                      ) : (
+                        <ClipboardCheck size={16} aria-hidden="true" />
+                      )}
+                      <span>{item.title}</span>
+                      <small>
+                        {item.type === "VIDEO"
+                          ? "Video"
+                          : item.type === "READING"
+                            ? "Bài đọc"
+                            : "Quiz"}
+                        {item.required ? " · Bắt buộc" : " · Tùy chọn"}
+                      </small>
+                      <ChevronDown
+                        className="admin-review-chevron"
+                        size={15}
+                        aria-hidden="true"
+                      />
+                    </summary>
                     <div className="admin-review-item-body">
                       {item.type === "READING" && (
                         <CourseContent
@@ -92,7 +85,7 @@ export function AdminReviewOutline({
                             <video
                               src={safeMediaUrl(item.videoUrl)}
                               controls
-                              preload="metadata"
+                              preload="none"
                               playsInline
                               aria-label={item.title}
                             />
@@ -129,7 +122,7 @@ export function AdminReviewOutline({
                         </p>
                       )}
                     </div>
-                  </DetailModal>
+                  </details>
                 </div>
               ))}
             </div>

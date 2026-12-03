@@ -99,6 +99,14 @@ export function LoginForm() {
     }
   };
 
+  if (loading || user) {
+    return (
+      <p role="status" aria-live="polite">
+        {loading ? "Đang kiểm tra phiên đăng nhập…" : "Đang chuyển hướng…"}
+      </p>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 rounded-xl bg-[#eef2ff] p-1 text-sm font-medium">
