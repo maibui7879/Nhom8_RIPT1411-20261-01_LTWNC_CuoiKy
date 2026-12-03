@@ -76,9 +76,12 @@ export function CourseDiscussions({
     return () => {
       element?.close();
       document.body.style.overflow = overflow;
-      requestAnimationFrame(() => expandTrigger.current?.focus());
     };
   }, [expanded]);
+  function closeExpanded() {
+    setExpanded(false);
+    requestAnimationFrame(() => expandTrigger.current?.focus());
+  }
   const [rows, setRows] = useState<DiscussionData[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -530,7 +533,7 @@ export function CourseDiscussions({
             <button
               type="button"
               aria-label="Đóng thảo luận mở rộng"
-              onClick={() => setExpanded(false)}
+              onClick={closeExpanded}
             >
               <X size={16} aria-hidden="true" />
             </button>
@@ -755,7 +758,7 @@ export function CourseDiscussions({
       aria-labelledby={`${id}-title`}
       onCancel={(event) => {
         event.preventDefault();
-        setExpanded(false);
+        closeExpanded();
       }}
     >
       {content}
