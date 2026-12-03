@@ -11,6 +11,7 @@ export const dashboardServer = {
     return (
       await serverApiRequest<ApiResponse<LearningDashboard>>(
         "/api/v1/learning/me/dashboard",
+        { signal: AbortSignal.timeout(20_000) },
       )
     ).data;
   },

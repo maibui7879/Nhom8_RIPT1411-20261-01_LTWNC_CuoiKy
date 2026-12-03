@@ -1,4 +1,3 @@
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import type { Metadata } from "next";
 import { DashboardOverview } from "@/components/layout/dashboard-overview";
 import Link from "next/link";
@@ -8,6 +7,7 @@ import type { CatalogSearchParams } from "@/features/courses/catalog-query";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/require-user";
 import { getDashboardRoute, overviewTitles, paths } from "@/route";
+import { DashboardLoading } from "@/features/learning/dashboard/dashboard-states";
 
 export const metadata: Metadata = {
   title: getDashboardRoute(paths.dashboard)?.title,
@@ -22,7 +22,7 @@ async function ProtectedOverview({
   const query = await searchParams;
   const catalog =
     user.role === "STUDENT" || typeof query.search === "string" ? (
-      <Suspense fallback={<LoadingSpinner label="Đang tải khóa học…" />}>
+      <Suspense fallback={<p role="status">Đang tải khóa học…</p>}>
         <CourseCatalog
           searchParams={Promise.resolve(query)}
           basePath={paths.dashboard}
@@ -57,7 +57,13 @@ async function ProtectedOverview({
         </Link>
       </header>
       <Suspense
-        fallback={<LoadingSpinner label="Đang tải dữ liệu tổng quan…" />}
+        fallback={
+          user.role === "STUDENT" ? (
+            <DashboardLoading />
+          ) : (
+            <p role="status">Đang tải dữ liệu tổng quan…</p>
+          )
+        }
       >
         <DashboardOverview role={user.role} catalog={catalog} />
       </Suspense>
@@ -71,7 +77,7 @@ export default function DashboardPage({
   searchParams: Promise<CatalogSearchParams>;
 }) {
   return (
-    <Suspense fallback={<LoadingSpinner label="Đang kiểm tra phiên…" />}>
+    <Suspense fallback={<p>Đang kiểm tra phiên…</p>}>
       <ProtectedOverview searchParams={searchParams} />
     </Suspense>
   );

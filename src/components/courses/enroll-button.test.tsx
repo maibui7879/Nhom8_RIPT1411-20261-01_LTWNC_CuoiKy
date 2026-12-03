@@ -34,7 +34,14 @@ it("asks guests to log in with a return URL without attempting enrollment", () =
 
 it("enrolls only after a signed-in student confirms", async () => {
   session("STUDENT");
-  vi.mocked(courseService.enrollInCourse).mockResolvedValue({});
+  vi.mocked(courseService.enrollInCourse).mockResolvedValue({
+    enrollmentId: "enrollment-1",
+    courseId: "course-1",
+    userId: "user-1",
+    status: "ACTIVE",
+    contentVersion: 1,
+    enrolledAt: "2026-12-01T00:00:00Z",
+  });
   render(<EnrollButton courseId="course-1" />);
   expect(courseService.enrollInCourse).not.toHaveBeenCalled();
   await userEvent

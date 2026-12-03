@@ -1,0 +1,533 @@
+.learning-reports {
+  --report-ink: #172436;
+  --report-muted: #596b78;
+  --report-accent: #087e98;
+  --report-line: #e5ebf1;
+  display: grid;
+  gap: 24px;
+  color: var(--report-ink);
+  min-width: 0;
+}
+.learning-reports h1 {
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.6px;
+  line-height: 1.4;
+}
+.learning-reports h2 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.learning-reports h3 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.learning-reports h4 {
+  font-size: 14px;
+  font-weight: 550;
+  margin-bottom: 18px;
+}
+.learning-reports button,
+.learning-reports-dialog button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 12px;
+  background: #fff;
+  color: #344e5e;
+  border: 1px solid #cfdde6;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.learning-reports button:hover,
+.learning-reports-dialog button:hover {
+  border-color: var(--report-accent, #087e98);
+}
+.learning-reports button:disabled {
+  color: #657584;
+  background: #f0f4f7;
+  cursor: not-allowed;
+}
+.learning-reports button:focus-visible,
+.learning-reports input:focus-visible,
+.learning-reports select:focus-visible,
+.learning-reports a:focus-visible,
+.learning-reports summary:focus-visible,
+.learning-reports-dialog button:focus-visible {
+  outline: 2px solid #087e98;
+  outline-offset: 3px;
+}
+.learning-reports input,
+.learning-reports select {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 10px;
+  background: #fff;
+  border: 1px solid #cfdde6;
+  border-radius: 6px;
+  color: var(--report-ink);
+  font: inherit;
+  font-size: 13px;
+}
+.learning-reports label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  color: #425a68;
+}
+.learning-reports-picker {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(240px, 1.3fr);
+  gap: 24px;
+  padding: 20px;
+  border: 1px solid var(--report-line);
+  border-radius: 10px;
+  background: #fff;
+}
+.learning-reports-picker form {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+}
+.learning-reports-picker form > div {
+  display: flex;
+  gap: 8px;
+}
+.learning-reports-picker form button {
+  flex: none;
+}
+.learning-reports-course-select {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+  min-width: 0;
+}
+.learning-reports-body {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.learning-reports-course-heading,
+.learning-reports-section-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px;
+}
+.learning-reports-course-heading h2 {
+  flex: 1;
+  min-width: 220px;
+}
+.learning-reports-filters {
+  display: grid;
+  gap: 14px;
+}
+.learning-reports-filters form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.learning-reports-presets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.learning-reports-presets > span {
+  margin-right: 8px;
+  font-size: 14px;
+}
+.learning-reports-presets button[aria-pressed="true"] {
+  background: #e2f3f8;
+  border-color: #9dcbd7;
+  color: #075f74;
+}
+.learning-reports-note {
+  color: var(--report-muted, #596b78);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.learning-reports-statistics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.learning-reports-statistics article {
+  padding: 22px;
+  border: 1px solid var(--report-line);
+  border-radius: 10px;
+  background: #fff;
+}
+.learning-reports-statistics h3 {
+  font-size: 13px;
+  color: var(--report-muted);
+  font-weight: 500;
+}
+.learning-reports-statistics strong {
+  display: block;
+  margin: 12px 0;
+  font-size: 32px;
+  line-height: 1.3;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.learning-reports-statistics strong small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--report-muted);
+}
+.learning-reports-statistics p {
+  color: var(--report-muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+/* The shared shell owns the sidebar. Two equal report panels fill the canvas with one 24px gutter. */
+.learning-reports-chart-grid,
+.learning-reports-quiz-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.learning-reports-panel {
+  min-width: 0;
+  padding: 22px;
+  background: #fff;
+  border: 1px solid var(--report-line);
+  border-radius: 10px;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.learning-reports-empty,
+.learning-reports-error {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 22px;
+  border: 1px solid var(--report-line);
+  border-radius: 10px;
+  background: #fff;
+}
+.learning-reports-error > svg {
+  color: #9a6819;
+}
+.learning-reports-error p,
+.learning-reports-empty p {
+  font-size: 14px;
+  line-height: 1.8;
+}
+.learning-reports-error small {
+  font-size: 12px;
+  color: var(--report-muted);
+  overflow-wrap: anywhere;
+}
+.learning-reports-error a {
+  color: var(--report-accent);
+  text-decoration: underline;
+}
+.learning-reports-loading,
+.learning-reports-empty-inline {
+  padding: 22px 0;
+  color: var(--report-muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.learning-reports-bands {
+  list-style: none;
+  display: grid;
+  gap: 20px;
+  padding: 10px 0;
+  margin: 0;
+}
+.learning-reports-bands li {
+  display: grid;
+  grid-template-columns: 80px minmax(40px, 1fr) 45px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.learning-reports-bands strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+.learning-reports progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  border: 0;
+  border-radius: 4px;
+  appearance: none;
+  overflow: hidden;
+  background: #e6eef3;
+}
+.learning-reports progress::-webkit-progress-bar {
+  background: #e6eef3;
+}
+.learning-reports progress::-webkit-progress-value {
+  background: var(--report-accent);
+  border-radius: 4px;
+}
+.learning-reports progress::-moz-progress-bar {
+  background: var(--report-accent);
+  border-radius: 4px;
+}
+.learning-reports-chart-scroll {
+  overflow-x: auto;
+}
+.learning-reports-chart-scroll svg {
+  display: block;
+  width: 100%;
+  min-width: 480px;
+}
+.learning-reports-chart-scroll text {
+  fill: #596b78;
+  font:
+    13px Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.learning-reports-data summary {
+  color: #087088;
+  font-size: 13px;
+  cursor: pointer;
+}
+.learning-reports-data[open] {
+  max-height: 340px;
+  overflow: auto;
+}
+.learning-reports-table-scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+.learning-reports table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+}
+.learning-reports caption {
+  text-align: left;
+  font-size: 13px;
+  color: var(--report-muted);
+  padding-bottom: 14px;
+}
+.learning-reports th,
+.learning-reports td {
+  padding: 14px 10px;
+  border-bottom: 1px solid #edf1f5;
+  vertical-align: middle;
+}
+.learning-reports thead th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--report-muted);
+  white-space: nowrap;
+}
+.learning-reports tbody th {
+  font-weight: 550;
+}
+.learning-reports .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.learning-reports-pager {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.learning-reports-course-select .learning-reports-pager {
+  padding-top: 5px;
+}
+.learning-reports-learners {
+  min-width: 720px;
+}
+.learning-reports-learners th:first-child {
+  width: 26%;
+  max-width: 280px;
+}
+.learning-reports-learners th span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.learning-reports-learners th small {
+  display: block;
+  color: var(--report-muted);
+  font-weight: 400;
+  margin-top: 5px;
+}
+.learning-reports-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 8px;
+}
+.learning-reports-status {
+  display: inline-block;
+  flex: none;
+  white-space: nowrap;
+  padding: 4px 7px;
+  font-size: 12px;
+  color: #315c69;
+  background: #edf5f8;
+  border-radius: 4px;
+}
+.learning-reports-status.needs-review {
+  color: #865410;
+  background: #fff5dd;
+}
+.learning-reports button.learning-reports-text-button {
+  padding: 0;
+  border: 0;
+  color: #087088;
+  white-space: nowrap;
+  background: transparent;
+}
+.learning-reports-export {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.learning-reports-dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 24px;
+  border: 1px solid #dbe5ed;
+  border-radius: 12px;
+  background: #fff;
+  color: #172436;
+  overflow: auto;
+}
+.learning-reports-dialog::backdrop {
+  background: #17243677;
+}
+.learning-reports-dialog header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 20px;
+}
+.learning-reports-dialog header button {
+  flex: none;
+}
+.learning-reports-dialog h2 {
+  font-size: 21px;
+  font-weight: 600;
+}
+.learning-reports-dialog h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 22px;
+}
+.learning-reports-dialog header p {
+  margin: 10px 0 5px;
+}
+.learning-reports-dialog header small {
+  color: #596b78;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.learning-reports-detail-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  padding: 24px 0;
+  border-bottom: 1px solid #e5ebf1;
+}
+.learning-reports-detail-stats dt {
+  color: #596b78;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.learning-reports-detail-stats dd {
+  font-size: 14px;
+}
+.learning-reports-completed-lessons {
+  padding: 0;
+  list-style: none;
+}
+.learning-reports-completed-lessons li {
+  padding: 16px 0;
+  border-bottom: 1px solid #edf1f5;
+  display: grid;
+  gap: 7px;
+}
+.learning-reports-completed-lessons strong {
+  font-size: 14px;
+  font-weight: 500;
+}
+.learning-reports-completed-lessons span {
+  font-size: 12px;
+  color: #596b78;
+}
+@media (max-width: 1199px) {
+  .learning-reports-chart-grid,
+  .learning-reports-quiz-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 850px) {
+  .learning-reports-picker {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+@media (max-width: 560px) {
+  .learning-reports {
+    gap: 20px;
+  }
+  .learning-reports h1 {
+    font-size: 24px;
+  }
+  .learning-reports-panel,
+  .learning-reports-picker {
+    padding: 16px;
+  }
+  .learning-reports-statistics {
+    gap: 12px;
+  }
+  .learning-reports-statistics article {
+    padding: 16px;
+  }
+  .learning-reports-statistics strong {
+    font-size: 28px;
+  }
+  .learning-reports button,
+  .learning-reports input,
+  .learning-reports select {
+    min-height: 44px;
+  }
+  .learning-reports-filters form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .learning-reports-presets > span {
+    flex-basis: 100%;
+  }
+  .learning-reports-filters form button {
+    grid-column: 1 / -1;
+  }
+  .learning-reports-dialog {
+    padding: 18px;
+  }
+  .learning-reports-detail-stats {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}

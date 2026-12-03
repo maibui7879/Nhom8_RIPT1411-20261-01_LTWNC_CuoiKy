@@ -10,6 +10,7 @@ const course: Course = {
   description: "Course description",
   thumbnailUrl: null,
   status: "PUBLISHED",
+  moderationStatus: "ACTIVE",
   version: 1,
   contentVersion: 1,
   createdAt: "2026-01-01",
@@ -26,7 +27,7 @@ it("renders real data without invented ratings, price or duration", () => {
   expect(
     screen.getByRole("heading", { name: course.title }),
   ).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /^Course title\b/ })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: /^Course title/ })).toHaveAttribute(
     "href",
     "/dashboard/courses/c1",
   );
@@ -46,8 +47,7 @@ it("offers filter recovery when no matching courses exist", () => {
   expect(
     screen.getByRole("heading", { name: "Không tìm thấy khóa học" }),
   ).toBeInTheDocument();
-  const clearLinks = screen.getAllByRole("link", { name: "Xóa bộ lọc" });
-  for (const link of clearLinks) {
+  for (const link of screen.getAllByRole("link", { name: "Xóa bộ lọc" })) {
     expect(link).toHaveAttribute("href", "/dashboard");
   }
 });
