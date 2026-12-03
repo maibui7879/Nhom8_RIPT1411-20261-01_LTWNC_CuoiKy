@@ -1,6 +1,21 @@
 # Công việc frontend Learning
 
-Cập nhật ngày 02/12/2026. Nhánh: `feat/learning/progress`.
+Cập nhật ngày 03/12/2026. Nhánh: `feat/learning/progress`.
+
+**Cập nhật hiệu năng sau phản hồi ngày 03/12/2026:** đã đổi lọc/chọn khóa sang
+client workspace, dùng dữ liệu Dashboard đã tải và History API, không gửi lại
+trang GET. Chương tải riêng, có hủy request cũ và cache theo tài khoản/khóa/
+enrollment/phiên bản. 15 test tập trung đạt; build/lint đạt. Chrome xác nhận
+một lượt lọc khoảng 416ms kể cả thao tác công cụ, giữ nguyên khung trang.
+Ảnh so sánh Dashboard và Chứng chỉ đã chụp; Báo cáo mới có ảnh Figma vì người
+dùng dừng Computer Use bằng Escape trước khi chụp web. Chưa push.
+
+**PRG-02/03/05/08 — bổ sung Tiến độ cá nhân ngày 03/12/2026:** đã thay màn
+giữ chỗ `/dashboard/progress` bằng danh sách tiến độ từng khóa và chi tiết
+chương, nối Gateway HTTPS thật. Dashboard thêm "Xem tất cả tiến độ" và "Chi
+tiết tiến độ". Phần này thuộc nhóm Dashboard học viên; các API ghi hoàn thành
+vẫn nằm ở màn học của nhóm. Đã rà browser desktop/tablet/mobile, TypeScript,
+lint và build. Chưa push đợt bổ sung này; chi tiết ở cuối file.
 
 **Backend hiện dùng:** `https://savlivo.online`. Đã đổi env local và env mẫu,
 khởi động lại FE tại `http://localhost:5173`, kiểm tra qua FE với Identity và
@@ -1281,3 +1296,232 @@ hiện cũng bắt đầu bằng `https://savlivo.online`.
 `certificate-runtime-retest.json`, `production-build.log`,
 `reports-api-pages.json`, `learners-105.csv`, `certificate-from-fe.pdf`.
 Không lưu cookie/token/mật khẩu trong các báo cáo này.
+
+## PRG-02/03/05/08 — Tiến độ cá nhân thuộc Dashboard (03/12/2026)
+
+**Vị trí thư mục/file:** tất cả file mới của phần này gom tại
+`src/features/learning/dashboard/progress/`:
+
+```text
+src/app/(dashboard)/dashboard/progress/page.tsx   # Route thật, kiểm tra học viên và phiên
+src/features/learning/dashboard/progress/
+  progress-page.tsx      # Đọc dashboard thật, thống kê, lọc và chọn khóa
+  progress-courses.tsx   # Form tìm/lọc, danh sách và thanh tiến độ bài
+  progress-detail.tsx    # Số bài/nội dung/quiz, học tiếp và trạng thái từng chương
+  progress-query.ts      # Đọc query, giữ lựa chọn trong URL, tạo link chi tiết
+  progress.css           # CSS riêng desktop/tablet/mobile
+```
+
+File có sẵn được nối thêm: `dashboard/student-dashboard.tsx` có nút xem tất cả;
+`dashboard/dashboard-course-card.tsx` có link chi tiết theo khóa;
+`dashboard/dashboard-refresh.tsx` nhận nhãn chờ riêng cho trang tiến độ;
+`src/route/paths.ts` và `src/route/dashboard.ts` dùng chung đường dẫn Progress.
+Không đổi code player, API backend hoặc dữ liệu học tập.
+
+### Rà các mục trong phạm vi Dashboard
+
+| Phần            | Kết quả sau bổ sung                                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Khóa đang học   | Tổng quan vẫn hiển thị tối đa ba khóa cần bước học tiếp, số khóa còn lại và link sang toàn bộ tiến độ.                                                    |
+| Tiến độ cá nhân | Đã có màn thật thay placeholder: mọi khóa của người học, tìm theo tên, lọc năm trạng thái, chọn khóa và xem chi tiết bài/quiz/nội dung/chương.            |
+| Học tiếp        | Dùng nextStep backend; khi có learningItemId mở đúng nội dung, khi là quiz/xác nhận bài mở giáo trình. Không tự đánh dấu hoàn thành hay vượt khóa chương. |
+| Kết quả gần đây | Giữ phần quiz trên Tổng quan: khóa, điểm, đạt/chưa đạt, thời gian chấm; không tạo biểu đồ theo ngày khi API không có chuỗi lịch sử.                       |
+
+**Trạng thái:** phần FE tiến độ cá nhân đã bổ sung local và nối API thật.
+Các số đếm/phần trăm do Learning trả, FE không tự tính lại điều kiện hoàn thành
+PRG-02/03 hoặc ghi checkpoint PRG-08. Chưa nghiệm thu lại toàn bộ nghiệp vụ
+backend PRG-01–08 trong lượt sửa giao diện này.
+
+### API và luồng hoạt động
+
+1. Học viên mở `/dashboard/progress`. Server kiểm tra phiên Identity và vai
+   trò STUDENT; chỉ dùng token trong cookie HttpOnly, không gửi token vào HTML.
+2. `dashboardServer.student()` gọi
+   `GET https://savlivo.online/api/v1/learning/me/dashboard`, timeout 20 giây,
+   no-store. Dữ liệu phải thuộc đúng viewerId. Một request trả danh sách mọi
+   khóa trong contract; không giả lập tham số page/limit trên endpoint này.
+3. FE hiển thị tổng số ghi danh, đã hoàn thành, cần học lại. Tổng này là của
+   toàn tài khoản; số khóa tại tiêu đề danh sách là số khớp bộ lọc. Khóa chưa
+   hoàn thành được đưa lên trước. Bộ lọc GET ghi `q` và `status` vào URL.
+4. Chọn khóa ghi `courseId` vào URL. Chỉ chọn từ danh sách của tài khoản, không
+   lấy khóa lạ bằng ID nhập tay. Form được đặt key theo query để Xóa bộ lọc và
+   điều hướng không giữ nhãn cũ khác với dữ liệu server.
+5. Chỉ với khóa đang chọn, server gọi
+   `GET /api/v1/learning/courses/{courseId}/chapters/access`, timeout 15 giây.
+   Khối chương nằm dưới Suspense nên phần tổng quan không phải chờ nó. Đối
+   chiếu courseId/contentVersion của phản hồi và từng chương; lệch phiên bản
+   thì yêu cầu làm mới, không ghép số liệu hai phiên bản.
+6. Chương hiển thị bài đã xong/tổng bài và nhãn LOCKED/UNLOCKED/COMPLETED cùng
+   lý do chặn do backend trả. API chưa có tên chương nên ghi "Chương 1" theo
+   trường order, không lấy tên từ outline phiên bản mới nhất của Course.
+7. Bấm Học tiếp dùng nextStep của đúng khóa. Khóa hoàn thành có link sang
+   màn Chứng chỉ với courseId. Link chi tiết có anchor để trên điện thoại
+   cuộn tới khóa đã chọn; bộ lọc/lựa chọn giữ trong URL khi tải lại/chia sẻ.
+
+### Quy tắc hiển thị và ví dụ dễ hiểu
+
+- "Bài bắt buộc" dùng completedRequiredLessons/totalRequiredLessons và
+  lessonProgressPercent. "Nội dung" dùng số item và progressPercent. Quiz
+  dùng passedRequiredAssessments/totalRequiredAssessments, không đổi tên item
+  thành bài hoặc lấy điểm cao nhất suy ra đã vượt chính sách.
+- Khóa hoàn thành chỉ khi backend trả COMPLETED. OUTDATED/RESET hiển thị cần
+  học lại; 100% bài vẫn có thể thiếu quiz. Chương đã mở cũng có thể còn điều
+  kiện chưa đạt; FE không đổi UNLOCKED thành COMPLETED theo phần trăm.
+- NOT_STARTED hiển thị "Chưa bắt đầu học" ở lần học gần nhất. Không dùng
+  lastActivityAt dự phòng là thời điểm ghi danh để nói người đó đã học.
+  Quy tắc này cũng được áp dụng cho thẻ khóa trên Tổng quan khi rà lại.
+- Có loading, danh sách chưa ghi danh, bộ lọc không có kết quả, khóa ngoài
+  danh sách, lỗi tổng quan và lỗi riêng khối chương. Không dựng dữ liệu thay
+  khi API lỗi. Không có chart/thời gian học/chuỗi tăng trưởng giả.
+
+**Ví dụ:** An hoàn thành bài duy nhất của chương 1. Trang có thể ghi
+`1/1 bài · 100%`, nhưng chương 1 vẫn "Đã mở" và chương 2 "Chưa mở" vì quiz
+chưa đạt điều kiện. Sau khi An làm quiz đạt theo policy rồi bấm Làm mới,
+backend trả chương 1 "Đã hoàn thành", chương 2 "Đã mở"; FE hiện đúng hai nhãn
+này. Không dùng một ngưỡng cố định như 80% cho mọi khóa.
+
+**Ví dụ thao tác:** trên Tổng quan, An bấm "Chi tiết tiến độ" của khóa A.
+Trang Progress chọn đúng A, hiện `3/5 bài · 60%`, `1/2 quiz đã đạt` và chương
+đang khóa. Bấm Học tiếp mở nội dung backend chỉ định. Nếu A chưa có hoạt động
+học nào, lần gần nhất hiện "Chưa bắt đầu học" thay cho ngày ghi danh.
+
+### Kiểm tra đã thực hiện trong lượt này
+
+- Browser dùng phiên học viên thật qua FE local và HTTPS Gateway: 8 khóa,
+  5 hoàn thành, 0 cần học lại; danh sách và chi tiết hiển thị đúng số liệu
+  trả về. Đã mở cả khóa COMPLETED 1/1 bài và NOT_STARTED 0/1 bài, quiz 0/1;
+  chương tương ứng hiện hoàn thành hoặc đã mở.
+- Lọc NOT_STARTED có ba khóa; OUTDATED có 0 và thông báo rỗng; tìm "Chứng chỉ"
+  có bốn khóa. Xóa bộ lọc khôi phục tám khóa và nhãn Tất cả trạng thái. Đã
+  sửa nhãn select giữ giá trị cũ khi chuyển URL trong bản đầu.
+- Đã chọn khóa khác trên mobile, thấy đúng contentVersion, tổng bài/quiz và
+  nextStep; màn thật không còn thông báo "đang được hoàn thiện".
+- Rà ảnh và nội dung browser tại desktop mặc định, 1440px, tablet 768px và
+  mobile 390px. Ở 768/390, document.scrollWidth không vượt viewport; sidebar
+  gập trên mobile, danh sách/chi tiết xếp dọc. Số liệu hiện trực tiếp, không
+  chỉ xuất hiện khi hover.
+- TypeScript, ESLint file sửa, Prettier và production build đạt. Không thêm
+  hoặc chạy unit/E2E suite trong lượt này; kết quả 136 test ở mục ngày
+  02/12/2026 là kết quả trước khi bổ sung màn tiến độ.
+- Không sửa/deploy backend hoặc ghi dữ liệu hoàn thành/quiz/chứng chỉ. Chưa
+  thử bằng tài khoản chưa ghi danh, OUTDATED/RESET có dữ liệu thực, lệch
+  version hay lỗi mạng mô phỏng. Những nhánh này đã có xử lý nhưng không
+  ghi nhận đã kiểm chứng bằng dữ liệu thật ở lượt hiện tại.
+- Đây là giao diện chi tiết thuộc nhóm Dashboard hiện có. Giữ màu/font/shell
+  Lumina theo bản Figma đã đối chiếu; không có frame Progress riêng được
+  cung cấp, nên không khẳng định màn chi tiết khớp pixel một frame Figma mới.
+
+**Môi trường/bằng chứng:** FE chạy `http://localhost:5173/dashboard/progress`;
+log dev và build ở `D:/lms/learning-fe-checks/2026-12-03/personal-progress/`.
+Source vẫn đúng `feat/learning/progress`; chưa commit/push lượt này. Tất cả
+env và AI agent vẫn ngoài phạm vi bàn giao.
+
+## PRG-05 — Sửa tải lại cả trang khi lọc tiến độ (03/12/2026)
+
+**Nguyên nhân:** form GET và Link chọn khóa trước đây điều hướng server lại,
+chạy xác thực/đọc Dashboard mỗi lần lọc; log đo được 5,9–10,3 giây cho các
+lượt GET Progress. Đây là chi phí mở lại trang, không phải chi phí lọc tám
+khóa trên máy người dùng.
+
+**Các file bổ sung/điều chỉnh trong `dashboard/progress/`:**
+
+- `progress-workspace.tsx`: client workspace, dùng dữ liệu server ban đầu,
+  QueryClient riêng cho người học, đọc query và cập nhật History API.
+- `progress-courses.tsx`: chặn submit/chọn link thông thường để lọc/chọn cục
+  bộ. Ctrl/cmd-click vẫn có link thật để mở tab; Back/Forward dùng query URL.
+- `progress-data.ts`: API đọc Dashboard khi bấm Làm mới và API chương cho
+  khóa đang chọn; có timeout, signal hủy, kiểm tra owner và khóa trùng.
+- `progress-chapters.tsx`: chỉ khối chương có loading/error/thử lại; cache
+  30 giây theo userId, courseId, enrollmentId, contentVersion và updatedAt.
+  Không hiện chương khác phiên bản; request khóa cũ bị hủy khi đổi lựa chọn.
+- `progress-detail.tsx`: chỉ hiển thị chi tiết/list chương, không import API
+  server vào client. `progress-page.tsx` giữ bước đọc ban đầu và quyền ở server.
+- `test/progress-performance.test.tsx`: bảy ca tập trung vào không tải lại
+  Dashboard khi lọc, dùng cache, hủy request cũ, tải riêng, retry, lệch version,
+  giữ dữ liệu khi lỗi mạng và ẩn dữ liệu khi phiên bị từ chối.
+
+**Hành vi sau sửa:** lọc không gọi backend Dashboard; nếu lựa chọn đổi sang
+khóa chưa tải chương, chỉ đọc chapters/access. Làm mới gọi API qua BFF, giữ
+khung/sidebar/thống kê/bộ lọc, nút và khối đang cập nhật có trạng thái chờ.
+Không lưu dữ liệu hay token vào localStorage. Việc mở trang lần đầu vẫn cần
+Identity/Dashboard thật, nên không coi tốc độ lọc là tốc độ API backend.
+
+**Kết quả:** 15/15 test (bảy mới và tám Dashboard) đạt, TypeScript/build/lint
+đạt. Trên Chrome, bấm Lọc IN_PROGRESS trả ngay danh sách 0 khóa; khung tóm
+tắt vẫn giữ 8/5/0 và không xuất hiện màn tải toàn trang. Một lượt đo được
+416ms gồm thao tác automation + đọc UI, chưa phải benchmark p95. Log không
+ghi thêm GET Progress cho lần thay query này. Chương ban đầu qua BFF trả
+200 khoảng 3,4 giây gồm ~1 giây compile dev; không khẳng định đã tối ưu thời
+gian truy vấn backend. Dữ liệu/chức năng hoàn thành không bị sửa.
+
+**Phát hiện khi chuẩn bị ảnh:** form đăng nhập chưa hydrate có thể submit
+GET mặc định. Đã thêm method POST và action `/api/auth/login` trong
+`src/features/auth/components/login-form.tsx` để không đưa thông tin đăng
+nhập vào URL khi JavaScript chưa hoạt động. Luồng JS vẫn gửi JSON như cũ;
+fallback native bị handler từ chối định dạng, không tạo phiên giả. Một lần
+thử tài khoản giảng viên đã đi theo GET trước bản sửa; log local sinh ra đã
+được che trường mật khẩu và FE khởi động lại. Không lưu mật khẩu vào ảnh hay
+báo cáo; không thay thông tin xác thực tài khoản. Chưa kiểm chứng lại đăng
+nhập giảng viên bằng UI sau sửa vì người dùng dừng thao tác browser bằng Escape.
+
+**Ảnh đối chiếu:** `D:/lms/learning-fe-checks/2026-12-03/comparisons/`.
+Ảnh web hiện tại bên trái, frame Figma tương ứng bên phải. Chỉ cắt khung và
+thu/phóng giữ tỷ lệ, không thay số liệu hoặc vẽ lại UI. Có đủ hai cặp
+Dashboard/Chứng chỉ và ảnh Progress riêng. Báo cáo có frame 100-1006, chưa
+có ảnh web mới; không dùng ảnh cũ giả làm vừa chụp. Progress không có frame
+Figma riêng đã cung cấp. Chưa push/deploy lượt sửa.
+
+**Bằng chứng hiệu năng:** `D:/lms/learning-fe-checks/2026-12-03/progress-performance/`
+gồm `tests.json`, `build.log`, `browser-filter.json` và log FE sau khởi động lại.
+
+## Rà lỗi trước bàn giao FE Learning — 03/12/2026
+
+**Phạm vi:** PRG-02/03/05/08 trong Dashboard/Tiến độ cá nhân; kiểm tra hồi
+quy INS-03/06/07/09 và CERT. Sửa AUTH ở
+`src/features/auth/components/login-form.tsx`, ba test mới nằm tại
+`src/features/auth/components/test/login-form.test.tsx`.
+
+**Cách kiểm tra bản bàn giao:** xuất đúng Git index sang thư mục kiểm tra
+riêng; chạy bộ test và build trên bản này để các chỉnh sửa Player chỉ giữ
+local không ảnh hưởng kết quả. Không sao chép env riêng. Dùng lại thư viện
+đã cài qua junction; chỉ bản kiểm tra đặt `turbopack.root` là `D:/lms` để
+resolve thư viện liên kết. Cấu hình này không sửa trong repo hoặc đưa lên Git.
+Build có mạng để tải Google Fonts đạt; lần chạy hạn chế mạng đã dừng trước đó.
+
+**Kết quả:**
+
+- 209/209 test FE, 30 file kiểm thử đạt. Trong đó bảy ca Progress xác nhận
+  lọc tại client, giữ khung/thống kê, dùng cache, hủy yêu cầu khóa cũ, thử lại
+  riêng chương, chặn dữ liệu lệch phiên bản và xử lý lỗi mạng/hết phiên.
+- Ba ca AUTH xác nhận HTML ban đầu dùng POST, đăng nhập sau hydration gửi
+  dữ liệu qua hàm login và không đặt mật khẩu vào URL, sai mật khẩu không
+  điều hướng. Kiểm tra POST form native qua FE trả 400 như dự kiến vì API
+  yêu cầu JSON; không xem đây là luồng đăng nhập hỗ trợ khi tắt JavaScript.
+- 34/34 kiểm tra API/HTML qua FE local và `https://savlivo.online` đạt:
+  Dashboard, Progress, chương đúng contentVersion, Báo cáo, Chứng chỉ và
+  trang xác minh công khai; thiếu phiên trả 401, sai quyền trả 403.
+- Báo cáo lấy đủ 105 mã học viên khác nhau qua hai trang API (100 + 5).
+  Chạy lại hàm xuất CSV thật với dữ liệu API vừa lấy: đủ 105 dòng học viên,
+  có UTF-8 BOM. Đã đối chiếu chi tiết bài học, thống kê, kỹ năng yếu và ba
+  tên quiz đúng phiên bản.
+- Danh sách 25 chứng chỉ có tên; PDF tải qua BFF có bytes/hash khớp bản đã
+  cấp. Xác minh ACTIVE hợp lệ; SUPERSEDED/REVOKED không hợp lệ; bản thu hồi
+  không lộ thông tin người nhận và tải PDF trả 409. Không tạo thêm chứng
+  chỉ hay thay đổi dữ liệu học tập trong lượt kiểm tra này.
+- ESLint/Prettier cho file sửa, kiểm tra diff và production build (gồm
+  TypeScript) đạt trên bản xuất bàn giao.
+
+**Kết luận:** chưa phát hiện thêm lỗi chức năng trong phạm vi kiểm tra trên.
+Sẵn sàng bàn giao thay đổi FE theo hai commit AUTH và Progress trên
+`feat/learning/progress`. Lọc không gọi lại Dashboard; lúc mở đầu vẫn cần
+Identity/Learning thật, các lần API/HTML Dashboard/Progress đo được khoảng
+4–8 giây. Đây chưa phải kiểm thử tải nhiều người dùng. Lượt này kiểm tra API,
+HTML server và component tự động; không ghi nhận đã chụp/rà browser mới cho
+đủ ba màn. Giới hạn ảnh Figma ở mục trước vẫn giữ nguyên.
+
+**Bằng chứng:**
+`D:/lms/learning-fe-checks/2026-12-03/learning-handoff-check/` chứa
+`tests.json`, `tests.log`, `api-checks.json`, `summary.json`,
+`reports-api-pages.json`, `learners-105-fresh.csv`, `certificate-from-fe.pdf`
+và `build-network.log`. Không đưa thư mục kiểm tra, env, AI agent hoặc thay
+đổi Player vào commit lần này.

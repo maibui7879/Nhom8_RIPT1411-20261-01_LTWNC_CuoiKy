@@ -18,7 +18,9 @@ export function DashboardCourseCard({ course }: { course: DashboardCourse }) {
     0,
     progress.totalRequiredAssessments - progress.passedRequiredAssessments,
   );
-  const date = formatActivityDate(progress.lastActivityAt);
+  const date =
+    progress.status !== "NOT_STARTED" &&
+    formatActivityDate(progress.lastActivityAt);
   const progressId = `lesson-progress-${progress.courseId}`;
   return (
     <article className="learning-dashboard-courseCard">
@@ -73,12 +75,16 @@ export function DashboardCourseCard({ course }: { course: DashboardCourse }) {
           </p>
         ) : null}
         <div className="learning-dashboard-courseFooter">
-          {date && (
+          {date ? (
             <span className="learning-dashboard-activityDate">
               <Clock3 size={13} aria-hidden="true" />
               <time dateTime={progress.lastActivityAt}>{date}</time>
             </span>
-          )}
+          ) : progress.status === "NOT_STARTED" ? (
+            <span className="learning-dashboard-activityDate">
+              Chưa bắt đầu học
+            </span>
+          ) : null}
           <Link
             className="learning-dashboard-primaryAction"
             href={action.href}
@@ -90,10 +96,10 @@ export function DashboardCourseCard({ course }: { course: DashboardCourse }) {
         </div>
         <Link
           className="learning-dashboard-courseDetail"
-          href={paths.course(progress.courseId)}
+          href={`${paths.progress}?courseId=${encodeURIComponent(progress.courseId)}#course-progress`}
           prefetch={false}
         >
-          Thông tin khóa học
+          Chi tiết tiến độ
         </Link>
       </div>
     </article>

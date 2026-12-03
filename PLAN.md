@@ -3,6 +3,30 @@
 Ngày lập: 01/12/2026. Nhánh thực hiện: `feat/learning/progress`.
 Mã nguồn đang đọc: `d8413ee`, đã nhận bốn commit từ main.
 
+**Rà trước bàn giao ngày 03/12/2026:** bộ file chuẩn bị commit đã qua 209
+test FE (30 file), 34 kiểm tra API/HTML qua backend thật, ESLint/Prettier và
+production build. Xuất CSV từ dữ liệu API vừa lấy đủ 105 học viên không trùng;
+PDF tải qua FE khớp bản đã cấp. Bổ sung ba test đăng nhập trước/sau hydration.
+Lọc tiến độ giữ khung trang; tốc độ mở đầu còn phụ thuộc API thật (khoảng
+4–8 giây ở lượt này). Tách commit AUTH và PRG-02/03/05/08, chỉ nhánh
+`feat/learning/progress`; không đưa env, AI agent hoặc Player vào lượt này.
+Kết quả và giới hạn chi tiết ở mục bàn giao cuối WORK.md.
+
+**Điều chỉnh hiệu năng 03/12/2026:** lọc/search/chọn khóa Progress xử lý trên
+client, giữ query trong URL bằng History API. Chỉ lấy lại Dashboard khi bấm
+Làm mới; chương tải và báo lỗi riêng, cache theo phạm vi người học/phiên bản.
+15 test tập trung, lint và build đạt; một lượt lọc Chrome ~416ms kể cả công
+cụ. Ảnh đối chiếu mới có Dashboard/Chứng chỉ; web Báo cáo chưa chụp do người
+dùng dừng browser. Chưa push. Bản mô tả GET server ở dưới là bước đầu trước
+lần tối ưu; xem mục mới cuối WORK.md.
+
+**Bổ sung mới nhất ngày 03/12/2026:** theo yêu cầu rà phần Dashboard còn
+thiếu, đã triển khai `/dashboard/progress` thành chi tiết Tiến độ cá nhân
+thuộc nhóm Dashboard: danh sách/lọc khóa, số bài/quiz/nội dung, trạng thái
+chương và học tiếp theo nextStep. Code gom trong `dashboard/progress/`; nối
+API thật HTTPS, đã rà desktop/tablet/mobile và build. Chưa push. Phần
+My Learning và player không được mở rộng trong lượt này. Xem cuối WORK.md.
+
 **Cập nhật mới nhất ngày 02/12/2026 — địa chỉ backend:** FE đã chuyển sang
 `https://savlivo.online` bằng cả `NEXT_PUBLIC_API_URL` và `API_GATEWAY_URL`;
 đã khởi động lại local. 31 kiểm tra API/HTML và 136 test tự động đạt. Sửa lỗi
@@ -161,16 +185,19 @@ sửa và deploy Learning cho lỗi 504; 31/31 ca API sau cập nhật đạt. �
 biến 4–7 giây, một lượt 11,357 giây trả 200; tiếp tục theo dõi khi có tải thật.
 Xem WORK.md.
 
-### Tham khảo PRG-02 và PRG-08 My Learning và trang tiến độ — chưa triển khai riêng
+### PRG-02/03/05/08 Tiến độ cá nhân — bổ sung ngày 03/12/2026
 
-Phần này được đưa ra khỏi thứ tự triển khai hiện tại: chưa thấy frame Figma
-riêng và chủ dự án chỉ yêu cầu các trang do Learning làm chính đã đối chiếu.
+Theo yêu cầu mới, đã bổ sung Tiến độ cá nhân tại `/dashboard/progress` như
+phần chi tiết của Dashboard, thay màn giữ chỗ. `My Learning` vẫn chưa triển
+khai riêng trong phạm vi này; không nhận thêm màn học của thành viên khác.
 
-Các route: `/dashboard/my-learning` và `/dashboard/progress`.
+Các file mới nằm trong `src/features/learning/dashboard/progress/`; route
+server kiểm tra vai trò STUDENT. Danh sách dùng một API dashboard thật,
+khối chương gọi chapters/access cho đúng khóa đang chọn, đối chiếu phiên bản.
 
-- Dùng danh sách ghi danh phân trang của Course, ghép tiến độ của các khóa
-  trong trang đang mở. Endpoint dashboard không có tham số phân trang, không
-  giả định nó hỗ trợ `page`/`limit`.
+- Endpoint dashboard không có tham số phân trang, không giả định nó hỗ trợ
+  `page`/`limit`. Tìm/lọc danh sách hiện có bằng query GET trên FE, giữ lựa
+  chọn trong URL. Không fetch từng khóa/chương cho cả danh sách.
 - Nếu nhãn UI ghi "bài học", dùng `completedRequiredLessons`,
   `totalRequiredLessons`, `lessonProgressPercent`; nhãn "nội dung" mới dùng
   số item và `progressPercent`.
@@ -179,6 +206,12 @@ Các route: `/dashboard/my-learning` và `/dashboard/progress`.
 
 Điều kiện hoàn thành: danh sách không nhầm phần trăm item với phần trăm bài và
 không báo khóa hoàn thành chỉ dựa vào thanh tiến độ đạt 100%.
+
+Đã có loading, rỗng/lỗi, lọc năm trạng thái, chọn khóa, tiến độ chương và
+liên kết học tiếp/xem chứng chỉ. Browser thật xác nhận danh sách, tìm/lọc,
+khóa đã hoàn thành/chưa bắt đầu và responsive; TypeScript/lint/build đạt.
+Chưa chạy bộ unit/E2E hoặc mô phỏng dữ liệu lệch version/lỗi mạng. Chi tiết
+ví dụ, file và các giới hạn kiểm chứng ở mục ngày 03/12/2026 của WORK.md.
 
 ### Tham khảo bàn giao PRG-01 PRG-03 PRG-08 — ngoài phạm vi ba màn từ 02/12/2026
 

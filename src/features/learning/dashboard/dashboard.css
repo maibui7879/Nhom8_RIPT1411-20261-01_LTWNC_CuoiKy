@@ -116,6 +116,12 @@
   padding: 0;
   margin: 0;
 }
+.learning-dashboard-sectionActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
 .learning-dashboard-courseCard {
   display: grid;
   grid-template-columns: minmax(130px, 32%) minmax(0, 1fr);

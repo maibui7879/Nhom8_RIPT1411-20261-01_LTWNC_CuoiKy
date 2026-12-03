@@ -47,7 +47,16 @@ export async function StudentDashboard({ catalog }: { catalog?: ReactNode }) {
             <h2 id="learning-continue-title">
               Tiếp tục học tập <span>{data.remainingCount} khóa</span>
             </h2>
-            <DashboardRefresh />
+            <div className="learning-dashboard-sectionActions">
+              <Link
+                className="learning-dashboard-textAction"
+                href={paths.progress}
+                prefetch={false}
+              >
+                Xem tất cả tiến độ <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+              <DashboardRefresh />
+            </div>
           </div>
           {data.continuing.length ? (
             <>
