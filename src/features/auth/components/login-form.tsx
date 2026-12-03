@@ -175,7 +175,13 @@ export function LoginForm() {
         <div className="w-full border-t border-slate-200" />
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      <form
+        method="post"
+        action="/api/auth/login"
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        className="space-y-4"
+      >
         <div className="space-y-1.5">
           <label
             htmlFor="email"
