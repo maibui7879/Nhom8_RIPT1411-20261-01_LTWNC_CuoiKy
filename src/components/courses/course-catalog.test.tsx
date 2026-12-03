@@ -27,7 +27,7 @@ it("renders real data without invented ratings, price or duration", () => {
   expect(
     screen.getByRole("heading", { name: course.title }),
   ).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /^Course title/ })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: /^Course title\s/ })).toHaveAttribute(
     "href",
     "/dashboard/courses/c1",
   );
@@ -47,7 +47,9 @@ it("offers filter recovery when no matching courses exist", () => {
   expect(
     screen.getByRole("heading", { name: "Không tìm thấy khóa học" }),
   ).toBeInTheDocument();
-  for (const link of screen.getAllByRole("link", { name: "Xóa bộ lọc" })) {
+  const clearLinks = screen.getAllByRole("link", { name: "Xóa bộ lọc" });
+  expect(clearLinks).toHaveLength(2);
+  for (const link of clearLinks) {
     expect(link).toHaveAttribute("href", "/dashboard");
   }
 });

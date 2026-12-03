@@ -10,14 +10,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, CircleCheck } from "lucide-react";
 
 type AlertOptions = {
   title?: string;
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  variant?: "warning" | "danger";
+  variant?: "warning" | "danger" | "success";
   hideCancel?: boolean;
 };
 type AlertService = {
@@ -59,11 +59,19 @@ export function AlertModal({
       }}
     >
       <div className="app-alert-content">
-        <AlertTriangle
-          size={22}
-          aria-hidden="true"
-          className="app-alert-icon"
-        />
+        {options.variant === "success" ? (
+          <CircleCheck
+            size={22}
+            aria-hidden="true"
+            className="app-alert-icon"
+          />
+        ) : (
+          <AlertTriangle
+            size={22}
+            aria-hidden="true"
+            className="app-alert-icon"
+          />
+        )}
         <h2 id={titleId}>{options.title ?? "Xác nhận thao tác"}</h2>
         <p id={messageId}>{options.message}</p>
       </div>

@@ -81,9 +81,11 @@ describe("Dashboard role navigation", () => {
     expect(
       nav.queryByRole("link", { name: "Hỏi đáp" }),
     ).not.toBeInTheDocument();
-    expect(
-      nav.getByRole("link", { name: "Hồ sơ tài khoản" }),
-    ).toBeInTheDocument();
+    expect(nav.getByRole("link", { name: "Học viên" })).toBeInTheDocument();
+    expect(nav.getByRole("link", { name: "Hồ sơ tài khoản" })).toHaveAttribute(
+      "href",
+      "/dashboard/profile",
+    );
     expect(
       nav.queryByRole("link", { name: "Khóa học của tôi" }),
     ).not.toBeInTheDocument();
