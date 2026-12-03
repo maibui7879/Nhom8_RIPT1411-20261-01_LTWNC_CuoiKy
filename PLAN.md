@@ -3,6 +3,17 @@
 Ngày lập: 01/12/2026. Nhánh thực hiện: `feat/learning/progress`.
 Mã nguồn đang đọc: `d8413ee`, đã nhận bốn commit từ main.
 
+**Bổ sung đầu Dashboard ngày 03/12/2026:** đã thêm lời chào theo displayName
+Identity, ngày Việt Nam, tóm tắt số khóa/bài bắt buộc và nút học tiếp theo
+nextStep thật. Ưu tiên khóa đã học gần nhất thay vì khóa vừa ghi danh. Khi
+chưa học, nút là Bắt đầu học; không có bước tiếp thì không hiện nút giả.
+Giữ toàn bộ file riêng trong `features/learning/dashboard/`; không thêm
+thời khóa biểu/banner giảng viên. 29 kiểm thử, 6 request kiểm tra API/HTML,
+TypeScript/lint và build đạt. Đã gửi mở Dashboard trong panel Codex; công
+cụ điều khiển browser của chat báo không khả dụng nên chưa xác nhận ảnh UI
+mới. Bàn giao phần bổ sung trong commit PRG-05 trên nhánh
+`feat/learning/progress` theo yêu cầu; chi tiết cuối WORK.md.
+
 **Rà trước bàn giao ngày 03/12/2026:** bộ file chuẩn bị commit đã qua 209
 test FE (30 file), 34 kiểm tra API/HTML qua backend thật, ESLint/Prettier và
 production build. Xuất CSV từ dữ liệu API vừa lấy đủ 105 học viên không trùng;

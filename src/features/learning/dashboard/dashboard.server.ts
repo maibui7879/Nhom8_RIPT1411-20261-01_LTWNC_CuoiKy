@@ -8,7 +8,7 @@ import type { ApiResponse } from "@/lib/types";
 import type { CourseOutlineData } from "@/lib/contracts/course";
 import type { LearningDashboardCourse } from "@/lib/contracts/learning";
 import { paths } from "@/route/paths";
-import { formatPosition } from "./dashboard.utils";
+import { findNextDashboardCourse, formatPosition } from "./dashboard.utils";
 import type { DashboardCourse, StudentDashboardData } from "./dashboard.types";
 
 async function courseAction(
@@ -97,7 +97,7 @@ export async function loadStudentDashboard(): Promise<StudentDashboardData> {
       };
     }),
   );
-  const nextProgress = unfinished.find((course) => course.nextStep !== null);
+  const nextProgress = findNextDashboardCourse(unfinished);
   const nextCourse = nextProgress
     ? (continuing.find(
         (course) => course.progress.courseId === nextProgress.courseId,

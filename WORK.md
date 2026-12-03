@@ -1505,7 +1505,8 @@ Build có mạng để tải Google Fonts đạt; lần chạy hạn chế mạn
   có UTF-8 BOM. Đã đối chiếu chi tiết bài học, thống kê, kỹ năng yếu và ba
   tên quiz đúng phiên bản.
 - Danh sách 25 chứng chỉ có tên; PDF tải qua BFF có bytes/hash khớp bản đã
-  cấp. Xác minh ACTIVE hợp lệ; SUPERSEDED/REVOKED không hợp lệ; bản thu hồi
+  cấp. Xác minh ACTIVE hợp lệ; SUPERSEDED hiện trạng thái đã thay thế theo
+  contract; REVOKED không hợp lệ; bản thu hồi
   không lộ thông tin người nhận và tải PDF trả 409. Không tạo thêm chứng
   chỉ hay thay đổi dữ liệu học tập trong lượt kiểm tra này.
 - ESLint/Prettier cho file sửa, kiểm tra diff và production build (gồm
@@ -1525,3 +1526,77 @@ HTML server và component tự động; không ghi nhận đã chụp/rà browse
 `reports-api-pages.json`, `learners-105-fresh.csv`, `certificate-from-fe.pdf`
 và `build-network.log`. Không đưa thư mục kiểm tra, env, AI agent hoặc thay
 đổi Player vào commit lần này.
+
+## PRG-05/08 — Bổ sung phần đầu Dashboard theo Figma (03/12/2026)
+
+**Vị trí file:**
+
+- `src/features/learning/dashboard/dashboard-header.tsx`: phần đầu trang,
+  hiển thị ngày theo Asia/Ho_Chi_Minh, tên đã xác thực, tóm tắt và link học.
+- `dashboard.css` cùng folder: bố cục chữ bên trái, hành động bên phải,
+  nút xanh theo ảnh Figma; xếp dọc ở tablet/mobile, tên dài được xuống dòng.
+- `student-dashboard.tsx`: ghép header với dữ liệu đã tải, giữ header tên
+  khi Learning lỗi nhưng không điền số 0 hoặc link học giả.
+- `dashboard.utils.ts`: chọn khóa có nextStep, ưu tiên khóa đã bắt đầu,
+  rồi chọn lastActivityAt mới nhất. Nếu chỉ có NOT_STARTED, chọn khóa mới
+  nhất để bắt đầu; không đổi thứ tự mảng dữ liệu gốc.
+- `dashboard.server.ts`: tái sử dụng action đã xác định cho khóa được chọn.
+- `src/app/(dashboard)/dashboard/page.tsx` và
+  `src/components/layout/dashboard-overview.tsx`: truyền displayName từ
+  requireUser vào StudentDashboard; thay header cũ chỉ cho STUDENT, giữ
+  header giảng viên/admin. Loading chưa có dữ liệu chỉ hiện tên và khung chờ.
+- `dashboard-header.test.tsx`: mười ca tên, số liệu, trạng thái, điều hướng
+  và chọn khóa gần nhất; `dashboard.test.tsx` thêm đối chiếu truyền tên.
+
+**Dữ liệu và luồng:** requireUser xác thực tài khoản qua Identity, lấy
+displayName sẵn có. Một lần loadStudentDashboard đọc
+`GET /api/v1/learning/me/dashboard` như trước. Header dùng chung response
+với thống kê/thẻ khóa, không thêm request Identity/Dashboard chỉ để lấy tên
+và số liệu. Khóa đang học đếm theo IN_PROGRESS, khóa đã xong theo COMPLETED,
+bài đã xong cộng completedRequiredLessons. Không gọi tất cả bài/chương để
+tính lại và không coi lessonProgressPercent=100 là khóa đã hoàn thành.
+
+Nút LEARNING_ITEM của khóa đã học hiện **Học ngay bài gần nhất**, dẫn đến
+`/dashboard/courses/{courseId}/learn?item={learningItemId}` từ nextStep. Khóa
+NOT_STARTED dùng **Bắt đầu học**. Nếu nextStep là QUIZ/COMPLETE_LESSON, dùng
+action Mở giáo trình/Mở bài học đã có thay vì tự đặt ID bài hoặc mở khóa.
+nextStep null cho mọi khóa thì không hiện nút học tiếp. Khi thiếu tên, dùng
+tiêu đề Tổng quan học tập, không lấy email hoặc tên giả để thay thế.
+
+**Ví dụ dễ hiểu:** An có hai khóa đang học, một khóa hoàn thành và tổng bảy
+bài bắt buộc đã xong. Đầu trang hiện tên An cùng tóm tắt `đang học 2 khóa,
+đã hoàn thành 1 khóa và 7 bài học bắt buộc`. Hôm qua An học khóa A, hôm nay
+học khóa B rồi vừa ghi danh khóa C nhưng chưa học. Nút học tiếp dẫn đúng bài
+của B; việc ghi danh C không đẩy B khỏi vị trí học gần nhất. Nếu An mới ghi
+danh C và chưa học khóa nào, nút là Bắt đầu học. Đã xong bài nhưng quiz chưa
+đạt vẫn tính khóa đang học, không tăng số khóa hoàn thành.
+
+**Kiểm thử lượt này:**
+
+- 29/29 ca thuộc header, Dashboard, Progress và dashboard.server service
+  đạt; bao gồm lỗi mạng, hết phiên và 100% bài nhưng thiếu quiz đã có.
+- Sáu request kiểm tra qua FE local và backend thật đều 200. Tên header
+  khớp Identity; tóm tắt khớp Learning: 0 đang học, 5 khóa hoàn thành, 5 bài
+  bắt buộc hoàn thành. Tài khoản thử còn khóa NOT_STARTED nên nút Bắt đầu
+  học trỏ đúng courseId/itemId từ API. Không ghi thêm tiến độ lên server.
+- Trang Dashboard giảng viên vẫn có header cũ và không nhận header học viên.
+- ESLint, TypeScript noEmit, Prettier và production build đạt. Build trên
+  bản xuất HEAD riêng cộng đúng chín file bổ sung/sửa của lượt này, không
+  mang thay đổi Player/env local sang bản build. Thư viện liên kết và
+  turbopack.root=D:/lms chỉ đặt trong thư mục kiểm tra, không sửa config repo.
+- Chưa có dữ liệu thời khóa biểu trong luồng này nên bỏ nút lịch; không
+  thêm banner đăng ký giảng viên theo phạm vi người dùng yêu cầu.
+
+**Giao diện và trình duyệt:** giữ màu/font/shell hiện có, đưa ngày/lời chào,
+tóm tắt và hành động vào đầu trang theo ảnh Figma được gửi. Người dùng yêu
+cầu dùng browser Codex; đã gửi mở `http://localhost:5173/dashboard` bằng
+open_in_codex (trạng thái queued). Công cụ điều khiển browser báo
+`Local browser access is unavailable for this chat`; không ghi nhận đã
+kiểm tra trực quan responsive hoặc chụp được ảnh mới trong Codex. Kiểm thử
+HTML server và component đã đạt, không dùng kết quả đó thay cho ảnh browser.
+
+**Trạng thái:** code PRG-05/08 của phần đầu đã bổ sung; bàn giao trong commit
+PRG-05 theo yêu cầu trên nhánh feat/learning/progress, không sửa/deploy backend, không
+động vào env, AI agent hoặc Player. FE local vẫn chạy cổng 5173.
+Bằng chứng API và build nằm tại
+`D:/lms/learning-fe-checks/2026-12-03/dashboard-header/`.
