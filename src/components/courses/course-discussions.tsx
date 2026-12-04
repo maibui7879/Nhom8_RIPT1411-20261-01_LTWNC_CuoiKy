@@ -49,6 +49,7 @@ export function CourseDiscussions({
   lessonId,
   title = "Thảo luận khóa học",
   moderator = false,
+  view = "LEARNING",
   onSeek,
   videoDuration,
   chapters = emptyChapters,
@@ -57,6 +58,7 @@ export function CourseDiscussions({
   lessonId?: string;
   title?: string;
   moderator?: boolean;
+  view?: "LEARNING" | "MANAGEMENT";
   onSeek?: (seconds: number) => void;
   videoDuration?: number;
   chapters?: DiscussionChapter[];
@@ -167,6 +169,7 @@ export function CourseDiscussions({
             const scopedLessonId = scopes[index++];
             results.push(
               await discussionsApi.list(courseId, {
+                view,
                 page,
                 limit: 20,
                 ...(scopedLessonId ? { lessonId: scopedLessonId } : {}),
@@ -209,7 +212,7 @@ export function CourseDiscussions({
     return () => {
       active = false;
     };
-  }, [courseId, scopeLesson, chapterFilter, chapters, page, reload]);
+  }, [courseId, scopeLesson, chapterFilter, chapters, page, reload, view]);
   function refresh() {
     setLoading(true);
     setPage(1);
@@ -259,6 +262,7 @@ export function CourseDiscussions({
   async function submit(event: FormEvent) {
     event.preventDefault();
     const body = draft.trim();
+    const targetLessonId = reply ? reply.lessonId : postLesson;
     if (!body || !user || loading || busy.current || confirming.current) return;
     if (editing) {
       confirming.current = true;
@@ -282,10 +286,9 @@ export function CourseDiscussions({
               expectedVersion: editing.version,
             })
           : discussionsApi.create(courseId, {
+              view,
               body,
-              ...((reply ? reply.lessonId : postLesson)
-                ? { lessonId: reply ? reply.lessonId : postLesson }
-                : {}),
+              ...(targetLessonId ? { lessonId: targetLessonId } : {}),
               ...(reply ? { parentId: reply.parentId ?? reply.id } : {}),
             }),
       () => {

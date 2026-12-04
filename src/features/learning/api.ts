@@ -1,5 +1,6 @@
 import type {
   LearningDashboardData,
+  CourseSkillsData,
   CourseProgressData,
   LessonProgressData,
   ItemProgressData,
@@ -29,6 +30,12 @@ import { apiRequest, authenticatedApiRequest } from "@/lib/api-client";
 import type { ApiResponse, PageQuery } from "@/lib/types";
 
 export const learningApi = {
+  getCourseSkills(courseId: string, signal?: AbortSignal) {
+    return authenticatedApiRequest<ApiResponse<CourseSkillsData>>(
+      `/api/v1/learning/courses/${encodeURIComponent(courseId)}/skills`,
+      { query: { view: "LEARNING" }, signal },
+    );
+  },
   getDashboard() {
     return authenticatedApiRequest<ApiResponse<LearningDashboardData>>(
       "/api/v1/learning/me/dashboard",

@@ -25,7 +25,7 @@ async function LearningPage({
       courseId,
       typeof search.item === "string" ? search.item : undefined,
     ),
-    ["STUDENT"],
+    ["STUDENT", "INSTRUCTOR", "ADMIN"],
   );
   const progress = await learningServer
     .getCourseProgress(courseId)

@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import "./dashboard.css";
 
-export function DashboardRefresh({ label = "Làm mới" }: { label?: string }) {
+export function DashboardRefresh({
+  label = "Làm mới",
+  pendingLabel = "Đang cập nhật Dashboard",
+}: {
+  label?: string;
+  pendingLabel?: string;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
@@ -14,7 +20,7 @@ export function DashboardRefresh({ label = "Làm mới" }: { label?: string }) {
       type="button"
       disabled={pending}
       onClick={() => startTransition(() => router.refresh())}
-      aria-label={pending ? "Đang cập nhật Dashboard" : label}
+      aria-label={pending ? pendingLabel : label}
     >
       <RefreshCw size={15} aria-hidden="true" />
       {pending ? "Đang tải…" : label}

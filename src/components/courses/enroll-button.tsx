@@ -10,7 +10,13 @@ import { courseService } from "@/services/course.service";
 import { ApiClientError } from "@/lib/api-client";
 import { loginForCourse, paths } from "@/route/paths";
 
-export function EnrollButton({ courseId }: { courseId: string }) {
+export function EnrollButton({
+  courseId,
+  instructorId,
+}: {
+  courseId: string;
+  instructorId?: string;
+}) {
   const { user, loading } = useAuth();
   const router = useRouter();
   const { confirm } = useAlertModal();
@@ -25,8 +31,10 @@ export function EnrollButton({ courseId }: { courseId: string }) {
         Đăng nhập để ghi danh
       </Link>
     );
-  if (user.role !== "STUDENT")
-    return <p>Ghi danh khóa học dành cho tài khoản học viên.</p>;
+  if (instructorId?.toLowerCase() === user.id.toLowerCase())
+    return <p>Bạn không thể ghi danh khóa học do mình tạo.</p>;
+  if (user.status === "INACTIVE")
+    return <p>Tài khoản chưa hoạt động không thể ghi danh.</p>;
   if (enrolledUserId === user.id)
     return (
       <div>

@@ -34,6 +34,18 @@ async function Overview({ params }: { params: Promise<{ courseId: string }> }) {
     throw error;
   });
   if (course.status !== "PUBLISHED") notFound();
+  const ownCourse = course.instructorId.toLowerCase() === user.id.toLowerCase();
+  const staffEnrolled =
+    user.role !== "STUDENT" && !ownCourse
+      ? await learningServer
+          .getCourseProgress(courseId)
+          .then(() => true)
+          .catch((error) => {
+            if (error instanceof ApiClientError && error.status === 403)
+              return false;
+            throw error;
+          })
+      : false;
   const outline = await learningServer
     .getCourseOutline(courseId)
     .catch((error) => {
@@ -228,17 +240,25 @@ async function Overview({ params }: { params: Promise<{ courseId: string }> }) {
           <CourseCover src={course.thumbnailUrl} title={course.title} />
           <div className="course-enrollment-content">
             <h2>
-              {outline && user.role === "STUDENT"
+              {outline &&
+              (user.role === "STUDENT" || staffEnrolled) &&
+              !ownCourse
                 ? "Bạn đã ghi danh"
                 : "Ghi danh khóa học"}
             </h2>
-            {outline && user.role === "STUDENT" ? (
+            {outline &&
+            (user.role === "STUDENT" || staffEnrolled) &&
+            !ownCourse ? (
               <Link href={paths.learn(course.id)} className="course-action">
                 Vào học
                 <ArrowRight size={17} aria-hidden="true" />
               </Link>
             ) : (
-              <EnrollButton key={course.id} courseId={course.id} />
+              <EnrollButton
+                key={course.id}
+                courseId={course.id}
+                instructorId={course.instructorId}
+              />
             )}
             <dl className="course-enrollment-facts">
               {level && (

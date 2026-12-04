@@ -137,6 +137,17 @@ export interface CourseReviewData {
   rejectionReason: string | null;
   version: number;
 }
+export interface MyCourseReviewQuery extends PageQuery {
+  decision?: "APPROVE" | "REJECT";
+}
+export interface MyCourseReviewData extends CourseReviewData {
+  course: {
+    title: string;
+    thumbnailUrl: string | null;
+    instructorId: Uuid;
+    status: CourseStatus;
+  } | null;
+}
 /** Learner rating, distinct from the authoring approval review above. */
 export interface CourseRatingReviewData {
   id: Uuid;
@@ -305,11 +316,13 @@ export interface DiscussionData {
   updatedAt: string;
 }
 export interface CreateDiscussionRequest {
+  view?: "LEARNING" | "MANAGEMENT";
   body: string;
   lessonId?: Uuid;
   parentId?: Uuid;
 }
 export interface DiscussionQuery extends PageQuery {
+  view?: "LEARNING" | "MANAGEMENT";
   lessonId?: Uuid;
 }
 export interface UpdateDiscussionRequest extends VersionRequest {

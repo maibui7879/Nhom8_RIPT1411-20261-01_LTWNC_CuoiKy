@@ -6,6 +6,7 @@ import { ApiClientError } from "@/lib/api-client";
 import { paths } from "@/route/paths";
 import { loadStudentDashboard } from "./dashboard.server";
 import { DashboardStats } from "./dashboard-stats";
+import { DashboardHeader } from "./dashboard-header";
 import { DashboardCourseCard } from "./dashboard-course-card";
 import { DashboardActivity } from "./dashboard-activity";
 import { DashboardRefresh } from "./dashboard-refresh";
@@ -13,7 +14,13 @@ import { DashboardError } from "./dashboard-states";
 import type { StudentDashboardData } from "./dashboard.types";
 import "./dashboard.css";
 
-export async function StudentDashboard({ catalog }: { catalog?: ReactNode }) {
+export async function StudentDashboard({
+  catalog,
+  displayName,
+}: {
+  catalog?: ReactNode;
+  displayName?: string;
+}) {
   let data: StudentDashboardData;
   try {
     data = await loadStudentDashboard();
@@ -21,6 +28,7 @@ export async function StudentDashboard({ catalog }: { catalog?: ReactNode }) {
     unstable_rethrow(error);
     return (
       <div className="learning-dashboard-dashboard">
+        <DashboardHeader displayName={displayName} />
         <DashboardError
           status={error instanceof ApiClientError ? error.status : undefined}
           requestId={
@@ -36,6 +44,7 @@ export async function StudentDashboard({ catalog }: { catalog?: ReactNode }) {
   const EmptyIcon = allCompleted ? CheckCircle2 : BookOpen;
   return (
     <div className="learning-dashboard-dashboard">
+      <DashboardHeader displayName={displayName} data={data} />
       <DashboardStats data={data.dashboard} />
       <div className="learning-dashboard-columns">
         <section
@@ -47,7 +56,16 @@ export async function StudentDashboard({ catalog }: { catalog?: ReactNode }) {
             <h2 id="learning-continue-title">
               Tiếp tục học tập <span>{data.remainingCount} khóa</span>
             </h2>
-            <DashboardRefresh />
+            <div className="learning-dashboard-sectionActions">
+              <Link
+                className="learning-dashboard-textAction"
+                href={paths.progress}
+                prefetch={false}
+              >
+                Xem tất cả tiến độ <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+              <DashboardRefresh />
+            </div>
           </div>
           {data.continuing.length ? (
             <>

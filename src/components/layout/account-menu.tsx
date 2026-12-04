@@ -13,9 +13,11 @@ import {
 } from "@/route";
 import { authService } from "@/services/auth.service";
 import { toast } from "@/components/shared/toast";
+import { useAlertModal } from "@/components/modals/alert-modal";
 
 export function AccountMenu({ user }: { user: AuthUser }) {
   const router = useRouter();
+  const { confirm } = useAlertModal();
   const pathname = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
@@ -37,8 +39,19 @@ export function AccountMenu({ user }: { user: AuthUser }) {
   async function logout() {
     if (lock.current) return;
     lock.current = true;
-    setPending(true);
     close();
+    const accepted = await confirm({
+      title: "Đăng xuất?",
+      message: "Bạn có muốn đăng xuất khỏi tài khoản hiện tại?",
+      confirmLabel: "Đăng xuất",
+      cancelLabel: "Hủy",
+    });
+    if (!accepted) {
+      lock.current = false;
+      trigger.current?.focus();
+      return;
+    }
+    setPending(true);
     try {
       await authService.logout();
     } catch (error) {
