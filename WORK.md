@@ -1672,3 +1672,24 @@ Lịch sử main đã nhận trước đó được giữ nguyên khi cập nh�
 Bằng chứng local tại
 `D:/lms/learning-fe-checks/2026-12-04/`: catalog-api.json,
 catalog-typecheck.log, catalog-build.log và catalog-build-final.log.
+
+## INS - Cố định tiêu đề bảng số liệu biểu đồ (04/12/2026)
+
+**Vị trí:** `src/features/learning/reports/reports.css`, áp dụng cho bảng
+trong `LessonTrend` ở `report-charts.tsx` cùng thư mục.
+
+**Thay đổi:** chuyển vùng cuộn từ toàn bộ phần mở rộng sang riêng khung
+bảng, giới hạn cao 320px. Dòng Xem bảng số liệu biểu đồ luôn nằm ngoài vùng
+cuộn; hai tiêu đề Ngày / khoảng ngày UTC và Bài hoàn thành dùng sticky ở
+đầu khung, nền trắng che các dòng đi qua phía dưới. CSS giới hạn trong
+`.learning-reports-data`, giữ nguyên các bảng báo cáo khác và dữ liệu API.
+
+**Ví dụ:** mở bảng của khoảng nhiều ngày rồi cuộn xuống các ngày cuối:
+ngày/số liệu thay đổi theo hàng, còn hai tên cột vẫn hiển thị ở đầu bảng.
+Giảng viên vẫn có thể bấm đóng bảng mà không phải kéo ngược lên đầu.
+
+**Bàn giao:** commit INS riêng trên `feat/learning/progress`, chỉ gồm CSS
+liên quan và mục báo cáo này. Không đưa env, AI agent hoặc các thay đổi
+khác đang giữ local vào commit; không push main. Kiểm tra định dạng CSS,
+WORK và diff đạt; không thêm/chạy test tự động trong lượt này. Chưa xác
+nhận cuộn trực tiếp vì công cụ trình duyệt Codex hiện không kết nối được.
