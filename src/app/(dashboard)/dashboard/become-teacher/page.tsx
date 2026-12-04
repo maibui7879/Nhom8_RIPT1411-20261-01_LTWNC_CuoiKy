@@ -201,7 +201,7 @@ export default function BecomeTeacherPage() {
   if (loading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
-        <Loader2 className="h-7 w-7 animate-spin text-[#0284c7]" />
+        <Loader2 className="h-7 w-7 animate-spin text-[#00738c]" />
       </div>
     );
   }
@@ -216,17 +216,17 @@ export default function BecomeTeacherPage() {
       <div className="mx-auto max-w-5xl space-y-6 pb-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#637381]">
               Không gian giảng viên /{" "}
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-[#192b3c]">
                 Kết quả đăng ký
               </span>
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-3xl font-semibold  text-[#192b3c]">
                 Kết Quả Đăng Ký Giảng Viên
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e2f5f1] px-3 py-1 text-xs font-semibold text-[#1b5a4d]">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Đã phê duyệt
               </span>
@@ -235,22 +235,22 @@ export default function BecomeTeacherPage() {
 
           <Link
             href={paths.instructorCourses}
-            className="rounded-xl bg-[#7cc4e4] px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-xs transition hover:bg-[#5eb5dc]"
+            className="rounded-xl bg-[#00738c] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#005f74]"
           >
             Đi tới Quản lý khóa học
           </Link>
         </div>
 
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#c5e8e0] bg-[#f2faf8] p-5 sm:flex-row sm:items-center">
           <div className="flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#00738c] text-[#1b5a4d]">
               <Award className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-semibold text-[#192b3c]">
                 Chúc mừng! Tài khoản của bạn đã được cấp quyền Giảng viên
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              <p className="mt-1 text-xs leading-relaxed text-[#637381]">
                 Bạn đã hoàn tất quy trình thẩm định năng lực và có thể bắt đầu
                 xây dựng giáo trình, tạo bài kiểm tra và giảng dạy trên Lumina
                 LMS.
@@ -258,46 +258,48 @@ export default function BecomeTeacherPage() {
             </div>
           </div>
           {approvedRequest?.reviewedAt && (
-            <span className="shrink-0 rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800">
+            <span className="shrink-0 rounded-xl border border-[#c5e8e0] bg-white px-3.5 py-2 text-xs font-semibold text-[#1b5a4d]">
               Duyệt lúc {formatDateTimeVi(approvedRequest.reviewedAt)}
             </span>
           )}
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
-          <h3 className="text-base font-bold text-slate-900">
+        <div className="rounded-2xl border border-[#e7edf1] bg-white p-6 shadow-xs">
+          <h3 className="text-base font-semibold text-[#192b3c]">
             Tiến trình xử lý hồ sơ
           </h3>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="flex items-center gap-3.5 rounded-xl bg-emerald-50/60 p-4">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+            <div className="flex items-center gap-3.5 rounded-xl bg-[#f2faf8] p-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#00738c] text-white">
                 <CheckCircle2 className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-900">1. Gửi hồ sơ</p>
-                <p className="text-xs text-slate-500">Đã tiếp nhận thông tin</p>
+                <p className="text-sm font-semibold text-[#192b3c]">
+                  1. Gửi hồ sơ
+                </p>
+                <p className="text-xs text-[#637381]">Đã tiếp nhận thông tin</p>
               </div>
             </div>
-            <div className="flex items-center gap-3.5 rounded-xl bg-emerald-50/60 p-4">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+            <div className="flex items-center gap-3.5 rounded-xl bg-[#f2faf8] p-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#00738c] text-white">
                 <CheckCircle2 className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-900">
+                <p className="text-sm font-semibold text-[#192b3c]">
                   2. Thẩm định chuyên môn
                 </p>
-                <p className="text-xs text-slate-500">Hội đồng đã thông qua</p>
+                <p className="text-xs text-[#637381]">Hội đồng đã thông qua</p>
               </div>
             </div>
-            <div className="flex items-center gap-3.5 rounded-xl bg-emerald-50 p-4">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+            <div className="flex items-center gap-3.5 rounded-xl bg-[#e2f5f1] p-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#00738c] text-white">
                 <Award className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-900">
+                <p className="text-sm font-semibold text-[#192b3c]">
                   3. Cấp quyền Giảng viên
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#637381]">
                   Đã kích hoạt không gian giảng dạy
                 </p>
               </div>
@@ -306,30 +308,30 @@ export default function BecomeTeacherPage() {
         </div>
 
         {parsedApproved && (
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
-            <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <UserCheck className="h-5 w-5 text-[#0284c7]" />
+          <div className="rounded-2xl border border-[#e7edf1] bg-white p-6 shadow-xs">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-[#192b3c]">
+              <UserCheck className="h-5 w-5 text-[#00738c]" />
               <span>Thông tin hồ sơ đã được phê duyệt</span>
             </h3>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-xl bg-[#f8fafc] p-4">
-                <p className="text-[11px] font-bold uppercase text-slate-400">
+              <div className="rounded-xl bg-[#f8fbfc] p-4">
+                <p className="text-[11px] font-semibold text-slate-400">
                   Lĩnh vực chuyên môn
                 </p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">
+                <p className="mt-1 text-sm font-semibold text-[#192b3c]">
                   {parsedApproved.specialty || "Chuyên môn giảng dạy"}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#f8fafc] p-4">
-                <p className="text-[11px] font-bold uppercase text-slate-400">
+              <div className="rounded-xl bg-[#f8fbfc] p-4">
+                <p className="text-[11px] font-semibold text-slate-400">
                   Kinh nghiệm thực tế
                 </p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">
+                <p className="mt-1 text-sm font-semibold text-[#192b3c]">
                   {parsedApproved.experience || "Đã xác minh"}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#f8fafc] p-4">
-                <p className="text-[11px] font-bold uppercase text-slate-400">
+              <div className="rounded-xl bg-[#f8fbfc] p-4">
+                <p className="text-[11px] font-semibold text-slate-400">
                   Liên kết hồ sơ năng lực
                 </p>
                 {parsedApproved.portfolioUrl ? (
@@ -337,7 +339,7 @@ export default function BecomeTeacherPage() {
                     href={parsedApproved.portfolioUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-[#0284c7] hover:underline"
+                    className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-[#00738c] hover:underline"
                   >
                     <span className="truncate">
                       {parsedApproved.portfolioUrl}
@@ -345,15 +347,15 @@ export default function BecomeTeacherPage() {
                     <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                   </a>
                 ) : (
-                  <p className="mt-1 text-sm text-slate-500">Không đính kèm</p>
+                  <p className="mt-1 text-sm text-[#637381]">Không đính kèm</p>
                 )}
               </div>
             </div>
-            <div className="mt-4 rounded-xl bg-[#f8fafc] p-4">
-              <p className="text-[11px] font-bold uppercase text-slate-400">
+            <div className="mt-4 rounded-xl bg-[#f8fbfc] p-4">
+              <p className="text-[11px] font-semibold text-slate-400">
                 Giới thiệu bản thân và lý do giảng dạy
               </p>
-              <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-700">
+              <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-[#425563]">
                 {parsedApproved.bioAndReason}
               </p>
             </div>
@@ -371,96 +373,98 @@ export default function BecomeTeacherPage() {
       <div className="mx-auto max-w-5xl space-y-6 pb-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#637381]">
               Không gian học viên /{" "}
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-[#192b3c]">
                 Theo dõi hồ sơ
               </span>
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-3xl font-semibold  text-[#192b3c]">
                 Hồ Sơ Đăng Ký Giảng Viên
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f4f7f9] px-3 py-1 text-xs font-semibold text-[#425563]">
                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
                 Đang chờ duyệt
               </span>
             </div>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1.5 text-xs text-[#637381]">
             <Clock className="h-3.5 w-3.5" />
             Nộp lúc {formatDateTimeVi(pendingRequest.createdAt)}
           </span>
         </div>
 
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-5 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#dce5ec] bg-[#f8fbfc] p-5 sm:flex-row sm:items-center">
           <div className="flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e7edf1] text-[#192b3c] text-[#425563]">
               <Hourglass className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-semibold text-[#192b3c]">
                 Hồ sơ đang được xét duyệt
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              <p className="mt-1 text-xs leading-relaxed text-[#637381]">
                 Ban thẩm định chuyên môn đang xem xét hồ sơ và minh chứng năng
                 lực của bạn. Kết quả sẽ phản hồi trong 24 đến 48 giờ làm việc.
               </p>
             </div>
           </div>
 
-          <span className="shrink-0 rounded-xl border border-amber-200 bg-white px-3.5 py-2 text-xs font-semibold text-amber-800">
+          <span className="shrink-0 rounded-xl border border-[#dce5ec] bg-white px-3.5 py-2 text-xs font-semibold text-[#425563]">
             Dự kiến: 24h - 48h
           </span>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
+        <div className="rounded-2xl border border-[#e7edf1] bg-white p-6 shadow-xs">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-slate-900">
+            <h3 className="text-base font-semibold text-[#192b3c]">
               Tiến trình xử lý hồ sơ
             </h3>
-            <span className="rounded-full bg-[#e0f2fe] px-3 py-1 text-xs font-semibold text-[#0369a1]">
+            <span className="rounded-full bg-[#e1f4f7] px-3 py-1 text-xs font-semibold text-[#00657d]">
               Bước 2/3: Đang xét duyệt
             </span>
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="flex items-center gap-3.5 rounded-xl bg-emerald-50/60 p-4">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+            <div className="flex items-center gap-3.5 rounded-xl bg-[#f2faf8] p-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#00738c] text-white">
                 <CheckCircle2 className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-900">1. Gửi hồ sơ</p>
-                <p className="text-xs text-slate-500">
+                <p className="text-sm font-semibold text-[#192b3c]">
+                  1. Gửi hồ sơ
+                </p>
+                <p className="text-xs text-[#637381]">
                   Hoàn tất lúc {formatDateTimeVi(pendingRequest.createdAt)}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3.5 rounded-xl bg-amber-50 p-4">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-600 text-white">
+            <div className="flex items-center gap-3.5 rounded-xl bg-[#f4f7f9] p-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e7edf1] text-[#192b3c] text-white">
                 <Clock className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-900">
+                <p className="text-sm font-semibold text-[#192b3c]">
                   2. Đang xét duyệt
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#637381]">
                   Hội đồng sư phạm đối soát
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-3.5 rounded-xl bg-slate-50 p-4">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-500">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[#637381]">
                 <Award className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-900">
+                <p className="text-sm font-semibold text-[#192b3c]">
                   3. Cấp quyền Giảng viên
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#637381]">
                   Kích hoạt không gian giảng dạy
                 </p>
               </div>
@@ -469,62 +473,62 @@ export default function BecomeTeacherPage() {
         </div>
 
         {/* Tóm tắt đầy đủ toàn bộ thông tin đã điền ở màn đăng ký */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-5">
-          <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <UserCheck className="h-5 w-5 text-[#0284c7]" />
+        <div className="rounded-2xl border border-[#e7edf1] bg-white p-6 shadow-xs space-y-5">
+          <h3 className="flex items-center gap-2 text-base font-semibold text-[#192b3c]">
+            <UserCheck className="h-5 w-5 text-[#00738c]" />
             <span>Tóm tắt thông tin hồ sơ đã nộp</span>
           </h3>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-100 bg-[#f8fafc] p-4">
-              <p className="text-[11px] font-bold uppercase text-slate-400">
+            <div className="rounded-xl border border-slate-100 bg-[#f8fbfc] p-4">
+              <p className="text-[11px] font-semibold text-slate-400">
                 Họ và tên ứng viên
               </p>
-              <p className="mt-1 text-sm font-bold text-slate-900">
+              <p className="mt-1 text-sm font-semibold text-[#192b3c]">
                 {profile?.displayName}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-100 bg-[#f8fafc] p-4">
-              <p className="text-[11px] font-bold uppercase text-slate-400">
+            <div className="rounded-xl border border-slate-100 bg-[#f8fbfc] p-4">
+              <p className="text-[11px] font-semibold text-slate-400">
                 Email liên hệ
               </p>
-              <p className="mt-1 text-sm font-semibold text-slate-800">
+              <p className="mt-1 text-sm font-semibold text-[#192b3c]">
                 {profile?.email}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-100 bg-[#f8fafc] p-4">
-              <p className="text-[11px] font-bold uppercase text-slate-400">
+            <div className="rounded-xl border border-slate-100 bg-[#f8fbfc] p-4">
+              <p className="text-[11px] font-semibold text-slate-400">
                 Số điện thoại
               </p>
-              <p className="mt-1 text-sm font-semibold text-slate-800">
+              <p className="mt-1 text-sm font-semibold text-[#192b3c]">
                 {profile?.phoneNumber || "Chưa cập nhật"}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-sky-100 bg-sky-50/40 p-4">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#0284c7]">
+            <div className="rounded-xl border border-[#d5e3ea] bg-[#f8fbfc] p-4">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#00738c]">
                 <Layers className="h-3.5 w-3.5" />
                 <span>Lĩnh vực chuyên môn</span>
               </p>
-              <p className="mt-1.5 text-sm font-semibold text-slate-900">
+              <p className="mt-1.5 text-sm font-semibold text-[#192b3c]">
                 {parsedPending.specialty || "Chưa phân loại"}
               </p>
             </div>
 
-            <div className="rounded-xl border border-sky-100 bg-sky-50/40 p-4">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#0284c7]">
+            <div className="rounded-xl border border-[#d5e3ea] bg-[#f8fbfc] p-4">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#00738c]">
                 <Briefcase className="h-3.5 w-3.5" />
                 <span>Kinh nghiệm thực tế</span>
               </p>
-              <p className="mt-1.5 text-sm font-semibold text-slate-900">
+              <p className="mt-1.5 text-sm font-semibold text-[#192b3c]">
                 {parsedPending.experience || "Chưa cung cấp"}
               </p>
             </div>
 
-            <div className="rounded-xl border border-sky-100 bg-sky-50/40 p-4">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#0284c7]">
+            <div className="rounded-xl border border-[#d5e3ea] bg-[#f8fbfc] p-4">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#00738c]">
                 <Link2 className="h-3.5 w-3.5" />
                 <span>Liên kết hồ sơ năng lực</span>
               </p>
@@ -533,23 +537,23 @@ export default function BecomeTeacherPage() {
                   href={parsedPending.portfolioUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-[#0284c7] hover:underline"
+                  className="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-[#00738c] hover:underline"
                 >
                   <span className="truncate">{parsedPending.portfolioUrl}</span>
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                 </a>
               ) : (
-                <p className="mt-1.5 text-sm text-slate-500">Không đính kèm</p>
+                <p className="mt-1.5 text-sm text-[#637381]">Không đính kèm</p>
               )}
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200/80 bg-[#f8fafc] p-4">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-slate-500">
-              <FileText className="h-3.5 w-3.5 text-[#0284c7]" />
+          <div className="rounded-xl border border-[#e7edf1] bg-[#f8fbfc] p-4">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#637381]">
+              <FileText className="h-3.5 w-3.5 text-[#00738c]" />
               <span>Giới thiệu bản thân và lý do giảng dạy</span>
             </p>
-            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700">
+            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#425563]">
               {parsedPending.bioAndReason}
             </p>
           </div>
@@ -564,22 +568,22 @@ export default function BecomeTeacherPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#0284c7]">
+            <span className="text-xs font-semibold  text-[#00738c]">
               CHƯƠNG TRÌNH GIẢNG VIÊN LUMINA
             </span>
-            <span className="rounded-full bg-[#eef2ff] px-2.5 py-0.5 text-xs font-medium text-slate-600">
+            <span className="rounded-full bg-[#f4f7f9] px-2.5 py-0.5 text-xs font-medium text-[#637381]">
               Chưa gửi yêu cầu
             </span>
           </div>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
+          <h1 className="mt-1 text-3xl font-semibold  text-[#192b3c]">
             Đăng ký trở thành Giảng viên
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-[#637381]">
             Hoàn tất thông tin bên dưới để bắt đầu giảng dạy và xây dựng cộng
             đồng học viên cùng Lumina LMS.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+        <span className="inline-flex items-center gap-1.5 text-xs text-[#637381]">
           <Clock className="h-3.5 w-3.5" />
           Xét duyệt trong 24 - 48 giờ
         </span>
@@ -589,11 +593,11 @@ export default function BecomeTeacherPage() {
         <div
           className={`rounded-2xl border p-4 text-xs ${
             latestRequest.status === "REJECTED"
-              ? "border-rose-200 bg-rose-50/80 text-rose-800"
-              : "border-sky-200 bg-sky-50/80 text-sky-900"
+              ? "border-[#f2c6cc] bg-[#fdf2f4] text-[#a02236]"
+              : "border-[#d5e3ea] bg-[#f1f8fa] text-sky-900"
           }`}
         >
-          <p className="font-bold">
+          <p className="font-semibold">
             {latestRequest.status === "REJECTED"
               ? `Hồ sơ gần nhất (${formatDateTimeVi(latestRequest.createdAt)}) chưa được phê duyệt.`
               : "Tài khoản của bạn hiện đang ở vai trò Học viên."}
@@ -612,17 +616,17 @@ export default function BecomeTeacherPage() {
       <form
         onSubmit={handleSubmit(onSubmit)}
         noValidate
-        className="space-y-6 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8"
+        className="space-y-6 rounded-2xl border border-[#e7edf1] bg-white p-6 shadow-xs sm:p-8"
       >
         <div className="space-y-4">
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <UserCheck className="h-5 w-5 text-[#0284c7]" />
+          <h2 className="flex items-center gap-2 text-base font-semibold text-[#192b3c]">
+            <UserCheck className="h-5 w-5 text-[#00738c]" />
             <span>Thông tin người hướng dẫn</span>
           </h2>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#425563]">
                 Họ và tên
               </label>
               <input
@@ -631,12 +635,12 @@ export default function BecomeTeacherPage() {
                 readOnly
                 tabIndex={-1}
                 title="Thông tin cố định theo hồ sơ tài khoản"
-                className="w-full cursor-not-allowed select-none rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm text-slate-500 outline-none"
+                className="w-full cursor-not-allowed select-none rounded-xl border border-[#e7edf1] bg-slate-100 px-3.5 py-2.5 text-sm text-[#637381] outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#425563]">
                 Email liên hệ
               </label>
               <div className="relative">
@@ -647,7 +651,7 @@ export default function BecomeTeacherPage() {
                   readOnly
                   tabIndex={-1}
                   title="Thông tin cố định theo hồ sơ tài khoản"
-                  className="w-full cursor-not-allowed select-none rounded-xl border border-slate-200 bg-slate-100 py-2.5 pl-10 pr-3.5 text-sm text-slate-500 outline-none"
+                  className="w-full cursor-not-allowed select-none rounded-xl border border-[#e7edf1] bg-slate-100 py-2.5 pl-10 pr-3.5 text-sm text-[#637381] outline-none"
                 />
               </div>
             </div>
@@ -655,7 +659,7 @@ export default function BecomeTeacherPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#425563]">
                 Số điện thoại
               </label>
               <div className="relative">
@@ -666,7 +670,7 @@ export default function BecomeTeacherPage() {
                   readOnly
                   tabIndex={-1}
                   title="Cập nhật số điện thoại tại trang Hồ sơ cá nhân"
-                  className="w-full cursor-not-allowed select-none rounded-xl border border-slate-200 bg-slate-100 py-2.5 pl-10 pr-3.5 text-sm text-slate-500 outline-none"
+                  className="w-full cursor-not-allowed select-none rounded-xl border border-[#e7edf1] bg-slate-100 py-2.5 pl-10 pr-3.5 text-sm text-[#637381] outline-none"
                 />
               </div>
             </div>
@@ -674,7 +678,7 @@ export default function BecomeTeacherPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="portfolioLink"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-[#425563]"
               >
                 Liên kết hồ sơ năng lực
               </label>
@@ -685,11 +689,11 @@ export default function BecomeTeacherPage() {
                   type="url"
                   {...register("portfolioLink")}
                   placeholder="https://github.com/ten-nguoi-dung"
-                  className="w-full rounded-xl border border-slate-200 bg-[#eef2ff]/60 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 outline-none focus:border-[#38bdf8] focus:bg-white"
+                  className="w-full rounded-xl border border-[#e7edf1] bg-[#f4f7f9]/60 py-2.5 pl-10 pr-3.5 text-sm text-[#192b3c] outline-none focus:border-[#00738c] focus:bg-white"
                 />
               </div>
               {errors.portfolioLink && (
-                <p role="alert" className="text-xs font-medium text-red-600">
+                <p role="alert" className="text-xs font-medium text-[#a02236]">
                   {errors.portfolioLink.message}
                 </p>
               )}
@@ -698,8 +702,8 @@ export default function BecomeTeacherPage() {
         </div>
 
         <div className="space-y-4 border-t border-slate-100 pt-6">
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <GraduationCap className="h-5 w-5 text-[#0284c7]" />
+          <h2 className="flex items-center gap-2 text-base font-semibold text-[#192b3c]">
+            <GraduationCap className="h-5 w-5 text-[#00738c]" />
             <span>Năng lực và chuyên môn</span>
           </h2>
 
@@ -707,14 +711,14 @@ export default function BecomeTeacherPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="specialty"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-[#425563]"
               >
                 Lĩnh vực chuyên môn chính
               </label>
               <select
                 id="specialty"
                 {...register("specialty")}
-                className="w-full rounded-xl border border-slate-200 bg-[#eef2ff]/60 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-[#38bdf8] focus:bg-white"
+                className="w-full rounded-xl border border-[#e7edf1] bg-[#f4f7f9]/60 px-3.5 py-2.5 text-sm text-[#192b3c] outline-none focus:border-[#00738c] focus:bg-white"
               >
                 {SPECIALTIES.map((sp) => (
                   <option key={sp} value={sp}>
@@ -727,7 +731,7 @@ export default function BecomeTeacherPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="experience"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-[#425563]"
               >
                 Số năm kinh nghiệm
               </label>
@@ -738,11 +742,11 @@ export default function BecomeTeacherPage() {
                   type="text"
                   {...register("experience")}
                   placeholder="Ví dụ: 5 năm kỹ sư phát triển phần mềm"
-                  className="w-full rounded-xl border border-slate-200 bg-[#eef2ff]/60 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 outline-none focus:border-[#38bdf8] focus:bg-white"
+                  className="w-full rounded-xl border border-[#e7edf1] bg-[#f4f7f9]/60 py-2.5 pl-10 pr-3.5 text-sm text-[#192b3c] outline-none focus:border-[#00738c] focus:bg-white"
                 />
               </div>
               {errors.experience && (
-                <p role="alert" className="text-xs font-medium text-red-600">
+                <p role="alert" className="text-xs font-medium text-[#a02236]">
                   {errors.experience.message}
                 </p>
               )}
@@ -752,7 +756,7 @@ export default function BecomeTeacherPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="bioAndReason"
-              className="block text-xs font-semibold text-slate-700"
+              className="block text-xs font-semibold text-[#425563]"
             >
               Giới thiệu bản thân và lý do giảng dạy{" "}
               <span className="text-red-500">*</span>
@@ -763,12 +767,12 @@ export default function BecomeTeacherPage() {
               maxLength={MAX_REASON_LENGTH}
               {...register("bioAndReason")}
               placeholder="Chia sẻ kinh nghiệm làm việc, dự án tiêu biểu và định hướng khóa học bạn dự định xây dựng trên Lumina LMS..."
-              className="w-full rounded-xl border border-slate-200 bg-[#eef2ff]/60 p-3.5 text-sm text-slate-900 outline-none transition focus:border-[#38bdf8] focus:bg-white focus:ring-2 focus:ring-[#38bdf8]/20"
+              className="w-full rounded-xl border border-[#e7edf1] bg-[#f4f7f9]/60 p-3.5 text-sm text-[#192b3c] outline-none transition focus:border-[#00738c] focus:bg-white focus:ring-2 focus:ring-[#00738c]/20"
             />
             <div className="flex items-center justify-between text-[11px]">
               <div>
                 {errors.bioAndReason ? (
-                  <span role="alert" className="font-medium text-red-600">
+                  <span role="alert" className="font-medium text-[#a02236]">
                     {errors.bioAndReason.message}
                   </span>
                 ) : (
@@ -778,7 +782,7 @@ export default function BecomeTeacherPage() {
               <span
                 className={`font-medium ${
                   bioValue.trim().length >= 20
-                    ? "text-emerald-600"
+                    ? "text-[#1b5a4d]"
                     : "text-slate-400"
                 }`}
               >
@@ -789,23 +793,23 @@ export default function BecomeTeacherPage() {
         </div>
 
         <div className="space-y-1.5">
-          <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-[#eef2ff]/60 px-4 py-3 text-xs text-slate-700">
+          <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-[#f4f7f9]/60 px-4 py-3 text-xs text-[#425563]">
             <input
               type="checkbox"
               {...register("agreed")}
-              className="h-4 w-4 rounded border-slate-300 text-[#0284c7]"
+              className="h-4 w-4 rounded border-slate-300 text-[#00738c]"
             />
             <span>
               Tôi cam kết thông tin khai báo là chính xác và tuân thủ{" "}
-              <strong className="text-[#0284c7]">quy chuẩn đào tạo</strong> cùng{" "}
-              <strong className="text-[#0284c7]">
+              <strong className="text-[#00738c]">quy chuẩn đào tạo</strong> cùng{" "}
+              <strong className="text-[#00738c]">
                 quy chế cộng đồng Lumina LMS
               </strong>
               .
             </span>
           </label>
           {errors.agreed && (
-            <p role="alert" className="text-xs font-medium text-red-600">
+            <p role="alert" className="text-xs font-medium text-[#a02236]">
               {errors.agreed.message}
             </p>
           )}
@@ -814,7 +818,7 @@ export default function BecomeTeacherPage() {
         {serverError && (
           <div
             role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700"
+            className="rounded-xl border border-[#f2c6cc] bg-[#fdf2f4] px-4 py-3 text-xs font-medium text-[#a02236]"
           >
             {serverError}
           </div>
@@ -823,14 +827,14 @@ export default function BecomeTeacherPage() {
         <div className="flex items-center justify-between pt-2">
           <Link
             href={paths.profile}
-            className="rounded-xl bg-[#eef2ff] px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200/70"
+            className="rounded-xl bg-[#f4f7f9] px-4 py-2.5 text-xs font-semibold text-[#425563] hover:bg-slate-200/70"
           >
             Cập nhật Hồ sơ trước
           </Link>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#7cc4e4] px-6 py-3 text-sm font-semibold text-slate-900 shadow-xs transition hover:bg-[#5eb5dc] disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#00738c] px-6 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#005f74] disabled:opacity-60"
           >
             {isSubmitting ? (
               <Loader2 className="h-4 w-4 animate-spin" />

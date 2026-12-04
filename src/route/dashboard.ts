@@ -203,6 +203,13 @@ export const teacherRequestDetailRoute: DashboardRoute = {
   roles: ["ADMIN"],
 };
 
+export const publicUserProfileRoute: DashboardRoute = {
+  title: "Hồ sơ thành viên",
+  href: "/dashboard/users/[userId]",
+  description: "Thông tin công khai và các khóa học giảng dạy.",
+  icon: UserRound,
+};
+
 export function getDashboardRoute(href: string) {
   return (
     dashboardRoutes.find((route) => route.href === href) ??
@@ -210,7 +217,9 @@ export function getDashboardRoute(href: string) {
       ? courseDetailRoute
       : /^\/dashboard\/admin\/teacher-requests\/[^/]+$/.test(href)
         ? teacherRequestDetailRoute
-        : undefined)
+        : /^\/dashboard\/users\/[^/]+$/.test(href)
+          ? publicUserProfileRoute
+          : undefined)
   );
 }
 

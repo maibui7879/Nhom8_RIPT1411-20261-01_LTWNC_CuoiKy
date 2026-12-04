@@ -3058,7 +3058,6 @@
   }
 }
 
-<<<<<<< HEAD
 .course-discussions {
   min-width: 0;
   margin-top: 24px;
@@ -3074,18 +3073,10 @@
 }
 .discussion-heading,
 .discussion-entry-heading {
-=======
-.my-learning-page {
-  max-width: 1280px;
-  margin-inline: auto;
-}
-.my-learning-heading {
->>>>>>> de21afd (fix bug)
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-<<<<<<< HEAD
   gap: 12px;
 }
 .discussion-heading h2 {
@@ -4163,184 +4154,6 @@
   outline-offset: 3px;
 }
 @media (max-width: 600px) {
-=======
-  gap: 16px;
-  margin-bottom: 28px;
-}
-.my-learning-heading h1 {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 26px;
-  font-weight: 500;
-}
-.my-learning-heading h1 > span {
-  font-size: 14px;
-  color: #536477;
-  font-weight: 400;
-}
-.my-learning-heading > a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.my-learning-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-.my-learning-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.my-learning-filters button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 10px 12px;
-  border-radius: 6px;
-  color: #536477;
-  font-size: 13px;
-  cursor: pointer;
-}
-.my-learning-filters button > span {
-  font-size: 12px;
-}
-.my-learning-filters button[aria-pressed="true"] {
-  background: #dff1f5;
-  color: #006a80;
-  font-weight: 500;
-}
-.my-learning-filters button:hover {
-  background: #edf7f8;
-}
-.my-learning-search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid #cbd7e2;
-  border-radius: 6px;
-  background: #fff;
-  color: #536477;
-}
-.my-learning-search input {
-  width: 200px;
-  min-width: 0;
-  padding-block: 10px;
-  background: transparent;
-  font-size: 13px;
-  outline: none;
-}
-.my-learning-search:focus-within {
-  outline: 2px solid #00748c;
-  outline-offset: 2px;
-}
-.my-learning-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: 24px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-.my-learning-card {
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid #dce4ec;
-  border-radius: 8px;
-  background: #fff;
-  display: flex;
-  flex-direction: column;
-}
-.my-learning-card .course-cover {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  height: auto;
-  overflow: hidden;
-}
-.my-learning-card .course-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.my-learning-card-body {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  align-items: start;
-  padding: 20px;
-  gap: 14px;
-}
-.my-learning-status {
-  color: #536477;
-  font-size: 12px;
-}
-.my-learning-status.is-completed {
-  color: #23734b;
-}
-.my-learning-card h2 {
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.my-learning-progress {
-  width: 100%;
-  margin-top: auto;
-  padding-top: 8px;
-}
-.my-learning-progress > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  color: #536477;
-  font-size: 12px;
-}
-.my-learning-progress strong {
-  color: #00748c;
-  font-weight: 500;
-}
-.my-learning-progress progress {
-  width: 100%;
-  height: 6px;
-  margin-block: 10px 8px;
-  accent-color: #00748c;
-}
-.my-learning-progress p {
-  font-size: 12px;
-  color: #536477;
-}
-.my-learning-action {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  padding-top: 12px;
-  border-top: 1px solid #e7edf2;
-  color: #00748c;
-  font-size: 13px;
-  font-weight: 500;
-}
-.my-learning-more {
-  display: block;
-  margin: 24px auto 0;
-}
-.my-learning-page button:focus-visible,
-.my-learning-page a:focus-visible {
-  outline: 2px solid #00748c;
-  outline-offset: 3px;
-}
-@media (max-width: 600px) {
->>>>>>> de21afd (fix bug)
   .my-learning-heading h1 {
     font-size: 22px;
   }
@@ -4354,7 +4167,6 @@
   .my-learning-grid {
     gap: 16px;
   }
-<<<<<<< HEAD
   .my-learning-card {
     grid-template-columns: 96px minmax(0, 1fr);
     align-items: start;
@@ -4364,8 +4176,6 @@
   .my-learning-card .course-instructor-avatar {
     display: none;
   }
-=======
->>>>>>> de21afd (fix bug)
 }
 .course-patch-notices {
   margin: 20px 0;
