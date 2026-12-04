@@ -257,6 +257,7 @@ export function CoursePlayer({
                 <CourseDiscussions
                   key={courseId}
                   courseId={courseId}
+                  view={instructor ? "MANAGEMENT" : "LEARNING"}
                   title="Tất cả thảo luận"
                   chapters={chapters}
                 />
@@ -519,6 +520,7 @@ export function CoursePlayer({
                   <CourseDiscussions
                     key={item!.lessonId}
                     courseId={courseId}
+                    view={instructor ? "MANAGEMENT" : "LEARNING"}
                     lessonId={item!.lessonId}
                     title="Hỏi đáp bài học"
                     chapters={chapters}

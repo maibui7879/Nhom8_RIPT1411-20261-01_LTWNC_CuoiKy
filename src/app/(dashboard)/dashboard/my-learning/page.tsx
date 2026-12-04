@@ -10,7 +10,7 @@ import { LoadingSpinner } from "@/components/shared/loading-spinner";
 export const metadata = { title: "Khóa học của tôi" };
 
 async function Courses() {
-  await requireUser(paths.myLearning, ["STUDENT"]);
+  await requireUser(paths.myLearning, ["STUDENT", "INSTRUCTOR", "ADMIN"]);
   const { courses } = await dashboardServer.student();
   const items = await Promise.all(
     courses.map(async (course) => {

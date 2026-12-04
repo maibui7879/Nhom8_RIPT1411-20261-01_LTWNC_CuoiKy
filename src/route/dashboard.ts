@@ -147,13 +147,20 @@ const navigationByRole: Record<UserRole, NavigationItem[]> = {
 // Each menu item is declared above once. Derive access rules from the same
 // role groups so sidebar and server guards cannot drift apart.
 const sidebarRoutes = new Map<string, DashboardRoute>();
+const learnerPaths: readonly string[] = [
+  paths.myLearning,
+  paths.progress,
+  "/dashboard/certificates",
+];
 for (const role of Object.keys(navigationByRole) as UserRole[]) {
   for (const item of navigationByRole[role]) {
     const existing = sidebarRoutes.get(item.href);
     const roles = [...(existing?.sidebarRoles ?? []), role];
     sidebarRoutes.set(item.href, {
       ...item,
-      roles,
+      roles: learnerPaths.includes(item.href)
+        ? ["STUDENT", "INSTRUCTOR", "ADMIN"]
+        : roles,
       sidebarRoles: roles,
     });
   }

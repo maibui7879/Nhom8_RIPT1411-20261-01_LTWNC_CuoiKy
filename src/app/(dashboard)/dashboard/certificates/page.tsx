@@ -12,7 +12,11 @@ async function CertificatesContent({
     courseId?: string | string[];
   }>;
 }) {
-  const user = await requireUser("/dashboard/certificates", ["STUDENT"]);
+  const user = await requireUser("/dashboard/certificates", [
+    "STUDENT",
+    "INSTRUCTOR",
+    "ADMIN",
+  ]);
   const params = await searchParams;
   const uuid = (value: string | string[] | undefined) =>
     typeof value === "string" &&

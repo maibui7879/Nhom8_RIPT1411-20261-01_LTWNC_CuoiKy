@@ -4326,6 +4326,58 @@
   display: grid;
   gap: 12px;
 }
+.admin-review-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid #dfe6ef;
+}
+.admin-review-navigation a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-bottom: 2px solid transparent;
+  color: #536477;
+  font-size: 13px;
+}
+.admin-review-navigation a[aria-current="page"] {
+  border-bottom-color: #00748c;
+  color: #006477;
+  font-weight: 500;
+}
+.admin-review-navigation a:hover {
+  background: #edf7f8;
+}
+.admin-review-personal-history .admin-review-history-version {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #536477;
+}
+.admin-review-history-reason {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.admin-review-history-reason summary {
+  cursor: pointer;
+  color: #854343;
+}
+.admin-review-history-reason p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.admin-review-personal-history > li > .dashboard-text-link {
+  font-size: 12px;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .admin-review-navigation a,
+  .admin-review-history-reason summary {
+    min-height: 44px;
+  }
+}
 .admin-review-queue > li {
   display: grid;
   grid-template-columns: 150px minmax(0, 1fr) auto;

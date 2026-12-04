@@ -19,9 +19,10 @@ export async function loadQuizQuestions(
   }
 }
 export const quizSkillsApi = {
-  list(courseId: string) {
+  list(courseId: string, view: "LEARNING" | "MANAGEMENT" = "MANAGEMENT") {
     return authenticatedApiRequest<ApiResponse<CourseSkillsData>>(
       `/api/v1/learning/courses/${encodeURIComponent(courseId)}/skills`,
+      { query: { view } },
     );
   },
   create(courseId: string, body: CreateCourseSkillRequest) {

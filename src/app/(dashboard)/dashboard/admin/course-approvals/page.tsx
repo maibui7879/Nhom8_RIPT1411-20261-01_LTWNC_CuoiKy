@@ -7,17 +7,24 @@ import { paths } from "@/route/paths";
 import { CourseCover } from "@/components/courses/course-cover";
 import { CourseInstructor } from "@/components/courses/course-instructor";
 import Loading from "@/app/loading";
+import {
+  AdminReviewNavigation,
+  AdminReviewPersonalHistory,
+} from "@/components/courses/admin-review-personal-history";
 
 export const metadata = { title: "Duyệt khóa học" };
 async function Queue({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; view?: string }>;
 }) {
   await requireUser(paths.courseApprovals, ["ADMIN"]);
   const search = await searchParams;
   const parsed = Number(search.page);
   const page = Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
+  if (search.view === "approved" || search.view === "rejected") {
+    return <AdminReviewPersonalHistory view={search.view} page={page} />;
+  }
   const data = await courseReviewServer
     .listQueue({ page, limit: 12 })
     .catch(() => null);
@@ -27,6 +34,7 @@ async function Queue({
         <h1>Duyệt khóa học</h1>
         {data && <span>{data.total} yêu cầu chờ duyệt</span>}
       </header>
+      <AdminReviewNavigation view="pending" />
       {!data ? (
         <section className="admin-review-empty" role="alert">
           <h2>Không tải được yêu cầu duyệt</h2>
@@ -114,7 +122,7 @@ async function Queue({
   );
 }
 export default function Page(props: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; view?: string }>;
 }) {
   return (
     <Suspense fallback={<Loading />}>

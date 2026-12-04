@@ -7,9 +7,21 @@ import type {
   CourseOutlineData,
   CourseReviewData,
   CourseRevisionData,
+  MyCourseReviewData,
+  MyCourseReviewQuery,
 } from "@/lib/contracts/course";
 
 export const courseReviewServer = {
+  async listMyReviews(
+    query: MyCourseReviewQuery,
+  ): Promise<PageData<MyCourseReviewData>> {
+    return (
+      await serverApiRequest<ApiResponse<PageData<MyCourseReviewData>>>(
+        "/api/v1/admin/courses/my-reviews",
+        { query },
+      )
+    ).data;
+  },
   async listQueue(query: PageQuery): Promise<PageData<CourseData>> {
     return (
       await serverApiRequest<ApiResponse<PageData<CourseData>>>(

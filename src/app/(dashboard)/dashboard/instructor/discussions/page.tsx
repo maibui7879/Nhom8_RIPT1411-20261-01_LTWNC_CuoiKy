@@ -12,7 +12,7 @@ async function LegacyDiscussions({
 }) {
   await requireUser(paths.instructorCourses, ["INSTRUCTOR"]);
   const { courseId } = await searchParams;
-  redirect(
+  return redirect(
     courseId && z.uuid().safeParse(courseId).success
       ? paths.manageCourse(courseId)
       : paths.instructorCourses,

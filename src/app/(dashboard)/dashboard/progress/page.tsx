@@ -9,7 +9,11 @@ import {
 export const metadata = { title: "Tiến độ học tập" };
 
 async function ProgressContent() {
-  const user = await requireUser(paths.progress, ["STUDENT"]);
+  const user = await requireUser(paths.progress, [
+    "STUDENT",
+    "INSTRUCTOR",
+    "ADMIN",
+  ]);
   return (
     <div className="dashboard-page">
       <Suspense
