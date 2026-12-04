@@ -347,6 +347,33 @@
   cursor: wait;
   color: #5f6b78;
 }
+.learning-dashboard-refreshControl {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.learning-dashboard-refreshFeedback {
+  color: #536b7e;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.learning-dashboard-refreshFeedback:empty {
+  display: none;
+}
+.learning-dashboard-refreshSpinning {
+  animation: learning-dashboard-refresh-spin 0.9s linear infinite;
+}
+@keyframes learning-dashboard-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .learning-dashboard-refreshSpinning {
+    animation: none;
+  }
+}
 .learning-dashboard-dashboard a:focus-visible,
 .learning-dashboard-dashboard button:focus-visible {
   outline: 2px solid #087e98;
