@@ -19,6 +19,7 @@ import { ApiClientError } from "@/lib/api-client";
 import { uploadAvatarImage } from "@/lib/cloudinary/avatar-image";
 import { roleLabels } from "@/route/dashboard";
 import { paths } from "@/route/paths";
+import { useAuthStore } from "@/store/auth-store";
 
 function formatDateVi(iso: string | null | undefined): string {
   if (!iso) return "Chưa cập nhật";
@@ -47,11 +48,13 @@ export default function ProfilePage() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Form state khi bật chế độ chỉnh sửa
   const [displayName, setDisplayName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [gender, setGender] = useState<UserGender | "">("");
@@ -70,6 +73,8 @@ export default function ProfilePage() {
 
   const syncFormFromProfile = useCallback((data: UserProfile) => {
     setDisplayName(data.displayName ?? "");
+    setFirstName(data.firstName ?? "");
+    setLastName(data.lastName ?? "");
     setPhoneNumber(data.phoneNumber ?? "");
     setDateOfBirth(formatDateInput(data.dateOfBirth));
     setGender(data.gender ?? "");
@@ -139,20 +144,82 @@ export default function ProfilePage() {
     }
   };
 
+  const validateProfileForm = (): boolean => {
+    const nextErrors: Record<string, string> = {};
+
+    if (!firstName.trim()) {
+      nextErrors.firstName = "Vui lòng nhập họ và tên đệm.";
+    } else if (firstName.trim().length > 50) {
+      nextErrors.firstName = "Họ và tên đệm tối đa 50 ký tự.";
+    }
+
+    if (!lastName.trim()) {
+      nextErrors.lastName = "Vui lòng nhập tên chính.";
+    } else if (lastName.trim().length > 50) {
+      nextErrors.lastName = "Tên chính tối đa 50 ký tự.";
+    }
+
+    if (!displayName.trim()) {
+      nextErrors.displayName = "Vui lòng nhập tên hiển thị.";
+    } else if (
+      displayName.trim().length < 2 ||
+      displayName.trim().length > 100
+    ) {
+      nextErrors.displayName = "Tên hiển thị phải từ 2 đến 100 ký tự.";
+    }
+
+    if (
+      phoneNumber.trim() &&
+      !/^[0-9+\s().-]{8,20}$/.test(phoneNumber.trim())
+    ) {
+      nextErrors.phoneNumber =
+        "Số điện thoại không hợp lệ (8–20 chữ số, ví dụ: 0912345678).";
+    }
+
+    if (dateOfBirth) {
+      const dob = new Date(dateOfBirth);
+      if (Number.isNaN(dob.getTime()) || dob > new Date()) {
+        nextErrors.dateOfBirth = "Ngày sinh không được lớn hơn ngày hiện tại.";
+      }
+    }
+
+    if (bio.trim().length > 500) {
+      nextErrors.bio = "Giới thiệu bản thân tối đa 500 ký tự.";
+    }
+
+    // Không bắt buộc; chỉ kiểm tra định dạng khi người dùng có nhập
+    const gh = githubUrl.trim();
+    if (gh && !/^https?:\/\/.+\..+/.test(gh)) {
+      nextErrors.githubUrl =
+        "Liên kết GitHub không hợp lệ (ví dụ: https://github.com/ten-nguoi-dung).";
+    }
+
+    const li = linkedinUrl.trim();
+    if (li && !/^https?:\/\/.+\..+/.test(li)) {
+      nextErrors.linkedinUrl =
+        "Liên kết LinkedIn không hợp lệ (ví dụ: https://linkedin.com/in/ten-nguoi-dung).";
+    }
+
+    setFieldErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile) return;
-    if (!displayName.trim()) {
-      setErrorMessage("Vui lòng nhập tên hiển thị.");
+    setErrorMessage(null);
+
+    if (!validateProfileForm()) {
       return;
     }
 
     setSaving(true);
-    setErrorMessage(null);
     try {
       const latest = await usersApi.getProfile();
       const updated = await usersApi.updateProfile({
         expectedVersion: latest.data.version,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
         displayName: displayName.trim(),
         phoneNumber: phoneNumber.trim() || null,
         dateOfBirth: dateOfBirth || null,
@@ -165,15 +232,73 @@ export default function ProfilePage() {
 
       setProfile(updated.data);
       syncFormFromProfile(updated.data);
+      setFieldErrors({});
       setIsEditing(false);
       await refreshSession();
+      useAuthStore.setState((prev) =>
+        prev.session
+          ? {
+              session: {
+                ...prev.session,
+                user: {
+                  ...prev.session.user,
+                  displayName: updated.data.displayName,
+                  avatarUrl: updated.data.avatarUrl,
+                },
+              },
+            }
+          : prev,
+      );
       setToastMessage("Đã cập nhật hồ sơ thành công.");
     } catch (err) {
-      setErrorMessage(
-        err instanceof ApiClientError
-          ? err.message
-          : "Cập nhật hồ sơ thất bại. Vui lòng thử lại.",
-      );
+      if (err instanceof ApiClientError) {
+        const parsedFieldErrors: Record<string, string> = {};
+        const detailMessages: string[] = [];
+
+        if (Array.isArray(err.details)) {
+          for (const item of err.details as Array<{
+            field?: string;
+            property?: string;
+            message?: string;
+            constraints?: Record<string, string>;
+          }>) {
+            const key = item.field ?? item.property;
+            const msg =
+              item.message ??
+              (item.constraints
+                ? Object.values(item.constraints)[0]
+                : undefined);
+            if (key && msg) parsedFieldErrors[key] = msg;
+            if (msg) detailMessages.push(msg);
+          }
+        } else if (err.details && typeof err.details === "object") {
+          for (const [key, val] of Object.entries(
+            err.details as Record<string, unknown>,
+          )) {
+            const msg = Array.isArray(val)
+              ? String(val[0])
+              : typeof val === "string"
+                ? val
+                : null;
+            if (msg) {
+              parsedFieldErrors[key] = msg;
+              detailMessages.push(msg);
+            }
+          }
+        }
+
+        if (Object.keys(parsedFieldErrors).length > 0) {
+          setFieldErrors(parsedFieldErrors);
+        }
+
+        setErrorMessage(
+          detailMessages.length > 0
+            ? detailMessages.join(" • ")
+            : err.message || "Dữ liệu cập nhật chưa hợp lệ.",
+        );
+      } else {
+        setErrorMessage("Cập nhật hồ sơ thất bại. Vui lòng thử lại.");
+      }
     } finally {
       setSaving(false);
     }
@@ -530,31 +655,71 @@ export default function ProfilePage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#425563]">
-                    Họ và tên đệm
+                  <label
+                    htmlFor="firstName"
+                    className="block text-xs font-medium text-[#192b3c]"
+                  >
+                    Họ và tên đệm <span className="text-[#a02236]">*</span>
                   </label>
                   <input
+                    id="firstName"
                     type="text"
-                    value={profile.firstName ?? ""}
-                    readOnly
-                    tabIndex={-1}
-                    title="Thông tin định danh cố định, không thể thay đổi"
-                    className="w-full cursor-not-allowed select-none rounded-md border border-[#d7e2e8] bg-[#f1f5f8] px-3 py-2 text-sm text-[#637381] outline-none"
+                    value={firstName}
+                    onChange={(e) => {
+                      setFirstName(e.target.value);
+                      if (fieldErrors.firstName) {
+                        setFieldErrors((prev) => ({ ...prev, firstName: "" }));
+                      }
+                    }}
+                    placeholder="Ví dụ: Nguyễn Văn"
+                    className={`w-full rounded-md border bg-white px-3 py-2 text-sm text-[#192b3c] outline-none ${
+                      fieldErrors.firstName
+                        ? "border-[#a02236]"
+                        : "border-[#c7d5df] focus:border-[#00738c]"
+                    }`}
                   />
+                  {fieldErrors.firstName && (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-[#a02236]"
+                    >
+                      {fieldErrors.firstName}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#425563]">
-                    Tên chính
+                  <label
+                    htmlFor="lastName"
+                    className="block text-xs font-medium text-[#192b3c]"
+                  >
+                    Tên chính <span className="text-[#a02236]">*</span>
                   </label>
                   <input
+                    id="lastName"
                     type="text"
-                    value={profile.lastName ?? ""}
-                    readOnly
-                    tabIndex={-1}
-                    title="Thông tin định danh cố định, không thể thay đổi"
-                    className="w-full cursor-not-allowed select-none rounded-md border border-[#d7e2e8] bg-[#f1f5f8] px-3 py-2 text-sm text-[#637381] outline-none"
+                    value={lastName}
+                    onChange={(e) => {
+                      setLastName(e.target.value);
+                      if (fieldErrors.lastName) {
+                        setFieldErrors((prev) => ({ ...prev, lastName: "" }));
+                      }
+                    }}
+                    placeholder="Ví dụ: An"
+                    className={`w-full rounded-md border bg-white px-3 py-2 text-sm text-[#192b3c] outline-none ${
+                      fieldErrors.lastName
+                        ? "border-[#a02236]"
+                        : "border-[#c7d5df] focus:border-[#00738c]"
+                    }`}
                   />
+                  {fieldErrors.lastName && (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-[#a02236]"
+                    >
+                      {fieldErrors.lastName}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -574,6 +739,14 @@ export default function ProfilePage() {
                     onChange={(e) => setDisplayName(e.target.value)}
                     className="w-full rounded-md border border-[#c7d5df] bg-white px-3 py-2 text-sm text-[#192b3c] outline-none focus:border-[#00738c]"
                   />
+                  {fieldErrors.displayName && (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-[#a02236]"
+                    >
+                      {fieldErrors.displayName}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -607,6 +780,14 @@ export default function ProfilePage() {
                     placeholder="0912345678"
                     className="w-full rounded-md border border-[#c7d5df] bg-white px-3 py-2 text-sm text-[#192b3c] outline-none focus:border-[#00738c]"
                   />
+                  {fieldErrors.phoneNumber && (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-[#a02236]"
+                    >
+                      {fieldErrors.phoneNumber}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -623,6 +804,14 @@ export default function ProfilePage() {
                     onChange={(e) => setDateOfBirth(e.target.value)}
                     className="w-full rounded-md border border-[#c7d5df] bg-white px-3 py-2 text-sm text-[#192b3c] outline-none focus:border-[#00738c]"
                   />
+                  {fieldErrors.dateOfBirth && (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-[#a02236]"
+                    >
+                      {fieldErrors.dateOfBirth}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -645,6 +834,14 @@ export default function ProfilePage() {
                     <option value="FEMALE">Nữ</option>
                     <option value="OTHER">Khác</option>
                   </select>
+                  {fieldErrors.gender && (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-[#a02236]"
+                    >
+                      {fieldErrors.gender}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -664,6 +861,14 @@ export default function ProfilePage() {
                   placeholder="Chia sẻ ngắn gọn về kinh nghiệm học tập, giảng dạy hoặc lĩnh vực bạn quan tâm..."
                   className="w-full rounded-md border border-[#c7d5df] bg-white p-3 text-sm text-[#192b3c] outline-none focus:border-[#00738c]"
                 />
+                {fieldErrors.bio && (
+                  <p
+                    role="alert"
+                    className="text-xs font-medium text-[#a02236]"
+                  >
+                    {fieldErrors.bio}
+                  </p>
+                )}
                 <div className="text-right text-xs text-[#637381]">
                   {bio.length} / 500 ký tự
                 </div>
@@ -679,12 +884,29 @@ export default function ProfilePage() {
                   </label>
                   <input
                     id="githubUrl"
-                    type="url"
+                    type="text"
                     value={githubUrl}
-                    onChange={(e) => setGithubUrl(e.target.value)}
+                    onChange={(e) => {
+                      setGithubUrl(e.target.value);
+                      if (fieldErrors.githubUrl) {
+                        setFieldErrors((prev) => ({ ...prev, githubUrl: "" }));
+                      }
+                    }}
                     placeholder="https://github.com/ten-nguoi-dung"
-                    className="w-full rounded-md border border-[#c7d5df] bg-white px-3 py-2 text-sm text-[#192b3c] outline-none focus:border-[#00738c]"
+                    className={`w-full rounded-md border bg-white px-3 py-2 text-sm text-[#192b3c] outline-none ${
+                      fieldErrors.githubUrl
+                        ? "border-[#a02236]"
+                        : "border-[#c7d5df] focus:border-[#00738c]"
+                    }`}
                   />
+                  {fieldErrors.githubUrl && (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-[#a02236]"
+                    >
+                      {fieldErrors.githubUrl}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -696,12 +918,32 @@ export default function ProfilePage() {
                   </label>
                   <input
                     id="linkedinUrl"
-                    type="url"
+                    type="text"
                     value={linkedinUrl}
-                    onChange={(e) => setLinkedinUrl(e.target.value)}
+                    onChange={(e) => {
+                      setLinkedinUrl(e.target.value);
+                      if (fieldErrors.linkedinUrl) {
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          linkedinUrl: "",
+                        }));
+                      }
+                    }}
                     placeholder="https://linkedin.com/in/ten-nguoi-dung"
-                    className="w-full rounded-md border border-[#c7d5df] bg-white px-3 py-2 text-sm text-[#192b3c] outline-none focus:border-[#00738c]"
+                    className={`w-full rounded-md border bg-white px-3 py-2 text-sm text-[#192b3c] outline-none ${
+                      fieldErrors.linkedinUrl
+                        ? "border-[#a02236]"
+                        : "border-[#c7d5df] focus:border-[#00738c]"
+                    }`}
                   />
+                  {fieldErrors.linkedinUrl && (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-[#a02236]"
+                    >
+                      {fieldErrors.linkedinUrl}
+                    </p>
+                  )}
                 </div>
               </div>
 

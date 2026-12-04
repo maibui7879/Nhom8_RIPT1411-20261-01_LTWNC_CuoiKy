@@ -284,9 +284,22 @@ export default function AdminUsersPage() {
         page: 1,
         limit: 20,
       });
-      setAudits(res.data.items ?? []);
-    } catch {
+      const raw = res.data as unknown as
+        | UserAuditData[]
+        | { items?: UserAuditData[]; content?: UserAuditData[] };
+      const list = Array.isArray(raw)
+        ? raw
+        : (raw?.items ?? raw?.content ?? []);
+      setAudits(list);
+    } catch (err) {
       setAudits([]);
+      setBanner({
+        type: "error",
+        text:
+          err instanceof ApiClientError
+            ? err.message
+            : "Không thể tải nhật ký tác động của tài khoản này.",
+      });
     } finally {
       setAuditLoading(false);
     }

@@ -19,6 +19,7 @@ import { ApiClientError } from "@/lib/api-client";
 import { safeReturnPath } from "@/lib/auth-path";
 import { authService } from "@/services/auth.service";
 import { loginSchema, type LoginFormValues } from "../schemas/login.schema";
+import { useAuthStore } from "@/store/auth-store";
 
 function mapLoginError(error: unknown): string {
   if (error instanceof ApiClientError) {
@@ -87,6 +88,10 @@ export function LoginForm() {
       await login({
         email: values.email.trim(),
         password: values.password,
+      });
+      useAuthStore.setState({
+        activeViewRole: null,
+        rolePromptDismissed: false,
       });
       redirectStarted.current = true;
       router.replace(nextPath);

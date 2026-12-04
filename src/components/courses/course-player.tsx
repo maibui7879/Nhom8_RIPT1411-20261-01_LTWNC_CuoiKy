@@ -13,7 +13,6 @@ import {
   LockKeyhole,
   PlayCircle,
   ClipboardCheck,
-  MessageSquare,
   Pencil,
   PanelRightClose,
   PanelRightOpen,
@@ -21,7 +20,6 @@ import {
 import { CourseContent, safeMediaUrl } from "./course-content";
 import { CoursePatchNotices } from "./course-patch-notices";
 import { CourseDiscussions } from "./course-discussions";
-import { DetailModal } from "@/components/modals/detail-modal";
 import { learningService } from "@/services/learning.service";
 import { paths } from "@/route/paths";
 import type {
@@ -235,7 +233,11 @@ export function CoursePlayer({
           <div className="learning-progress">
             <h2>Nội dung khóa học</h2>
           </div>
-          <CoursePatchNotices key={courseId} courseId={courseId} variant="sidebar" />
+          <CoursePatchNotices
+            key={courseId}
+            courseId={courseId}
+            variant="sidebar"
+          />
           <nav aria-label="Giáo trình khóa học">
             {chapters.map((chapter, i) => (
               <details

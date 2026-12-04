@@ -144,11 +144,12 @@ const navigationByRole: Record<UserRole, NavigationItem[]> = {
   ],
 };
 
-// Each menu item is declared above once. Derive access rules from the same
-// role groups so sidebar and server guards cannot drift apart.
 const sidebarRoutes = new Map<string, DashboardRoute>();
+// Các trang của không gian Học viên mà cả Giảng viên và Admin đều truy cập được khi chuyển sang chế độ Học viên
 const learnerPaths: readonly string[] = [
+  paths.courses,
   paths.myLearning,
+  "/dashboard/my-quizzes",
   paths.progress,
   "/dashboard/certificates",
 ];
@@ -196,18 +197,11 @@ export const courseDetailRoute: DashboardRoute = {
   icon: BookOpen,
 };
 export const teacherRequestDetailRoute: DashboardRoute = {
-  title: "Chi tiết hồ sơ Giảng viên",
+  title: "Chi tiết hồ đăng ký sơ Giảng viên",
   href: "/dashboard/admin/teacher-requests/[requestId]",
-  description: "Thẩm định và phê duyệt hồ sơ đăng ký Giảng viên.",
+  description: "Xem xét và phê duyệt hồ sơ đăng ký giảng viên.",
   icon: UserRoundCheck,
   roles: ["ADMIN"],
-};
-
-export const publicUserProfileRoute: DashboardRoute = {
-  title: "Hồ sơ thành viên",
-  href: "/dashboard/users/[userId]",
-  description: "Thông tin công khai và các khóa học giảng dạy.",
-  icon: UserRound,
 };
 
 export function getDashboardRoute(href: string) {
@@ -217,9 +211,7 @@ export function getDashboardRoute(href: string) {
       ? courseDetailRoute
       : /^\/dashboard\/admin\/teacher-requests\/[^/]+$/.test(href)
         ? teacherRequestDetailRoute
-        : /^\/dashboard\/users\/[^/]+$/.test(href)
-          ? publicUserProfileRoute
-          : undefined)
+        : undefined)
   );
 }
 

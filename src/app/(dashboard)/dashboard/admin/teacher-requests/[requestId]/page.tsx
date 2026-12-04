@@ -143,10 +143,10 @@ export default function TeacherRequestDetailPage() {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00738c] hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Quay lại danh sách yêu cầu Giảng viên</span>
+            <span>Quay lại danh sách phê duyệt</span>
           </Link>
           <h1 className="mt-2 text-2xl font-semibold text-[#192b3c]">
-            Thẩm định hồ sơ Giảng viên
+            Chi tiết hồ sơ đăng ký Giảng viên
           </h1>
         </div>
 
@@ -212,15 +212,12 @@ export default function TeacherRequestDetailPage() {
           <h2 className="text-xs font-semibold text-[#637381]">
             Giới thiệu bản thân, chuyên môn và lý do ứng tuyển
           </h2>
-          <span className="rounded-full bg-[#f4f7f9] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#00738c]">
-            Phiên bản #{request.version}
-          </span>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-[#d5e3ea] bg-sky-50/50 p-4">
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-[#00738c]">
-              <Layers className="h-4 w-4" />
+          <div className="rounded-lg border border-[#e7edf1] bg-[#f8fbfc] p-4">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#637381]">
+              <Layers className="h-4 w-4 text-[#00738c]" />
               <span>Lĩnh vực chuyên môn</span>
             </div>
             <p className="mt-2 text-sm font-semibold text-[#192b3c]">
@@ -228,9 +225,9 @@ export default function TeacherRequestDetailPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-indigo-700">
-              <Briefcase className="h-4 w-4" />
+          <div className="rounded-lg border border-[#e7edf1] bg-[#f8fbfc] p-4">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#637381]">
+              <Briefcase className="h-4 w-4 text-[#00738c]" />
               <span>Kinh nghiệm thực tế</span>
             </div>
             <p className="mt-2 text-sm font-semibold text-[#192b3c]">
@@ -238,9 +235,9 @@ export default function TeacherRequestDetailPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border border-emerald-100 bg-[#e2f5f1]/50 p-4">
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-[#1b5a4d]">
-              <Link2 className="h-4 w-4" />
+          <div className="rounded-lg border border-[#e7edf1] bg-[#f8fbfc] p-4">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#637381]">
+              <Link2 className="h-4 w-4 text-[#00738c]" />
               <span>Hồ sơ năng lực</span>
             </div>
             {parsed.portfolioUrl ? (
@@ -248,7 +245,7 @@ export default function TeacherRequestDetailPage() {
                 href={parsed.portfolioUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#00738c] hover:underline"
+                className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#006b84] hover:underline"
               >
                 <span className="truncate">{parsed.portfolioUrl}</span>
                 <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -284,7 +281,7 @@ export default function TeacherRequestDetailPage() {
             htmlFor="reviewNote"
             className="block text-xs font-semibold text-[#425563]"
           >
-            Nhận xét / Ghi chú phản hồi cho ứng viên (bắt buộc nếu từ chối)
+            Ghi chú phản hồi (bắt buộc nếu từ chối)
           </label>
           <textarea
             id="reviewNote"
@@ -292,7 +289,7 @@ export default function TeacherRequestDetailPage() {
             value={reviewNote}
             disabled={request.status !== "PENDING" || submitting}
             onChange={(e) => setReviewNote(e.target.value)}
-            placeholder="Nhập nhận xét về năng lực chuyên môn hoặc lý do từ chối hồ sơ..."
+            placeholder="Nhập ghi chú hoặc lý do từ chối"
             className="w-full rounded-xl border border-[#e7edf1] bg-[#f4f7f9]/60 p-3.5 text-sm text-[#192b3c] outline-none focus:border-[#00738c] focus:bg-white disabled:cursor-not-allowed disabled:bg-slate-100"
           />
         </div>
@@ -312,7 +309,7 @@ export default function TeacherRequestDetailPage() {
               type="button"
               disabled={submitting}
               onClick={() => handleDecision("REJECTED")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#f2c6cc] bg-rose-50 px-4 py-2.5 text-sm font-semibold text-[#a02236] transition hover:bg-rose-100 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e5c2c7] bg-white px-4 py-2 text-sm font-medium text-[#a02236] transition hover:bg-[#fdf2f4] disabled:opacity-60"
             >
               <XCircle className="h-4 w-4" />
               <span>Từ chối hồ sơ</span>
@@ -322,7 +319,7 @@ export default function TeacherRequestDetailPage() {
               type="button"
               disabled={submitting}
               onClick={() => handleDecision("APPROVED")}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#00738c] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#00738c] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#005f74] disabled:opacity-60"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

@@ -113,7 +113,7 @@ export default function TeacherRequestsPage() {
             QUẢN TRỊ HỆ THỐNG / PHÊ DUYỆT HỒ SƠ
           </p>
           <h1 className="mt-1 text-3xl font-semibold  text-[#192b3c]">
-            Quản lý yêu cầu Giảng viên (Teacher Requests)
+            Quản lý yêu cầu Giảng viên
           </h1>
           <p className="mt-1 text-sm text-[#637381]">
             Xét duyệt, kiểm định hồ sơ năng lực và phân quyền tự động cho học
@@ -290,7 +290,7 @@ export default function TeacherRequestsPage() {
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[#e7edf1] bg-[#f8fbfc] text-[11px] font-semibold  text-[#637381]">
               <tr>
-                <th className="px-5 py-3.5">Ứng viên (Candidate)</th>
+                <th className="px-5 py-3.5">Ứng viên </th>
                 <th className="px-5 py-3.5">Nội dung năng lực / Lý do</th>
                 <th className="px-5 py-3.5">Ngày gửi</th>
                 <th className="px-5 py-3.5">Trạng thái</th>

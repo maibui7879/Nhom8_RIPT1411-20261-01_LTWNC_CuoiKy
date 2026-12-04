@@ -42,7 +42,11 @@ export async function POST(request: NextRequest) {
       JSON.parse(new TextDecoder().decode(rawBody)),
     );
     if (!parsed.success) {
-      return authError(400, "VALIDATION_ERROR", "Yêu cầu tải ảnh không hợp lệ.");
+      return authError(
+        400,
+        "VALIDATION_ERROR",
+        "Yêu cầu tải ảnh không hợp lệ.",
+      );
     }
 
     const cloudName = requiredEnv("CLOUDINARY_CLOUD_NAME");
