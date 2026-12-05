@@ -24,7 +24,7 @@ beforeEach(() => {
   confirm.mockResolvedValue(false);
 });
 afterEach(cleanup);
-function session(role: "STUDENT" | "INSTRUCTOR" | null) {
+function session(role: "STUDENT" | "INSTRUCTOR" | "ADMIN" | null) {
   vi.mocked(useAuth).mockReturnValue({
     user: role ? { id: "user-1", email: "user@example.test", role } : null,
     loading: false,
@@ -123,9 +123,21 @@ it("shows enrollment errors without opening a success confirmation", async () =>
   expect(push).not.toHaveBeenCalled();
 });
 
-it("does not offer student enrollment to instructors", () => {
+it.each(["INSTRUCTOR", "ADMIN"] as const)(
+  "offers learner enrollment to %s",
+  (role) => {
+    session(role);
+    render(<EnrollButton courseId="course-1" instructorId="another-user" />);
+    expect(
+      screen.getByRole("button", { name: "Ghi danh khóa học" }),
+    ).toBeEnabled();
+    expect(courseService.enrollInCourse).not.toHaveBeenCalled();
+  },
+);
+
+it("does not offer enrollment in the instructor's own course", () => {
   session("INSTRUCTOR");
-  render(<EnrollButton courseId="course-1" />);
+  render(<EnrollButton courseId="course-1" instructorId="user-1" />);
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
   expect(courseService.enrollInCourse).not.toHaveBeenCalled();
 });

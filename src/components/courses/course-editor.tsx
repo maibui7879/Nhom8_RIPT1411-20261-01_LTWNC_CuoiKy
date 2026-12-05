@@ -3,8 +3,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAlertModal } from "@/components/modals/alert-modal";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, List } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, List, PanelLeft } from "lucide-react";
+import { CourseEditorWorkspace } from "./course-editor-workspace";
 import { ApiClientError } from "@/lib/api-client";
+import {
+  authoringErrorMessage,
+  authoringValidationIssues,
+} from "@/features/courses/authoring-error";
 import { paths } from "@/route/paths";
 import { toast } from "@/components/shared/toast";
 import { CourseCompletionForm } from "./course-completion-form";
@@ -52,7 +57,11 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
   const [uploading, setUploading] = useState(false);
   const [stale, setStale] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorInfo, setErrorInfo] = useState<ApiClientError | null>(null);
   const [menu, setMenu] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const sidebarToggle = useRef<HTMLButtonElement>(null);
+  const mobileSidebarToggle = useRef<HTMLButtonElement>(null);
   const busy = useRef(false);
   const { course, outline, revision } = data;
   const status = revision?.status ?? course.status;
@@ -114,6 +123,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
 
       toast.info("Đã tải lại dữ liệu.");
     } catch (cause) {
+      setErrorInfo(cause instanceof ApiClientError ? cause : null);
       setError(
         cause instanceof Error ? cause.message : "Không tải được dữ liệu.",
       );
@@ -179,6 +189,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
       toast.success(notice);
       return true;
     } catch (cause) {
+      setErrorInfo(cause instanceof ApiClientError ? cause : null);
       if (
         committed ||
         (cause instanceof ApiClientError && cause.status === 409)
@@ -189,9 +200,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
           ? "Thao tác đã được lưu nhưng chưa tải được dữ liệu mới. Tải lại trước khi sửa tiếp."
           : cause instanceof ApiClientError && cause.status === 409
             ? "Dữ liệu đã thay đổi hoặc trạng thái không cho phép thao tác. Nội dung đang nhập được giữ lại; tải lại dữ liệu trước khi sửa tiếp."
-            : cause instanceof Error
-              ? cause.message
-              : "Không thể lưu thay đổi.",
+            : authoringErrorMessage(cause),
       );
       return false;
     } finally {
@@ -314,13 +323,12 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
 
       toast.success("Đã tạo bản sửa giáo trình.");
     } catch (cause) {
+      setErrorInfo(cause instanceof ApiClientError ? cause : null);
       setStale(true);
       setError(
         committed
           ? "Đã tạo bản sửa nhưng chưa tải được giáo trình. Tải lại dữ liệu trước khi tiếp tục."
-          : cause instanceof Error
-            ? cause.message
-            : "Không tạo được bản sửa.",
+          : authoringErrorMessage(cause),
       );
     } finally {
       busy.current = false;
@@ -330,6 +338,29 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
   return (
     <div className="course-editor">
       <header className="editor-header">
+        <button
+          className="editor-sidebar-toggle"
+          ref={sidebarToggle}
+          type="button"
+          onClick={() => setSidebarCollapsed((current) => !current)}
+          aria-expanded={!sidebarCollapsed}
+          aria-controls="editor-tree"
+          title={sidebarCollapsed ? "Hiện giáo trình" : "Ẩn giáo trình"}
+        >
+          <PanelLeft size={18} aria-hidden="true" />
+          Giáo trình
+        </button>
+        <button
+          className="course-curriculum-toggle"
+          ref={mobileSidebarToggle}
+          type="button"
+          onClick={() => setMenu(!menu)}
+          aria-expanded={menu}
+          aria-controls="editor-tree"
+        >
+          <List size={18} aria-hidden="true" />
+          Giáo trình
+        </button>
         <Link
           href={paths.manageCourse(course.id)}
           onClick={(event) => {
@@ -364,16 +395,6 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
                 ? "Chưa lưu"
                 : null}
         </span>
-        <button
-          className="course-curriculum-toggle"
-          type="button"
-          onClick={() => setMenu(!menu)}
-          aria-expanded={menu}
-          aria-controls="editor-tree"
-        >
-          <List size={18} />
-          Giáo trình
-        </button>
         {editable && (
           <button
             type="button"
@@ -405,11 +426,18 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
               : "Khóa học đang chờ duyệt. Nội dung hiện ở chế độ chỉ xem."}
         </p>
       )}
-      <div className="editor-grid">
-        <aside
-          id="editor-tree"
-          className={`editor-tree ${menu ? "is-open" : ""}`}
-        >
+      <CourseEditorWorkspace
+        open={!sidebarCollapsed}
+        onCollapse={() => {
+          setSidebarCollapsed(true);
+          sidebarToggle.current?.focus();
+        }}
+        mobileOpen={menu}
+        onMobileClose={() => {
+          setMenu(false);
+          mobileSidebarToggle.current?.focus();
+        }}
+        sidebar={
           <CourseCurriculumTree
             chapters={chapters}
             courseId={course.id}
@@ -422,7 +450,8 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
             }
             renderOrder={ordering}
           />
-        </aside>
+        }
+      >
         <main className="editor-main">
           {contextChapter && (
             <nav
@@ -467,13 +496,30 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
           {error && (
             <div className="editor-error" role="alert">
               <p>{error}</p>
-              <button
-                type="button"
-                disabled={pending || uploading}
-                onClick={() => void reload()}
-              >
-                Tải lại dữ liệu
-              </button>
+              {errorInfo && (
+                <details>
+                  <summary>Chi tiết lỗi</summary>
+                  <p>
+                    HTTP {errorInfo.status} ·{" "}
+                    {errorInfo.code ?? "UNKNOWN_ERROR"}
+                  </p>
+                  {errorInfo.requestId && (
+                    <p>Mã yêu cầu: {errorInfo.requestId}</p>
+                  )}
+                  {authoringValidationIssues(errorInfo).map((issue, index) => (
+                    <p key={index}>{issue}</p>
+                  ))}
+                </details>
+              )}
+              {(stale || !errorInfo) && (
+                <button
+                  type="button"
+                  disabled={pending || uploading}
+                  onClick={() => void reload()}
+                >
+                  Tải lại dữ liệu
+                </button>
+              )}
             </div>
           )}
           <div
@@ -720,7 +766,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
             )}
           </div>
         </main>
-      </div>
+      </CourseEditorWorkspace>
     </div>
   );
 }

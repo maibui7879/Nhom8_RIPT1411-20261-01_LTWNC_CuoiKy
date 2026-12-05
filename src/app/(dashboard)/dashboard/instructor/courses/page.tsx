@@ -1,6 +1,14 @@
+import { InstructorCourseFilters } from "@/components/courses/instructor-course-filters";
 import { Suspense } from "react";
 import Link from "next/link";
-import { Plus, Search, BookOpen, AlertCircle, Eye, Pencil } from "lucide-react";
+import {
+  Plus,
+  BookOpen,
+  AlertCircle,
+  Eye,
+  Pencil,
+  LockKeyhole,
+} from "lucide-react";
 import { requireUser } from "@/lib/require-user";
 import { CourseCover } from "@/components/courses/course-cover";
 import {
@@ -88,46 +96,10 @@ async function CourseList({
           </Link>
         ))}
       </nav>
-      <form
-        key={JSON.stringify(query)}
-        action={paths.instructorCourses}
-        method="get"
-        className="instructor-list-filters"
-        role="search"
-      >
-        <div className="course-list-search">
-          <Search size={17} aria-hidden="true" />
-          <label htmlFor="instructor-search" className="sr-only">
-            Tìm khóa học của bạn
-          </label>
-          <input
-            id="instructor-search"
-            name="search"
-            type="search"
-            defaultValue={query.search ?? ""}
-            maxLength={200}
-            placeholder="Tìm tên hoặc nội dung khóa học"
-          />
-        </div>
-        {query.status && (
-          <input type="hidden" name="status" value={query.status} />
-        )}
-        <label className="instructor-sort">
-          Sắp xếp
-          <select
-            name="order"
-            defaultValue={`${query.sort}:${query.direction}`}
-          >
-            <option value="createdAt:desc">Mới tạo nhất</option>
-            <option value="createdAt:asc">Cũ nhất</option>
-            <option value="title:asc">Tên A–Z</option>
-            <option value="title:desc">Tên Z–A</option>
-          </select>
-        </label>
-        <button type="submit" className="instructor-secondary-action">
-          Áp dụng
-        </button>
-      </form>
+      <InstructorCourseFilters
+        search={query.search ?? ""}
+        order={`${query.sort}:${query.direction}`}
+      />
       <div className="instructor-results">
         <p className="course-total" role="status">
           {data.total}{" "}
@@ -149,11 +121,6 @@ async function CourseList({
                       src={course.thumbnailUrl}
                       title={course.title}
                     />
-                    <span
-                      className={`dashboard-course-status status-${course.status.toLowerCase()}`}
-                    >
-                      {statuses[course.status]}
-                    </span>
                   </div>
                   <div className="course-management-copy">
                     {suspended && (
@@ -167,11 +134,18 @@ async function CourseList({
                         {course.category.join(" · ")}
                       </p>
                     )}
-                    <h2 id={`course-title-${course.id}`}>
-                      <Link href={paths.manageCourse(course.id)}>
-                        {course.title}
-                      </Link>
-                    </h2>
+                    <div className="instructor-card-title">
+                      <h2 id={`course-title-${course.id}`}>
+                        <Link href={paths.manageCourse(course.id)}>
+                          {course.title}
+                        </Link>
+                      </h2>
+                      <span
+                        className={`dashboard-course-status status-${course.status.toLowerCase()}`}
+                      >
+                        {statuses[course.status]}
+                      </span>
+                    </div>
                     {(course.subtitle || course.description) && (
                       <p>
                         {course.subtitle ||
@@ -191,31 +165,27 @@ async function CourseList({
                     )}
                     {course.status === "IN_REVIEW" && (
                       <p className="instructor-status-note">
-                        Đang chờ xét duyệt. Nội dung khóa học tạm khóa chỉnh
-                        sửa.
+                        <LockKeyhole size={13} aria-hidden="true" />
+                        Tạm khóa chỉnh sửa trong khi chờ duyệt.
                       </p>
                     )}
+                  </div>
+                  <div className="instructor-card-footer">
                     <div className="instructor-course-links">
                       <Link
                         href={paths.manageCourse(course.id)}
-                        className="course-action"
-                      >
-                        <Eye size={16} aria-hidden="true" />
-                        Quản lý khóa học
-                      </Link>
-                      <Link
-                        href={paths.editCourse(course.id)}
                         className="instructor-secondary-action"
                       >
-                        <Pencil size={16} aria-hidden="true" />
-                        Sửa
+                        <Eye size={16} aria-hidden="true" />
+                        Quản lý
                       </Link>
-                      {course.status === "PUBLISHED" && !suspended && (
+                      {course.status !== "IN_REVIEW" && (
                         <Link
-                          href={paths.course(course.id)}
-                          className="dashboard-text-link"
+                          href={paths.editCourse(course.id)}
+                          className="instructor-secondary-action"
                         >
-                          Xem khóa học
+                          <Pencil size={16} aria-hidden="true" />
+                          Sửa
                         </Link>
                       )}
                     </div>

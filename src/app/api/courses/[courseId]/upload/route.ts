@@ -75,12 +75,6 @@ export async function POST(
     const revision = input.data.revisionId
       ? await getOwnedRevision(courseId, input.data.revisionId)
       : null;
-    if (revision && input.data.resourceType !== "video")
-      return authError(
-        400,
-        "VALIDATION_ERROR",
-        "Bản sửa hiện chỉ hỗ trợ upload video giáo trình.",
-      );
     if (
       revision
         ? course.status !== "PUBLISHED" ||

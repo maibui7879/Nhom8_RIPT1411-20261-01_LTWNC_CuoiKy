@@ -17,17 +17,17 @@ export interface Notification {
 }
 
 export const notificationsApi = {
-  list(query?: PageQuery & { unreadOnly?: boolean }) {
+  list(query?: PageQuery & { unreadOnly?: boolean }, signal?: AbortSignal) {
     return authenticatedApiRequest<ApiResponse<PageData<Notification>>>(
       "/api/v1/notifications",
-      { query },
+      { query, signal },
     );
   },
 
-  getUnreadCount() {
+  getUnreadCount(signal?: AbortSignal) {
     return authenticatedApiRequest<ApiResponse<{ count: number }>>(
       "/api/v1/notifications/unread-count",
-      {},
+      { signal },
     );
   },
 

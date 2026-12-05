@@ -1,6 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { authError, isSameOrigin, serverUser } from "@/lib/auth-server";
 import { BodyTooLarge, readBody } from "@/lib/request-body";
+import {
+  docxRichText,
+  pdfRichText,
+} from "@/features/documents/import-formatting";
+import type { DocumentImportResult } from "@/features/documents/api";
 
 const MAX_FILE = 10 * 1024 * 1024;
 const MAX_TEXT = 200000;
@@ -79,6 +84,10 @@ export async function POST(request: NextRequest) {
       return authError(403, "FORBIDDEN", "Chỉ giảng viên được nhập tài liệu.");
     const contentType = request.headers.get("content-type") ?? "";
     let text: string;
+    let html: string | undefined;
+    let images: DocumentImportResult["images"];
+    let pageBreaks: number | undefined;
+    let warnings: string[] | undefined;
     if (contentType.includes("application/json")) {
       const input = JSON.parse(
         new TextDecoder().decode(await readBody(request, 4096)),
@@ -98,8 +107,8 @@ export async function POST(request: NextRequest) {
         );
       const data = new Uint8Array(await file.arrayBuffer());
       if (/\.docx$/i.test(file.name) && data[0] === 0x50 && data[1] === 0x4b) {
-        const { extractRawText } = await import("mammoth");
-        text = (await extractRawText({ buffer: Buffer.from(data) })).value;
+        ({ text, html, images, pageBreaks, warnings } =
+          await docxRichText(data));
       } else if (
         /\.pdf$/i.test(file.name) &&
         new TextDecoder().decode(data.slice(0, 1024)).includes("%PDF-")
@@ -113,20 +122,10 @@ export async function POST(request: NextRequest) {
               "TOO_MANY_PAGES",
               "Chọn PDF có tối đa 200 trang.",
             );
-          const pages: string[] = [];
-          let length = 0;
-          for (let page = 1; page <= pdf.numPages; page++) {
-            const content = await (await pdf.getPage(page)).getTextContent();
-            const value = content.items
-              .map((item) =>
-                "str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "",
-              )
-              .join("");
-            length += value.length;
-            if (length > MAX_TEXT) throw new BodyTooLarge();
-            pages.push(value);
-          }
-          text = pages.join("\n\n");
+          ({ text, html, pageBreaks, warnings } = await pdfRichText(
+            pdf,
+            MAX_TEXT,
+          ));
         } finally {
           await pdf.loadingTask.destroy();
         }
@@ -146,19 +145,41 @@ export async function POST(request: NextRequest) {
       .replace(/\r\n?/g, "\n")
       .replace(/\u0000/g, "")
       .trim();
-    if (!text)
+    if (!text && !images?.length)
       return authError(
         422,
         "NO_TEXT",
         "Không tìm thấy văn bản. PDF scan cần được nhận dạng chữ (OCR) trước khi nhập.",
       );
-    if (text.length > MAX_TEXT) throw new BodyTooLarge();
+    if (text.length > MAX_TEXT || (html && html.length > MAX_TEXT * 8))
+      throw new BodyTooLarge();
     return NextResponse.json(
-      { text },
+      {
+        text,
+        ...(html ? { html } : {}),
+        ...(images?.length ? { images } : {}),
+        ...(pageBreaks !== undefined ? { pageBreaks } : {}),
+        ...(warnings?.length ? { warnings } : {}),
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    if (error instanceof BodyTooLarge)
+    if (error instanceof Error && error.message === "DOCUMENT_IMAGE_LIMIT")
+      return authError(
+        413,
+        "DOCUMENT_IMAGE_LIMIT",
+        "Mỗi lần nhập hỗ trợ tối đa 20 ảnh, tổng dung lượng ảnh tối đa 10 MB.",
+      );
+    if (error instanceof Error && error.message === "DOCUMENT_IMAGE_TYPE")
+      return authError(
+        422,
+        "DOCUMENT_IMAGE_TYPE",
+        "Tài liệu có ảnh chưa hỗ trợ. Chuyển ảnh sang PNG, JPEG, GIF hoặc WebP rồi nhập lại.",
+      );
+    if (
+      error instanceof BodyTooLarge ||
+      (error instanceof Error && error.message === "DOCUMENT_TEXT_LIMIT")
+    )
       return authError(
         413,
         "DOCUMENT_TOO_LARGE",

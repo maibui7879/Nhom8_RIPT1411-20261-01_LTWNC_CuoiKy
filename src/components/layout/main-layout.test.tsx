@@ -1,10 +1,21 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render as renderUI,
+  screen,
+  within,
+} from "@testing-library/react";
+import type { ReactNode } from "react";
+import { AlertModalProvider } from "@/components/modals/alert-modal";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClientSession, UserRole } from "@/lib/types";
 import { useAuthStore } from "@/store/auth-store";
 import { MainLayout } from "./main-layout";
 import { DashboardSection } from "./dashboard-section";
+
+function render(ui: ReactNode) {
+  return renderUI(<AlertModalProvider>{ui}</AlertModalProvider>);
+}
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",

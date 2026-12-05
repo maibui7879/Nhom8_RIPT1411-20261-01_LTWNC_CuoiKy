@@ -1,0 +1,132 @@
+.rich-text-editor .tiptap .tableWrapper {
+  overflow-x: auto;
+  margin: 16px 0;
+}
+.rich-text-editor .tiptap table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  min-width: 320px;
+}
+.rich-text-editor .tiptap td,
+.rich-text-editor .tiptap th {
+  position: relative;
+  min-width: 80px;
+  padding: 10px;
+  border: 1px solid #bfcdd9;
+  vertical-align: top;
+}
+.rich-text-editor .tiptap th,
+.course-rich-content th {
+  background: #f0f5f8;
+  font-weight: 600;
+  text-align: left;
+}
+.rich-text-editor .tiptap .selectedCell::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: rgb(0 109 130 / 12%);
+  border: 2px solid #006d82;
+}
+.rich-text-editor .tiptap img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 16px 0;
+}
+.rich-text-editor .tiptap img.ProseMirror-selectednode {
+  outline: 2px solid #006d82;
+  outline-offset: 3px;
+}
+.rich-text-editor .tiptap hr[data-page-break="true"] {
+  position: relative;
+  border: 0;
+  border-top: 2px dashed #8a9eae;
+  margin: 28px 0;
+}
+.rich-text-editor .tiptap hr[data-page-break="true"]::after {
+  content: "Ngắt trang";
+  position: absolute;
+  top: -12px;
+  left: 12px;
+  padding: 0 8px;
+  background: white;
+  color: #536477;
+  font:
+    12px/20px Arial,
+    sans-serif;
+}
+.rich-text-editor .tiptap .ProseMirror-selectednode[data-page-break] {
+  outline: 2px solid #006d82;
+  outline-offset: 5px;
+}
+.rich-text-editor .tiptap dt,
+.course-rich-content dt {
+  font-weight: 600;
+  margin-top: 16px;
+}
+.rich-text-editor .tiptap dd,
+.course-rich-content dd {
+  margin: 6px 0 16px 24px;
+}
+.rich-text-editor .tiptap h5,
+.course-rich-content h5,
+.rich-text-editor .tiptap h6,
+.course-rich-content h6 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 16px 0 8px;
+}
+.rich-text-table-tools,
+.editor-image-feedback,
+.reading-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+}
+.rich-text-table-tools {
+  border-bottom: 1px solid #dce3eb;
+}
+.rich-text-table-tools button,
+.editor-image-feedback button,
+.reading-pagination button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #bfcdd9;
+  border-radius: 4px;
+  color: #006d82;
+  background: white;
+  font-size: 13px;
+}
+.rich-text-table-tools button:disabled,
+.reading-pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.rich-text-toolbar button:focus-visible,
+.rich-text-table-tools button:focus-visible,
+.editor-image-feedback button:focus-visible,
+.reading-pagination button:focus-visible {
+  outline: 2px solid #006d82;
+  outline-offset: 2px;
+}
+.reading-pagination {
+  justify-content: space-between;
+  margin-top: 24px;
+  border-top: 1px solid #dce3eb;
+  font-size: 13px;
+}
+.reading-page-content > * + * {
+  margin-top: 16px;
+}
+.course-rich-content {
+  min-width: 0;
+}
+.course-rich-content:focus-visible {
+  outline: 2px solid #006d82;
+  outline-offset: 4px;
+}

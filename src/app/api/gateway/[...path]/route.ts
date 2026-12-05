@@ -87,6 +87,18 @@ async function forward(
         authError(502, "INVALID_REDIRECT", "Unexpected Gateway redirect"),
       );
     const responseHeaders = new Headers({ "Cache-Control": "no-store" });
+    if (!upstream.ok && !["GET", "HEAD"].includes(request.method)) {
+      // No tokens, query strings or lesson bodies in diagnostics.
+      console.warn(
+        "[gateway-rejected]",
+        JSON.stringify({
+          method: request.method,
+          path: gatewayPath,
+          status: upstream.status,
+          requestId: upstream.headers.get("x-request-id"),
+        }),
+      );
+    }
     for (const name of [
       "content-type",
       "content-disposition",

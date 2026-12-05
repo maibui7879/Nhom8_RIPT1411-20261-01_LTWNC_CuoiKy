@@ -4,15 +4,21 @@ import { useEffect, useId, useRef, useState } from "react";
 import { DocumentSourceIcon } from "./document-source-icon";
 import { LoadingSpinner } from "./loading-spinner";
 import { documentsApi } from "@/features/documents/api";
+import type { DocumentImportResult } from "@/features/documents/api";
+import { uploadDocumentImages } from "@/features/documents/image-upload";
 
 export function DocumentImport({
   disabled,
   onImport,
   onBusy,
+  courseId,
+  revisionId,
 }: {
   disabled?: boolean;
-  onImport: (text: string) => void;
+  onImport: (document: DocumentImportResult) => void;
   onBusy?: (busy: boolean) => void;
+  courseId: string;
+  revisionId?: string;
 }) {
   const id = useId();
   const [busy, setBusy] = useState(false);
@@ -32,9 +38,25 @@ export function DocumentImport({
     setNotice("");
     try {
       const payload = await documentsApi.importText(body, abort.signal);
-      onImport(payload.text);
+      const resolved = await uploadDocumentImages(
+        payload,
+        courseId,
+        revisionId,
+        abort.signal,
+      );
+      abort.signal.throwIfAborted();
+      onImport(resolved);
       setNotice(
-        "Đã thêm văn bản vào cuối nội dung. Kiểm tra lại trước khi lưu.",
+        [
+          "Đã thêm nội dung vào cuối bài đọc.",
+          resolved.pageBreaks
+            ? `Nhận ${resolved.pageBreaks} mốc ngắt trang từ tài liệu.`
+            : "",
+          ...(resolved.warnings ?? []),
+          "Kiểm tra lại trước khi lưu.",
+        ]
+          .filter(Boolean)
+          .join(" "),
       );
     } catch (cause) {
       setError(
@@ -130,9 +152,11 @@ export function DocumentImport({
           </div>
         )}
         <small>
-          Tối đa 10 MB, PDF tối đa 200 trang. Chỉ nhập văn bản; không giữ hình
-          ảnh và bố cục gốc. Google Docs cần quyền xem bằng liên kết và cho phép
-          tải xuống.
+          DOCX giữ chữ, bảng và tối đa 20 ảnh PNG/JPEG/GIF/WebP (tổng ảnh tối đa
+          10 MB). File tối đa 10 MB. PDF tối đa 200 trang, chỉ nhập chữ; tiêu đề
+          suy luận từ cỡ chữ. PDF ngắt theo từng trang; DOCX dùng mốc ngắt trang
+          lưu sẵn, không tự dàn trang như Word. Google Docs nhập văn bản thuần,
+          cần quyền xem bằng liên kết và cho phép tải xuống.
         </small>
         {busy && (
           <div role="status">

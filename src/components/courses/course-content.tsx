@@ -1,6 +1,4 @@
-import Markdown from "react-markdown";
-import rehypeRaw from "rehype-raw";
-import rehypeSanitize from "rehype-sanitize";
+﻿import { ReadingContent } from "@/features/documents/reading-content";
 
 export function safeMediaUrl(value: string) {
   try {
@@ -18,26 +16,5 @@ export function CourseContent({
   body: string;
   format?: "PLAIN_TEXT" | "HTML" | "MARKDOWN";
 }) {
-  return (
-    <div className="course-rich-content">
-      {format === "PLAIN_TEXT" ? (
-        <p className="course-plain-text">{body}</p>
-      ) : (
-        <Markdown
-          rehypePlugins={
-            format === "HTML" ? [rehypeRaw, rehypeSanitize] : [rehypeSanitize]
-          }
-          components={{
-            a: ({ href, children }) => (
-              <a href={href} target="_blank" rel="noopener noreferrer">
-                {children}
-              </a>
-            ),
-          }}
-        >
-          {body}
-        </Markdown>
-      )}
-    </div>
-  );
+  return <ReadingContent body={body} format={format} />;
 }

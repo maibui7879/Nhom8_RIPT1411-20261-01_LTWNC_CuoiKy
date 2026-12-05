@@ -441,6 +441,17 @@ export function LearningItemForm({
           assessmentVersion: item.assessmentVersion,
         };
       }
+      const requestBytes = new TextEncoder().encode(
+        JSON.stringify({
+          ...payload,
+          revisionId,
+          ...(item ? { expectedVersion: item.version } : {}),
+        }),
+      ).byteLength;
+      if (requestBytes > 2 * 1024 * 1024)
+        throw new Error(
+          "Nội dung vượt giới hạn 2 MiB cho một lần lưu. Hãy chia tài liệu thành nhiều bài đọc; ngắt trang không làm giảm dung lượng của bài.",
+        );
       await onSave(payload);
     } catch (cause) {
       setError(
@@ -589,6 +600,8 @@ export function LearningItemForm({
             </div>
             <div hidden={preview}>
               <RichTextEditor
+                courseId={courseId}
+                revisionId={revisionId}
                 initialContent={body}
                 initialFormat={format}
                 disabled={disabled || uploading}

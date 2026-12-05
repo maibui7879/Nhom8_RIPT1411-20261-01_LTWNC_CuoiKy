@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 
-function DetailDialog({
+export function DetailDialog({
   id,
   title,
   subtitle,

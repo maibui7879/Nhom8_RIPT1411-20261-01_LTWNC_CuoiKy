@@ -9,6 +9,8 @@ import type { Course, PageData } from "@/lib/types";
 import type { CourseReviewData } from "@/lib/contracts/course";
 import { toast } from "@/components/shared/toast";
 import { useAlertModal } from "@/components/modals/alert-modal";
+import { DetailDialog } from "@/components/modals/detail-modal";
+import { LoadingSpinner } from "@/components/shared/loading-spinner";
 
 export function InstructorListRefresh() {
   const router = useRouter();
@@ -39,6 +41,8 @@ export function InstructorCourseActions({ course }: { course: Course }) {
     null,
   );
   const [showHistory, setShowHistory] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const historyTrigger = useRef<HTMLButtonElement>(null);
   const editable = course.status === "DRAFT" || course.status === "REJECTED";
   const disabled = !!pending || stale || committed;
   const region = `course-review-${course.id}`;
@@ -94,16 +98,15 @@ export function InstructorCourseActions({ course }: { course: Course }) {
     if (lock.current) return;
     lock.current = true;
     setPending("history");
-    setError(null);
+    setHistoryError(null);
     try {
       const { data } = await coursesApi.getReviewHistory(course.id, {
         page,
         limit: 5,
       });
       setHistory(data);
-      setShowHistory(true);
     } catch {
-      setError("Không tải được lịch sử xét duyệt. Vui lòng thử lại.");
+      setHistoryError("Không tải được lịch sử xét duyệt. Vui lòng thử lại.");
     } finally {
       lock.current = false;
       setPending(null);
@@ -135,13 +138,15 @@ export function InstructorCourseActions({ course }: { course: Course }) {
         )}
         {course.status !== "DRAFT" && (
           <button
+            ref={historyTrigger}
             className="instructor-secondary-action"
             disabled={!!pending || committed}
+            aria-haspopup="dialog"
             aria-expanded={showHistory}
             aria-controls={region}
             onClick={() => {
-              if (showHistory) setShowHistory(false);
-              else void loadHistory();
+              setShowHistory(true);
+              void loadHistory();
             }}
           >
             <History size={15} aria-hidden="true" />
@@ -163,59 +168,89 @@ export function InstructorCourseActions({ course }: { course: Course }) {
           )}
         </div>
       )}
-      {committed && <p role="status">Đã lưu. Đang cập nhật danh sách…</p>}
-      <section
-        id={region}
-        hidden={!showHistory}
-        className="instructor-review-history"
-        aria-label={`Lịch sử duyệt ${course.title}`}
-      >
-        {history &&
-          (history.items.length ? (
-            <>
-              <ol>
-                {history.items.map((review) => (
-                  <li key={review.id}>
-                    <strong>
-                      {review.decision === "APPROVE"
-                        ? "Đã phê duyệt"
-                        : "Yêu cầu chỉnh sửa"}
-                    </strong>
-                    <time dateTime={review.reviewedAt}>
-                      {new Intl.DateTimeFormat("vi-VN", {
-                        dateStyle: "medium",
-                      }).format(new Date(review.reviewedAt))}
-                    </time>
-                    {review.rejectionReason && <p>{review.rejectionReason}</p>}
-                  </li>
-                ))}
-              </ol>
-              {history.total > history.limit && (
-                <nav aria-label="Phân trang lịch sử duyệt">
-                  <button
-                    disabled={!!pending || history.page <= 1}
-                    onClick={() => void loadHistory(history.page - 1)}
-                  >
-                    Trước
-                  </button>
-                  <span>
-                    {history.page} / {Math.ceil(history.total / history.limit)}
-                  </span>
-                  <button
-                    disabled={
-                      !!pending || history.page * history.limit >= history.total
-                    }
-                    onClick={() => void loadHistory(history.page + 1)}
-                  >
-                    Sau
-                  </button>
-                </nav>
-              )}
-            </>
-          ) : (
-            <p>Chưa có kết quả xét duyệt.</p>
-          ))}
-      </section>
+      {committed && (
+        <div className="instructor-save-status">
+          <LoadingSpinner inline label="Đã lưu. Đang cập nhật danh sách…" />
+        </div>
+      )}
+      {showHistory && (
+        <DetailDialog
+          id={region}
+          title="Lịch sử xét duyệt"
+          subtitle={course.title}
+          dialogClassName="instructor-history-dialog"
+          onClose={() => {
+            setShowHistory(false);
+            historyTrigger.current?.focus();
+          }}
+        >
+          <div className="instructor-review-history">
+            {pending === "history" ? (
+              <LoadingSpinner inline label="Đang tải lịch sử duyệt…" />
+            ) : historyError ? (
+              <div role="alert" className="instructor-action-error">
+                <p>{historyError}</p>
+                <button
+                  type="button"
+                  onClick={() => void loadHistory(history?.page ?? 1)}
+                >
+                  Thử lại
+                </button>
+              </div>
+            ) : (
+              history &&
+              (history.items.length ? (
+                <>
+                  <ol>
+                    {history.items.map((review) => (
+                      <li key={review.id}>
+                        <strong>
+                          {review.decision === "APPROVE"
+                            ? "Đã phê duyệt"
+                            : "Yêu cầu chỉnh sửa"}
+                        </strong>
+                        <time dateTime={review.reviewedAt}>
+                          {new Intl.DateTimeFormat("vi-VN", {
+                            dateStyle: "medium",
+                          }).format(new Date(review.reviewedAt))}
+                        </time>
+                        {review.rejectionReason && (
+                          <p>{review.rejectionReason}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                  {history.total > history.limit && (
+                    <nav aria-label="Phân trang lịch sử duyệt">
+                      <button
+                        disabled={!!pending || history.page <= 1}
+                        onClick={() => void loadHistory(history.page - 1)}
+                      >
+                        Trước
+                      </button>
+                      <span>
+                        {history.page} /{" "}
+                        {Math.ceil(history.total / history.limit)}
+                      </span>
+                      <button
+                        disabled={
+                          !!pending ||
+                          history.page * history.limit >= history.total
+                        }
+                        onClick={() => void loadHistory(history.page + 1)}
+                      >
+                        Sau
+                      </button>
+                    </nav>
+                  )}
+                </>
+              ) : (
+                <p>Chưa có kết quả xét duyệt.</p>
+              ))
+            )}
+          </div>
+        </DetailDialog>
+      )}
     </div>
   );
 }

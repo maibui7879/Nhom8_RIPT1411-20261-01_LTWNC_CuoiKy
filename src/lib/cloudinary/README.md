@@ -9,7 +9,9 @@
 
 Đã có `POST /api/courses/{courseId}/upload` với action `sign` hoặc `verify`. Route kiểm tra origin, phiên giảng viên, ownership, trạng thái khóa học và giới hạn 60 request/người/phút trong một Node process. Body tối đa 4 KiB. Không nhận tùy ý các tham số cần ký từ browser. UI upload nằm trong editor thông tin khóa học và nội dung video. Rate limit này chưa dùng bộ đếm phân tán.
 
-Upload video cho khóa PUBLISHED phải kèm revisionId. Server kiểm tra revision thuộc khóa học, người dùng có quyền và revision đang DRAFT/REJECTED ở cả bước sign và verify. Không upload ảnh bìa qua revision vì backend chưa hỗ trợ sửa thông tin tổng quan trong revision.
+Upload video hoặc ảnh bài đọc cho khóa PUBLISHED phải kèm revisionId. Server kiểm tra revision thuộc khóa học, người dùng có quyền và revision đang DRAFT/REJECTED ở cả bước sign và verify. Ảnh trong revision dùng cho nội dung bài đọc, không thay đổi ảnh bìa vì backend chưa hỗ trợ sửa thông tin tổng quan trong revision.
+
+Editor bài đọc dùng `src/features/documents/image-upload.ts` để upload và xác minh ảnh PNG/JPEG/GIF/WebP, tối đa 10 MB mỗi ảnh. DOCX được trích ảnh ở server rồi upload phía client trước khi chèn nội dung; hỗ trợ tối đa 20 ảnh, tổng ảnh tối đa 10 MB mỗi lần nhập. Placeholder chỉ dùng trong kết quả chuyển đổi, không lưu vào bài học. Nếu đọc/upload ảnh thất bại hoặc bị hủy, không chèn một phần tài liệu vào editor. Asset đã upload trước lỗi có thể còn lại theo giới hạn cleanup bên dưới.
 
 Cloudinary không ký resource_type trong upload signature, nên cần cấu hình preset đúng loại tài nguyên. Action verify gọi Admin API ở server để lấy URL, loại và thời lượng thật; không dùng thời lượng browser gửi lên. API secret không được trả về trình duyệt. Backend Course hiện vẫn nhận URL trực tiếp, chưa có registry asset để bắt buộc mọi request tạo LearningItem phải qua bước verify.
 
