@@ -136,6 +136,8 @@ body {
 }
 .learning-progress {
   padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid #e7edf2;
 }
 .learning-progress h2 {
   font-size: 16px;
@@ -150,14 +152,45 @@ body {
   min-height: 40px;
   padding: 8px 12px;
   line-height: 1.5;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  align-items: flex-start;
+}
+.learning-curriculum details {
+  border-bottom: 0;
+  padding-block: 4px;
+}
+.learning-curriculum summary > svg {
+  margin-top: 4px;
+  color: #607583;
+}
+.learning-curriculum summary > .learning-sidebar-title {
+  flex: 1;
+}
+.learning-curriculum .learning-chapter-number {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: #697b88;
+  margin-bottom: 2px;
+}
+.learning-curriculum details[open] > summary .learning-chapter-chevron {
+  transform: rotate(90deg);
+}
+.learning-curriculum summary:hover {
+  background: #f5f8fa;
 }
 .learning-tree-lesson {
-  padding: 0 10px 6px;
+  padding: 0 10px 6px 28px;
 }
 .learning-tree-lesson h3 {
   margin: 0;
-  padding: 6px 10px;
+  padding: 6px 8px;
   line-height: 1.5;
+  font-size: 12px;
+  font-weight: 400;
+  color: #607583;
 }
 .learning-tree-lesson ul {
   margin: 0;
@@ -167,14 +200,43 @@ body {
 .learning-tree-lesson li {
   margin: 0;
 }
+.learning-tree-lesson li + li {
+  margin-top: 2px;
+}
 .learning-tree-lesson a {
   align-items: center;
   min-height: 36px;
-  padding: 6px 10px;
+  padding: 8px;
   line-height: 1.5;
+  font-size: 13px;
+  font-weight: 400;
+  gap: 8px;
+  color: #344b5b;
+}
+.learning-tree-lesson a[aria-current] {
+  background: #e8f4f7;
+  color: #006b80;
+  font-weight: 500;
+}
+.learning-tree-lesson a:hover {
+  background: #f0f6f8;
+}
+.learning-tree-lesson a[aria-current]:hover {
+  background: #dceff3;
 }
 .learning-tree-lesson a > svg {
   margin-top: 0;
+}
+.learning-curriculum .learning-sidebar-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.learning-tree-lesson a > .learning-sidebar-title {
+  flex: 1;
 }
 @media (pointer: coarse) {
   .learning-curriculum .learning-updates-trigger,

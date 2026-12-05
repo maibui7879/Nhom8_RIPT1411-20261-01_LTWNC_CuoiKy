@@ -186,7 +186,12 @@ export function CourseCurriculumTree({
                         <span className="curriculum-kicker">
                           Bài {chapterIndex + 1}.{lessonIndex + 1}
                         </span>
-                        <strong>{lesson.title}</strong>
+                        <strong
+                          className="curriculum-title-clamp"
+                          title={lesson.title}
+                        >
+                          {lesson.title}
+                        </strong>
                         <span className="curriculum-count">
                           {lesson.items.length} nội dung
                         </span>
@@ -223,7 +228,12 @@ export function CourseCurriculumTree({
                             >
                               <Icon size={16} aria-hidden="true" />
                               <span>
-                                <span>{item.title}</span>
+                                <span
+                                  className="curriculum-title-clamp"
+                                  title={item.title}
+                                >
+                                  {item.title}
+                                </span>
                                 <small>
                                   {item.type === "VIDEO"
                                     ? "Video"

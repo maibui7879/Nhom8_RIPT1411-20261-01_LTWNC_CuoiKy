@@ -5632,6 +5632,16 @@ details[open] > summary > .admin-review-chevron {
   margin-top: 2px;
   color: #00748c;
 }
+.curriculum-title-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.curriculum-item > span {
+  min-width: 0;
+}
 .curriculum-item small {
   display: block;
   font-size: 10px;

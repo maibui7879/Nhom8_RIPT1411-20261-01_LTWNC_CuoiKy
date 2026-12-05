@@ -385,9 +385,23 @@ export function CoursePlayer({
                   ) : (
                     <BookOpen size={16} aria-hidden="true" />
                   )}
-                  <span>
-                    Chương {i + 1}: {chapter.title}
+                  <span
+                    className="learning-sidebar-title"
+                    title={chapter.title}
+                  >
+                    <small className="learning-chapter-number">
+                      Chương {i + 1}
+                    </small>
+                    {chapter.title.replace(
+                      /^\s*Chương\s+\d+\s*[:.\-–]?\s*/i,
+                      "",
+                    )}
                   </span>
+                  <ChevronRight
+                    className="learning-chapter-chevron"
+                    size={14}
+                    aria-hidden="true"
+                  />
                 </summary>
                 {chapter.locked ? (
                   <p className="learning-locked-note">
@@ -398,7 +412,11 @@ export function CoursePlayer({
                 ) : (
                   chapter.lessons.map((lesson) => (
                     <div key={lesson.id} className="learning-tree-lesson">
-                      <h3>{lesson.title}</h3>
+                      <h3 title={lesson.title}>
+                        <span className="learning-sidebar-title">
+                          {lesson.title}
+                        </span>
+                      </h3>
                       <ul>
                         {lesson.items.map((entry) => {
                           const Icon = icons[entry.type];
@@ -412,7 +430,12 @@ export function CoursePlayer({
                                 onClick={() => setMenu(false)}
                               >
                                 <Icon size={16} aria-hidden="true" />
-                                <span>{entry.title}</span>
+                                <span
+                                  className="learning-sidebar-title"
+                                  title={entry.title}
+                                >
+                                  {entry.title}
+                                </span>
                                 {lessonProgress?.items.some(
                                   (row) =>
                                     row.learningItemId === entry.id &&
