@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type {
   LearningAnalyticsData,
   LearningPercentBand,
@@ -44,14 +44,24 @@ function BandChart({
 
 export function ProgressDistribution({
   data,
+  embedded = false,
 }: {
   data: LearningAnalyticsData;
+  embedded?: boolean;
 }) {
   return (
-    <section className="learning-reports-panel">
-      <h3>Phân bố tiến độ bài học</h3>
+    <section
+      className={
+        embedded
+          ? "learning-reports-activity-distribution"
+          : "learning-reports-panel"
+      }
+    >
+      <h3>{embedded ? "Phân bố tiến độ" : "Phân bố tiến độ bài học"}</h3>
       <p className="learning-reports-note">
-        {reportNumber(data.enrolledCount)} học viên · tiến độ hiện tại toàn khóa
+        {embedded
+          ? "Toàn khóa"
+          : `${reportNumber(data.enrolledCount)} học viên · tiến độ hiện tại toàn khóa`}
       </p>
       {data.enrolledCount ? (
         <BandChart
@@ -63,7 +73,11 @@ export function ProgressDistribution({
           Chưa có học viên để thống kê tiến độ.
         </p>
       )}
-      <p className="learning-reports-note">
+      <p
+        className={
+          embedded ? "learning-reports-sr-only" : "learning-reports-note"
+        }
+      >
         100% bài học chưa đồng nghĩa đủ điều kiện hoàn thành khóa.
       </p>
     </section>
@@ -73,27 +87,77 @@ export function ProgressDistribution({
 export function LessonTrend({
   data,
   range,
+  embedded = false,
 }: {
   data: LearningAnalyticsData;
   range: ReportDateRange;
+  embedded?: boolean;
 }) {
   const id = useId();
+  const container = useRef<HTMLElement>(null);
+  const [chartWidth, setChartWidth] = useState(640);
+  useEffect(() => {
+    const element = container.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry && entry.contentRect.width > 0) {
+        setChartWidth(Math.max(260, Math.round(entry.contentRect.width)));
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   const rows = lessonTrendBars(data, range);
   const total = rows.reduce((sum, row) => sum + row.count, 0);
-  const max = Math.max(
-    4,
-    Math.ceil(Math.max(...rows.map((row) => row.count), 0) / 4) * 4,
+  const peak = Math.max(0, ...rows.map((row) => row.count));
+  const roughStep = Math.max(1, peak / 6);
+  const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+  const tickStep =
+    ([1, 2, 5, 10].find((step) => step * magnitude >= roughStep) ?? 10) *
+    magnitude;
+  const intervals = Math.max(2, Math.floor(peak / tickStep) + 1);
+  const max = intervals * tickStep;
+  const chartHeight = embedded ? 184 : 220;
+  const left = 34,
+    top = 8,
+    width = chartWidth - left - 12,
+    height = chartHeight - top - 30;
+  const xAt = (index: number) =>
+    left + (rows.length > 1 ? (index * width) / (rows.length - 1) : width / 2);
+  const yAt = (count: number) => top + height - (height * count) / max;
+  const points = rows
+    .map((row, index) => `${xAt(index)},${yAt(row.count)}`)
+    .join(" ");
+  const grouped = rows.some((row) => row.label.includes("–"));
+  const labelCount = Math.min(
+    5,
+    rows.length,
+    Math.max(2, Math.floor(width / (grouped ? 110 : 70)) + 1),
   );
-  const left = 45,
-    top = 15,
-    width = 640,
-    height = 160;
-  const step = width / Math.max(1, rows.length);
-  const labelStep = Math.max(1, Math.ceil(rows.length / 6));
+  const labelIndexes = new Set(
+    Array.from({ length: labelCount }, (_, index) =>
+      labelCount > 1
+        ? Math.round((index * (rows.length - 1)) / (labelCount - 1))
+        : 0,
+    ),
+  );
   return (
-    <section className="learning-reports-panel">
-      <h3>Bài học hoàn thành theo thời gian</h3>
-      <p className="learning-reports-note">
+    <section
+      ref={container}
+      className={
+        embedded ? "learning-reports-activity-trend" : "learning-reports-panel"
+      }
+    >
+      {embedded ? (
+        <p className="learning-reports-axis-caption">Lượt hoàn thành</p>
+      ) : (
+        <h3>Bài học hoàn thành theo thời gian</h3>
+      )}
+      <p
+        className={
+          embedded ? "learning-reports-sr-only" : "learning-reports-note"
+        }
+      >
         {reportNumber(total)} lượt hoàn thành bài trong khoảng đã chọn · ngày
         UTC
         {rows.some((row) => row.label.includes("–"))
@@ -108,17 +172,17 @@ export function LessonTrend({
         <>
           <div className="learning-reports-chart-scroll">
             <svg
-              viewBox="0 0 710 220"
+              viewBox={`0 0 ${chartWidth} ${chartHeight}`}
               role="img"
-              aria-labelledby={`${id}-title ${id}-description`}
+              aria-label="Số bài hoàn thành theo thời gian"
+              aria-describedby={`${id}-description`}
             >
-              <title id={`${id}-title`}>Số bài hoàn thành theo thời gian</title>
               <desc id={`${id}-description`}>
                 Tổng {total} lượt hoàn thành bài; bảng số liệu nằm ngay dưới
                 biểu đồ.
               </desc>
-              {[0, 1, 2, 3, 4].map((i) => {
-                const y = top + height - (i * height) / 4;
+              {Array.from({ length: intervals + 1 }, (_, i) => {
+                const y = top + height - (i * height) / intervals;
                 return (
                   <g key={i}>
                     <line
@@ -129,38 +193,47 @@ export function LessonTrend({
                       stroke="#e6edf1"
                     />
                     <text x={left - 8} y={y + 4} textAnchor="end">
-                      {reportNumber((max * i) / 4)}
+                      {reportNumber(tickStep * i)}
                     </text>
                   </g>
                 );
               })}
+              {rows.length > 1 && (
+                <polyline
+                  points={points}
+                  fill="none"
+                  stroke="#178f92"
+                  strokeWidth={1.8}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
               {rows.map((row, i) => {
-                const h = (height * row.count) / max;
                 return (
                   <g key={row.label}>
-                    <rect
-                      x={left + i * step + step * 0.18}
-                      y={top + height - h}
-                      width={step * 0.64}
-                      height={h}
-                      fill="#087e98"
+                    <circle
+                      cx={xAt(i)}
+                      cy={yAt(row.count)}
+                      r={2.5}
+                      fill="#178f92"
                     >
                       <title>
                         {row.label}: {row.count} bài
                       </title>
-                    </rect>
-                    {(i % labelStep === 0 ||
-                      (i === rows.length - 1 &&
-                        rows.length % labelStep > 2)) && (
+                    </circle>
+                    {labelIndexes.has(i) && (
                       <text
-                        x={left + i * step + step / 2}
+                        x={xAt(i)}
                         y={top + height + 22}
                         textAnchor={
-                          i === 0
-                            ? "start"
-                            : i === rows.length - 1
-                              ? "end"
-                              : "middle"
+                          rows.length === 1
+                            ? "middle"
+                            : i === 0
+                              ? "start"
+                              : i === rows.length - 1
+                                ? "end"
+                                : "middle"
                         }
                       >
                         {row.label}

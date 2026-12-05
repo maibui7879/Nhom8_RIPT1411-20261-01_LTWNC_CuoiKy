@@ -19,6 +19,7 @@ import {
   QuizScores,
 } from "../report-charts";
 import { ReportFilters } from "../report-filters";
+import { AlertModalProvider } from "@/components/modals/alert-modal";
 import { WeakSkills } from "../weak-skills";
 import { analytics, courseId, detail, learner } from "./reports.fixture";
 
@@ -37,7 +38,11 @@ function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <AlertModalProvider>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </AlertModalProvider>
+  );
 }
 beforeEach(() => {
   vi.clearAllMocks();
@@ -271,6 +276,7 @@ it("INS-09 rejects reversed dates before changing the active filter and accepts 
       onChange={change}
     />,
   );
+  await userEvent.click(screen.getByText("25/11 – 01/12/2026"));
   fireEvent.change(screen.getByLabelText("Từ ngày (UTC)"), {
     target: { value: "2026-12-02" },
   });

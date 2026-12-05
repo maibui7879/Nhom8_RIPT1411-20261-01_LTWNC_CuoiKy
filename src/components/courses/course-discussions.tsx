@@ -52,6 +52,7 @@ export function CourseDiscussions({
   view = "LEARNING",
   onSeek,
   videoDuration,
+  onClose,
   chapters = emptyChapters,
 }: {
   courseId: string;
@@ -61,6 +62,7 @@ export function CourseDiscussions({
   view?: "LEARNING" | "MANAGEMENT";
   onSeek?: (seconds: number) => void;
   videoDuration?: number;
+  onClose?: () => void;
   chapters?: DiscussionChapter[];
 }) {
   const user = useAuthStore((state) => state.session?.user);
@@ -496,6 +498,16 @@ export function CourseDiscussions({
           {title}
         </h2>
         <div className="discussion-toolbar-actions">
+          {onClose && !expanded && (
+            <button
+              type="button"
+              aria-label="Đóng hỏi đáp"
+              title="Đóng hỏi đáp"
+              onClick={onClose}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
           {lessonId && !expanded && (
             <button
               ref={expandTrigger}
@@ -528,9 +540,14 @@ export function CourseDiscussions({
               {composerOpen ? "Thu gọn" : "Thảo luận mới"}
             </button>
           )}
-          <button type="button" disabled={loading || pending} onClick={refresh}>
+          <button
+            type="button"
+            title="Tải lại"
+            disabled={loading || pending}
+            onClick={refresh}
+          >
             <RefreshCw size={14} aria-hidden="true" />
-            Tải lại
+            <span className={lessonId ? "sr-only" : undefined}>Tải lại</span>
           </button>
           {expanded && (
             <button

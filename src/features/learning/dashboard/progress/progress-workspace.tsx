@@ -10,6 +10,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
+import { toast } from "@/components/shared/toast";
 import type { LearningDashboardData } from "@/lib/contracts/learning";
 import { ApiClientError } from "@/lib/api-client";
 import { paths } from "@/route/paths";
@@ -97,10 +98,24 @@ function Workspace({ viewerId, initialData }: Props) {
   }
   async function refresh() {
     const result = await dashboard.refetch();
-    if (result.isSuccess)
-      await client.invalidateQueries({
-        queryKey: ["personal-progress", viewerId, "chapters"],
-      });
+    if (!result.isSuccess) {
+      toast.error("Chưa cập nhật được tiến độ. Dữ liệu đã tải vẫn được giữ.");
+      return;
+    }
+    try {
+      await client.refetchQueries(
+        {
+          queryKey: ["personal-progress", viewerId, "chapters"],
+          type: "active",
+        },
+        { throwOnError: true },
+      );
+      toast.success("Đã làm mới tiến độ học tập.");
+    } catch {
+      toast.error(
+        "Tiến độ đã cập nhật, nhưng chưa tải lại được thông tin chương.",
+      );
+    }
   }
   return (
     <div className="personal-progress">

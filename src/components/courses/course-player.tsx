@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   BookOpen,
   CheckCircle2,
@@ -15,8 +15,8 @@ import {
   ClipboardCheck,
   MessageSquare,
   Pencil,
-  PanelRightClose,
   PanelRightOpen,
+  X,
 } from "lucide-react";
 import { CourseContent, safeMediaUrl } from "./course-content";
 import { CoursePatchNotices } from "./course-patch-notices";
@@ -25,6 +25,7 @@ import { DetailModal } from "@/components/modals/detail-modal";
 import { learningService } from "@/services/learning.service";
 import { paths } from "@/route/paths";
 import type {
+  ChapterAccessReason,
   CourseProgress,
   LearningItem,
   LearningResume,
@@ -37,6 +38,7 @@ interface ChapterTree {
   title: string;
   locked: boolean;
   completed: boolean;
+  lockReason?: ChapterAccessReason | null;
   lessons: {
     id: string;
     title: string;
@@ -77,8 +79,65 @@ export function CoursePlayer({
 }) {
   const router = useRouter();
   const [menu, setMenu] = useState(false);
+  const curriculum = useRef<HTMLElement>(null);
+  const curriculumTrigger = useRef<HTMLButtonElement>(null);
+  const curriculumTitle = useId();
+  useEffect(() => {
+    if (!menu) return;
+    const panel = curriculum.current;
+    const trigger = curriculumTrigger.current;
+    const media = window.matchMedia("(max-width: 767px)");
+    if (!panel || !media.matches) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const background = [
+      document.querySelector(".course-learning-header"),
+      document.getElementById("learning-content"),
+    ].filter((node): node is HTMLElement => node instanceof HTMLElement);
+    const previousInert = background.map((node) => node.inert);
+    background.forEach((node) => {
+      node.inert = true;
+    });
+    panel
+      .querySelector<HTMLButtonElement>(".learning-curriculum-close")
+      ?.focus();
+    const close = () => setMenu(false);
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      }
+      if (event.key !== "Tab") return;
+      const elements = Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'a[href], button:not(:disabled), summary, [tabindex="0"]',
+        ),
+      ).filter((node) => node.getClientRects().length > 0);
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    panel.addEventListener("keydown", keydown);
+    media.addEventListener("change", close);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      background.forEach((node, index) => {
+        node.inert = previousInert[index];
+      });
+      panel.removeEventListener("keydown", keydown);
+      media.removeEventListener("change", close);
+      trigger?.focus();
+    };
+  }, [menu]);
   const [discussionOpen, setDiscussionOpen] = useState(true);
   const discussionId = useId();
+  const discussionTrigger = useRef<HTMLButtonElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resumeMessage, setResumeMessage] = useState<string | null>(null);
@@ -98,6 +157,27 @@ export function CoursePlayer({
     .filter((chapter) => !chapter.locked)
     .flatMap((chapter) => chapter.lessons.flatMap((lesson) => lesson.items));
   const index = available.findIndex((entry) => entry.id === item?.id);
+  const currentLesson = chapters
+    .flatMap((chapter) => chapter.lessons)
+    .find((lesson) => lesson.id === item?.lessonId);
+  const requiredItems =
+    currentLesson?.items.filter((entry) => entry.required) ?? [];
+  const missingItems = requiredItems.filter(
+    (entry) =>
+      !lessonProgress?.items.some(
+        (row) => row.learningItemId === entry.id && row.status === "COMPLETED",
+      ),
+  );
+  const singleVideo =
+    currentLesson?.items.filter((entry) => entry.type === "VIDEO").length === 1;
+  const lockMessages: Record<ChapterAccessReason, string> = {
+    ENROLLMENT_REQUIRED: "Bạn cần ghi danh để học chương này.",
+    COURSE_NOT_PUBLISHED: "Khóa học chưa được xuất bản.",
+    PREVIOUS_CHAPTER_NOT_COMPLETED:
+      "Hoàn thành các bài học và điều kiện kiểm tra của chương trước để mở chương này.",
+    PREREQUISITE_NOT_COMPLETED:
+      "Bạn chưa hoàn thành điều kiện tiên quyết của chương này.",
+  };
   async function complete(lesson = false) {
     if (!item || pending || instructor || !progress) return;
     setPending(true);
@@ -219,6 +299,8 @@ export function CoursePlayer({
         <button
           type="button"
           className="course-curriculum-toggle"
+          ref={curriculumTrigger}
+          aria-haspopup="dialog"
           aria-expanded={menu}
           aria-controls="learning-curriculum"
           onClick={() => setMenu(!menu)}
@@ -228,12 +310,33 @@ export function CoursePlayer({
         </button>
       </header>
       <div className="course-learning-grid">
+        {menu && (
+          <button
+            type="button"
+            className="learning-curriculum-backdrop"
+            aria-label="Đóng giáo trình"
+            tabIndex={-1}
+            onClick={() => setMenu(false)}
+          />
+        )}
         <aside
+          ref={curriculum}
+          role={menu ? "dialog" : undefined}
+          aria-modal={menu ? true : undefined}
+          aria-labelledby={curriculumTitle}
           id="learning-curriculum"
           className={`learning-curriculum ${menu ? "is-open" : ""}`}
         >
           <div className="learning-progress">
-            <h2>Nội dung khóa học</h2>
+            <h2 id={curriculumTitle}>Nội dung khóa học</h2>
+            <button
+              type="button"
+              className="learning-curriculum-close"
+              aria-label="Đóng giáo trình"
+              onClick={() => setMenu(false)}
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
           </div>
           {!instructor && (
             <>
@@ -288,7 +391,9 @@ export function CoursePlayer({
                 </summary>
                 {chapter.locked ? (
                   <p className="learning-locked-note">
-                    Chương đang bị khóa theo điều kiện học tập của khóa học.
+                    {chapter.lockReason
+                      ? lockMessages[chapter.lockReason]
+                      : "Chương chưa đủ điều kiện mở. Kiểm tra tiến độ học tập của khóa học."}
                   </p>
                 ) : (
                   chapter.lessons.map((lesson) => (
@@ -354,22 +459,21 @@ export function CoursePlayer({
                     {item!.required ? "Nội dung bắt buộc" : "Nội dung bổ sung"}
                   </span>
                 </header>
-                <div className="learning-viewer-toolbar">
-                  <button
-                    type="button"
-                    className="learning-discussion-toggle"
-                    aria-expanded={discussionOpen}
-                    aria-controls={discussionId}
-                    onClick={() => setDiscussionOpen((open) => !open)}
-                  >
-                    {discussionOpen ? (
-                      <PanelRightClose size={16} aria-hidden="true" />
-                    ) : (
+                {!discussionOpen && (
+                  <div className="learning-viewer-toolbar">
+                    <button
+                      ref={discussionTrigger}
+                      type="button"
+                      className="learning-discussion-toggle"
+                      aria-expanded={discussionOpen}
+                      aria-controls={discussionId}
+                      onClick={() => setDiscussionOpen((open) => !open)}
+                    >
                       <PanelRightOpen size={16} aria-hidden="true" />
-                    )}
-                    {discussionOpen ? "Đóng thảo luận" : "Mở thảo luận"}
-                  </button>
-                </div>
+                      Mở hỏi đáp
+                    </button>
+                  </div>
+                )}
               </div>
               <div
                 className={`learning-viewer-grid ${item!.type === "VIDEO" ? "has-video has-discussion" : item!.type === "READING" ? "has-reading has-discussion" : ""} ${discussionOpen ? "" : "discussion-closed"}`}
@@ -469,34 +573,65 @@ export function CoursePlayer({
                     </section>
                   )}
                   {!instructor && (
-                    <div className="learning-item-actions">
-                      <button type="button" onClick={() => void savePosition()}>
-                        Lưu vị trí học
-                      </button>
-                      {item!.type !== "QUIZ" && (
+                    <section
+                      className="learning-completion"
+                      aria-label="Tiến độ bài học"
+                    >
+                      <p role="status">
+                        {lessonProgress?.status === "COMPLETED"
+                          ? "Đã hoàn thành bài học"
+                          : missingItems.length
+                            ? `Còn ${missingItems.length}/${requiredItems.length} nội dung bắt buộc chưa hoàn thành trong bài học.`
+                            : "Các nội dung bắt buộc đã hoàn thành. Xác nhận hoàn thành bài học để cập nhật tiến độ."}
+                      </p>
+                      {missingItems.length > 0 &&
+                        missingItems[0].id !== item!.id && (
+                          <Link href={itemHref(missingItems[0].id)}>
+                            Đến nội dung chưa hoàn thành:{" "}
+                            {missingItems[0].title}
+                          </Link>
+                        )}
+                      <div className="learning-item-actions">
                         <button
-                          className="course-action"
                           type="button"
-                          disabled={pending || done}
-                          onClick={() => void complete()}
+                          onClick={() => void savePosition()}
                         >
-                          {done
-                            ? "Đã hoàn thành nội dung"
-                            : pending
-                              ? "Đang lưu…"
-                              : "Đánh dấu hoàn thành"}
+                          Lưu vị trí học
                         </button>
-                      )}
-                      {lessonProgress?.status !== "COMPLETED" && (
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={() => void complete(true)}
-                        >
-                          Hoàn thành bài học
-                        </button>
-                      )}
-                    </div>
+                        {item!.type !== "QUIZ" && (
+                          <button
+                            className="course-action"
+                            type="button"
+                            disabled={pending || done}
+                            onClick={() => void complete()}
+                          >
+                            {done
+                              ? "Đã hoàn thành nội dung"
+                              : pending
+                                ? "Đang lưu…"
+                                : "Hoàn thành nội dung này"}
+                          </button>
+                        )}
+                        {lessonProgress?.status !== "COMPLETED" && (
+                          <button
+                            type="button"
+                            disabled={pending || missingItems.length > 0}
+                            onClick={() => void complete(true)}
+                          >
+                            Xác nhận hoàn thành bài học
+                          </button>
+                        )}
+                        {index >= 0 && index < available.length - 1 && (
+                          <Link
+                            className="learning-next-action"
+                            href={itemHref(available[index + 1].id)}
+                          >
+                            Nội dung tiếp{" "}
+                            <ChevronRight size={17} aria-hidden="true" />
+                          </Link>
+                        )}
+                      </div>
+                    </section>
                   )}
                   {resumeMessage && (
                     <p role="status" className="learning-save-message">
@@ -519,6 +654,12 @@ export function CoursePlayer({
                 >
                   <CourseDiscussions
                     key={item!.lessonId}
+                    onClose={() => {
+                      setDiscussionOpen(false);
+                      requestAnimationFrame(() =>
+                        discussionTrigger.current?.focus(),
+                      );
+                    }}
                     courseId={courseId}
                     view={instructor ? "MANAGEMENT" : "LEARNING"}
                     lessonId={item!.lessonId}
@@ -526,7 +667,9 @@ export function CoursePlayer({
                     chapters={chapters}
                     moderator={instructor}
                     onSeek={
-                      item!.type === "VIDEO" && source ? seekVideo : undefined
+                      item!.type === "VIDEO" && source && singleVideo
+                        ? seekVideo
+                        : undefined
                     }
                     videoDuration={
                       item!.type === "VIDEO" && item!.durationSeconds > 0

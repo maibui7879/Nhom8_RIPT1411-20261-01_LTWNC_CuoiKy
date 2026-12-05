@@ -13,6 +13,7 @@ import { ApiClientError } from "@/lib/api-client";
 import { learningService } from "@/services/learning.service";
 import { readEnrollments } from "../certificates-data";
 import { IssueCertificate } from "../issue-certificate";
+import { toast } from "@/components/shared/toast";
 import {
   certificate,
   courseId,
@@ -25,12 +26,20 @@ vi.mock("@/services/learning.service", () => ({
   learningService: { getCourseProgress: vi.fn(), issueCertificate: vi.fn() },
 }));
 vi.mock("../certificates-data", () => ({ readEnrollments: vi.fn() }));
+const modal = vi.hoisted(() => ({ confirm: vi.fn() }));
+vi.mock("@/components/modals/alert-modal", () => ({
+  useAlertModal: () => modal,
+}));
+vi.mock("@/components/shared/toast", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
 let client: QueryClient;
 function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 beforeEach(() => {
   vi.resetAllMocks();
+  modal.confirm.mockResolvedValue(true);
   client = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: 0 },
@@ -58,6 +67,49 @@ function mount() {
 }
 const submit = () =>
   screen.getByRole("button", { name: "Yêu cầu cấp chứng chỉ" });
+it("CERT-01 canceling confirmation sends no issuance request", async () => {
+  modal.confirm.mockResolvedValue(false);
+  mount();
+  await waitFor(() => expect(submit()).toBeEnabled());
+  fireEvent.click(submit());
+  await waitFor(() => expect(modal.confirm).toHaveBeenCalledOnce());
+  expect(modal.confirm).toHaveBeenCalledWith(
+    expect.objectContaining({
+      title: "Yêu cầu cấp chứng chỉ?",
+      confirmLabel: "Gửi yêu cầu",
+    }),
+  );
+  await waitFor(() => expect(submit()).toBeEnabled());
+  expect(learningService.issueCertificate).not.toHaveBeenCalled();
+  expect(toast.success).not.toHaveBeenCalled();
+});
+it("CERT-01 unmounting while confirmation is open prevents issuance", async () => {
+  const approval = deferred<boolean>();
+  modal.confirm.mockReturnValue(approval.promise);
+  mount();
+  await waitFor(() => expect(submit()).toBeEnabled());
+  fireEvent.click(submit());
+  cleanup();
+  await act(async () => approval.resolve(true));
+  expect(learningService.issueCertificate).not.toHaveBeenCalled();
+});
+it("CERT-01 eligibility changing during confirmation prevents stale issuance", async () => {
+  const approval = deferred<boolean>();
+  modal.confirm.mockReturnValue(approval.promise);
+  mount();
+  await waitFor(() => expect(submit()).toBeEnabled());
+  fireEvent.click(submit());
+  await act(async () => {
+    client.setQueriesData(
+      { queryKey: ["learning-certificates", viewerId, "progress"] },
+      { ...progress(), status: "IN_PROGRESS" },
+    );
+  });
+  await screen.findByText(/Bạn cần hoàn thành khóa học/);
+  await act(async () => approval.resolve(true));
+  expect(learningService.issueCertificate).not.toHaveBeenCalled();
+  expect(toast.success).not.toHaveBeenCalled();
+});
 it("CERT-01 never issues automatically; blocks repeated clicks while a request is pending", async () => {
   const result = deferred<ReturnType<typeof certificate>>();
   vi.mocked(learningService.issueCertificate).mockReturnValue(result.promise);
@@ -71,6 +123,9 @@ it("CERT-01 never issues automatically; blocks repeated clicks while a request i
   expect(learningService.issueCertificate).toHaveBeenCalledOnce();
   await act(async () => result.resolve(certificate()));
   expect(onIssued).toHaveBeenCalledWith(certificate());
+  expect(toast.success).toHaveBeenCalledWith(
+    "Chứng chỉ đã sẵn sàng để xem và tải PDF.",
+  );
 });
 it.each([
   "in progress",
@@ -129,6 +184,7 @@ it("CERT-01 complete progress still shows server policy rejection without claimi
   );
   expect(screen.getByText(/request-123/)).toBeVisible();
   expect(onIssued).not.toHaveBeenCalled();
+  expect(toast.error).toHaveBeenCalled();
 });
 it.each(["user", "course", "version"])(
   "CERT-01 rejects an issuance response with mismatched %s",

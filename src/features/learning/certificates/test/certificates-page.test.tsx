@@ -11,6 +11,9 @@ import type { CertificateData } from "@/lib/contracts/learning";
 import { courseService } from "@/services/course.service";
 import { learningService } from "@/services/learning.service";
 import { CertificatesPage } from "../certificates-page";
+vi.mock("@/components/modals/alert-modal", () => ({
+  useAlertModal: () => ({ confirm: async () => true }),
+}));
 import {
   certificate,
   courseId,

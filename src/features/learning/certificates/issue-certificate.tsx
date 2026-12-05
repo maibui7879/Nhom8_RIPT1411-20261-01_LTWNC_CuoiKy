@@ -1,10 +1,16 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { learningService } from "@/services/learning.service";
 import type { CertificateData } from "@/lib/contracts/learning";
+import { useAlertModal } from "@/components/modals/alert-modal";
+import { toast } from "@/components/shared/toast";
 import { readEnrollments } from "./certificates-data";
 import { CertificateError, CertificateLoading } from "./certificate-states";
-import { certificateSignal, createCertificateKey } from "./certificates.utils";
+import {
+  certificateError,
+  certificateSignal,
+  createCertificateKey,
+} from "./certificates.utils";
 
 export function IssueCertificate({
   viewerId,
@@ -15,6 +21,8 @@ export function IssueCertificate({
   initialCourseId?: string;
   onIssued: (certificate: CertificateData) => void;
 }) {
+  const { confirm } = useAlertModal();
+  const [confirming, setConfirming] = useState(false);
   const [open, setOpen] = useState(!!initialCourseId);
   const [selectedId, setSelectedId] = useState(initialCourseId ?? "");
   const keys = useRef(new Map<string, string>());
@@ -51,6 +59,17 @@ export function IssueCertificate({
     progress.data.courseId === current.course.id &&
     progress.data.enrollmentId === enrollment!.enrollmentId &&
     progress.data.contentVersion === enrollment!.contentVersion;
+  const scope =
+    matching && progress.data?.status === "COMPLETED"
+      ? `${viewerId}:${current!.course.id}:${enrollment!.contentVersion}:${enrollment!.enrolledAt}`
+      : "";
+  const latestScope = useRef("");
+  useEffect(() => {
+    latestScope.current = scope;
+    return () => {
+      latestScope.current = "";
+    };
+  }, [scope]);
   const issue = useMutation({
     mutationFn: async (input: {
       courseId: string;
@@ -71,12 +90,16 @@ export function IssueCertificate({
       return result;
     },
     retry: false,
-    onSuccess: (certificate) => onIssued(certificate),
+    onSuccess: (certificate) => {
+      toast.success("Chứng chỉ đã sẵn sàng để xem và tải PDF.");
+      onIssued(certificate);
+    },
+    onError: (error) => toast.error(certificateError(error)),
     onSettled: () => {
       submitting.current = false;
     },
   });
-  function submit() {
+  async function submit() {
     if (
       issue.isPending ||
       submitting.current ||
@@ -85,19 +108,32 @@ export function IssueCertificate({
       progress.data?.status !== "COMPLETED"
     )
       return;
-    const scope = `${viewerId}:${current.course.id}:${enrollment!.contentVersion}:${enrollment!.enrolledAt}`;
-    let key = keys.current.get(scope);
-    if (!key) {
-      key = createCertificateKey();
-      keys.current.set(scope, key);
-    }
-    // Retrying an uncertain network result must replay the same intent/key.
     submitting.current = true;
-    issue.mutate({
-      courseId: current.course.id,
-      contentVersion: enrollment!.contentVersion,
-      key,
-    });
+    setConfirming(true);
+    let started = false;
+    try {
+      const approved = await confirm({
+        title: "Yêu cầu cấp chứng chỉ?",
+        message: `Gửi yêu cầu cho ${current.course.title}, phiên bản ${enrollment!.contentVersion}. Hệ thống sẽ kiểm tra điều kiện và trả chứng chỉ đã có nếu phiên bản này đã được cấp.`,
+        confirmLabel: "Gửi yêu cầu",
+      });
+      if (!approved || latestScope.current !== scope) return;
+      let key = keys.current.get(scope);
+      if (!key) {
+        key = createCertificateKey();
+        keys.current.set(scope, key);
+      }
+      // Retrying an uncertain network result must replay the same intent/key.
+      started = true;
+      issue.mutate({
+        courseId: current.course.id,
+        contentVersion: enrollment!.contentVersion,
+        key,
+      });
+    } finally {
+      setConfirming(false);
+      if (!started) submitting.current = false;
+    }
   }
   return (
     <details
@@ -122,7 +158,7 @@ export function IssueCertificate({
               <label htmlFor="certificate-course">Khóa học đã ghi danh</label>
               <select
                 id="certificate-course"
-                disabled={issue.isPending}
+                disabled={issue.isPending || confirming}
                 value={current?.course.id ?? ""}
                 onChange={(e) => {
                   setSelectedId(e.target.value);
@@ -172,10 +208,11 @@ export function IssueCertificate({
                 className="certificates-primary"
                 disabled={
                   issue.isPending ||
+                  confirming ||
                   !matching ||
                   progress.data?.status !== "COMPLETED"
                 }
-                onClick={submit}
+                onClick={() => void submit()}
               >
                 {issue.isPending
                   ? "Đang gửi yêu cầu…"

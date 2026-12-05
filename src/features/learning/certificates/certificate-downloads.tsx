@@ -1,5 +1,6 @@
 import { Download, ExternalLink, FileText } from "lucide-react";
 import { useCertificatePdf } from "./certificate-pdf-context";
+import { toast } from "@/components/shared/toast";
 
 export function CertificateDownloads() {
   const pdf = useCertificatePdf();
@@ -25,6 +26,7 @@ export function CertificateDownloads() {
             href={ready.url}
             download={`chung-chi-${pdf!.certificateId}.pdf`}
             aria-label="Tải PDF"
+            onClick={() => toast.info("Đã bắt đầu tải bản PDF chứng chỉ.")}
           >
             <FileText size={25} aria-hidden="true" />
             <span>

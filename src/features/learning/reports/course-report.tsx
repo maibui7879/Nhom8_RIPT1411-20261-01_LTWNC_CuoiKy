@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import type { Course } from "@/lib/types";
 import { learningService } from "@/services/learning.service";
 import { reportSignal, reportsApi } from "./reports.api";
@@ -27,7 +26,6 @@ export function CourseReport({
   now: string;
 }) {
   const [range, setRange] = useState(() => dateRangeFor(30, now));
-  const client = useQueryClient();
   const key = ["learning-reports", viewerId, course.id];
   const statistics = useQuery({
     queryKey: [...key, "statistics"],
@@ -60,21 +58,8 @@ export function CourseReport({
     queryFn: ({ signal }) => reportsApi.quizNames(course.id, quizRefs, signal),
     enabled: quizRefs.length > 0,
   });
-  const fetching =
-    statistics.isFetching || weak.isFetching || analytics.isFetching;
-  const refresh = () => {
-    void client.invalidateQueries({ queryKey: key });
-  };
   return (
     <div className="learning-reports-body">
-      <header className="learning-reports-course-heading">
-        <h2>{course.title}</h2>
-        <button type="button" onClick={refresh} disabled={fetching}>
-          <RefreshCw size={15} aria-hidden="true" />
-          {fetching ? "Đang cập nhật…" : "Làm mới báo cáo"}
-        </button>
-      </header>
-      <ReportFilters range={range} onChange={setRange} now={now} />
       {statistics.isPending ? (
         <ReportLoading />
       ) : statistics.isError ? (
@@ -88,42 +73,65 @@ export function CourseReport({
           aria-label="Tổng quan toàn khóa"
         >
           <article>
-            <h3>Học viên trong báo cáo</h3>
-            <strong>
-              {reportNumber(statistics.data.enrolledCount)}{" "}
-              <small>học viên</small>
-            </strong>
-            <p>Toàn bộ học viên được ghi nhận trong khóa học.</p>
+            <h3>Học viên</h3>
+            <strong>{reportNumber(statistics.data.enrolledCount)}</strong>
           </article>
           <article>
-            <h3>Tỷ lệ hoàn thành khóa</h3>
-            <strong>
-              {reportPercent(statistics.data.completionRatePercent)}
-            </strong>
-            <p>
-              {reportNumber(statistics.data.completedCount)} học viên đủ điều
-              kiện hoàn thành
-            </p>
-            <p>
-              Tiến độ bài học trung bình:{" "}
-              <b>{reportPercent(statistics.data.averageProgressPercent)}</b>
-            </p>
+            <h3>Đã hoàn thành</h3>
+            <div className="learning-reports-stat-value">
+              <strong>{reportNumber(statistics.data.completedCount)}</strong>
+              <span>
+                {reportPercent(statistics.data.completionRatePercent)} học viên
+              </span>
+            </div>
+          </article>
+          <article>
+            <h3>Tiến độ bài học trung bình</h3>
+            <div className="learning-reports-stat-value">
+              <strong>
+                {reportPercent(statistics.data.averageProgressPercent)}
+              </strong>
+              {statistics.data.averageProgressPercent !== null && (
+                <progress
+                  value={statistics.data.averageProgressPercent}
+                  max={100}
+                  aria-label="Tiến độ bài học trung bình"
+                />
+              )}
+            </div>
           </article>
         </section>
       )}
-      {analytics.isPending ? (
-        <ReportLoading label="Đang tổng hợp biểu đồ học tập…" />
-      ) : analytics.isError ? (
-        <ReportError
-          error={analytics.error}
-          retry={() => void analytics.refetch()}
-        />
-      ) : (
-        <>
+      <section className="learning-reports-panel learning-reports-activity">
+        <header className="learning-reports-section-heading">
+          <h3>Hoạt động học tập</h3>
+          <ReportFilters range={range} onChange={setRange} now={now} />
+        </header>
+        <p className="learning-reports-sr-only">
+          Ngày UTC · Khoảng ngày áp dụng cho biểu đồ; tiến độ và danh sách học
+          viên tính toàn khóa.
+        </p>
+        {analytics.isPending ? (
+          <ReportLoading label="Đang tổng hợp biểu đồ học tập…" />
+        ) : analytics.isError ? (
+          <ReportError
+            error={analytics.error}
+            retry={() => void analytics.refetch()}
+          />
+        ) : (
           <div className="learning-reports-chart-grid">
-            <LessonTrend data={analytics.data} range={range} />
-            <ProgressDistribution data={analytics.data} />
+            <LessonTrend data={analytics.data} range={range} embedded />
+            <ProgressDistribution data={analytics.data} embedded />
           </div>
+        )}
+      </section>
+      <LearnerTable
+        viewerId={viewerId}
+        courseId={course.id}
+        courseTitle={course.title}
+      />
+      {analytics.data && !analytics.isError && (
+        <>
           <QuizScores
             key={`${course.id}:${range.from}:${range.to}`}
             data={analytics.data}
@@ -151,11 +159,6 @@ export function CourseReport({
           <WeakSkills data={weak.data} />
         )}
       </section>
-      <LearnerTable
-        viewerId={viewerId}
-        courseId={course.id}
-        courseTitle={course.title}
-      />
     </div>
   );
 }

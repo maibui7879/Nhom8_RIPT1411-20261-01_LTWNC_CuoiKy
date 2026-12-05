@@ -90,6 +90,8 @@ async function LearningPage({
     id: chapter.id,
     title: chapter.title,
     locked: !canOpen(chapter.id),
+    lockReason: access.chapters.find((row) => row.chapterId === chapter.id)
+      ?.reason,
     completed:
       access.chapters.find((row) => row.chapterId === chapter.id)?.status ===
       "COMPLETED",

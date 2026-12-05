@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { ApiClientError } from "@/lib/api-client";
+import { useAlertModal } from "@/components/modals/alert-modal";
+import { toast } from "@/components/shared/toast";
 import { learningService } from "@/services/learning.service";
 import { learningStatusLabels } from "../shared/learning-display";
 import {
@@ -25,6 +27,7 @@ export function LearnerTable({
   courseId: string;
   courseTitle: string;
 }) {
+  const { confirm } = useAlertModal();
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<{ id: string; name: string } | null>(
     null,
@@ -76,23 +79,35 @@ export function LearnerTable({
           if (mounted.current) setExporting({ loaded, total });
         },
       );
-      if (mounted.current)
-        setExportMessage(
-          `Đã xuất tiến độ của ${reportNumber(count)} học viên.`,
-        );
+      if (mounted.current) {
+        const message = `Đã xuất tiến độ của ${reportNumber(count)} học viên.`;
+        setExportMessage(message);
+        toast.success(message);
+      }
     } catch (error) {
-      if (mounted.current && !controller.signal.aborted)
-        setExportError(
+      if (mounted.current && !controller.signal.aborted) {
+        const message =
           error instanceof ApiClientError
             ? reportError(error)
             : error instanceof Error
               ? error.message
-              : "Chưa xuất được file CSV.",
-        );
+              : "Chưa xuất được file CSV.";
+        setExportError(message);
+        toast.error(message);
+      }
     } finally {
       exportAbort.current = null;
       if (mounted.current) setExporting(null);
     }
+  }
+  async function confirmDownload() {
+    if (exportAbort.current) return;
+    const approved = await confirm({
+      title: "Xuất báo cáo học viên?",
+      message: `Tải CSV tiến độ toàn khóa của ${reportNumber(learners.data?.total ?? 0)} học viên trong ${courseTitle}. Khoảng ngày của biểu đồ không áp dụng cho file này.`,
+      confirmLabel: "Xuất CSV",
+    });
+    if (approved && mounted.current) await download();
   }
   return (
     <section
@@ -104,7 +119,7 @@ export function LearnerTable({
         <div className="learning-reports-export">
           <button
             type="button"
-            onClick={() => void download()}
+            onClick={() => void confirmDownload()}
             disabled={!!exporting || !learners.data?.total}
           >
             <Download size={15} aria-hidden="true" />
@@ -185,7 +200,6 @@ export function LearnerTable({
                     <tr key={userId}>
                       <th scope="row">
                         <span>{name}</span>
-                        <small title={userId}>Mã: {shortId(userId)}</small>
                       </th>
                       <td>
                         <div className="learning-reports-progress-label">
@@ -205,7 +219,8 @@ export function LearnerTable({
                       </td>
                       <td>
                         <span
-                          className={`learning-reports-status ${["OUTDATED", "RESET"].includes(progress.status) ? "needs-review" : ""}`}
+                          className="learning-reports-status"
+                          data-status={progress.status}
                         >
                           {learningStatusLabels[progress.status]}
                         </span>

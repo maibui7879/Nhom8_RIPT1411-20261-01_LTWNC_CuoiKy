@@ -91,12 +91,6 @@ const navigationByRole: Record<UserRole, NavigationItem[]> = {
       icon: BookOpen,
     },
     {
-      title: "Học viên",
-      href: "/dashboard/instructor/learners",
-      description: "Học viên trong các khóa học bạn giảng dạy.",
-      icon: Users,
-    },
-    {
       title: "Quản lý quiz",
       href: "/dashboard/instructor/quizzes",
       description: "Soạn câu hỏi và quản lý bài kiểm tra.",

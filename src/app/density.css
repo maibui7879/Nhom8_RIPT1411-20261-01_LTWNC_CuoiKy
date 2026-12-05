@@ -135,11 +135,53 @@ body {
   line-height: 1.4;
 }
 .learning-progress {
-  padding: 20px 16px;
+  padding: 12px 16px;
 }
 .learning-progress h2 {
   font-size: 16px;
-  margin-bottom: 16px;
+  line-height: 1.4;
+  margin: 0;
+}
+.learning-curriculum .learning-updates-trigger {
+  min-height: 40px;
+  padding: 8px 16px;
+}
+.learning-curriculum summary {
+  min-height: 40px;
+  padding: 8px 12px;
+  line-height: 1.5;
+}
+.learning-tree-lesson {
+  padding: 0 10px 6px;
+}
+.learning-tree-lesson h3 {
+  margin: 0;
+  padding: 6px 10px;
+  line-height: 1.5;
+}
+.learning-tree-lesson ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.learning-tree-lesson li {
+  margin: 0;
+}
+.learning-tree-lesson a {
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 10px;
+  line-height: 1.5;
+}
+.learning-tree-lesson a > svg {
+  margin-top: 0;
+}
+@media (pointer: coarse) {
+  .learning-curriculum .learning-updates-trigger,
+  .learning-curriculum summary,
+  .learning-tree-lesson a {
+    min-height: 44px;
+  }
 }
 .my-learning-card h2,
 .catalog-course-copy h3 {
