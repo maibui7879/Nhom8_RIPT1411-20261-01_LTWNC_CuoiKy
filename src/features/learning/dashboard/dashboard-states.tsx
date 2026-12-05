@@ -73,7 +73,11 @@ export function DashboardError({
           Đăng nhập lại
         </Link>
       ) : (
-        <DashboardRefresh label="Thử lại" />
+        <DashboardRefresh
+          label="Thử lại"
+          refreshVersion={new Date().toISOString()}
+          refreshFailed
+        />
       )}
     </section>
   );

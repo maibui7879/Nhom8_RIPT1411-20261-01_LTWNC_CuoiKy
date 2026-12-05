@@ -1799,3 +1799,25 @@ nhận các ca jsdom này là thao tác/screenshot trên browser thật.
 
 **Bàn giao:** commit riêng INS trên `feat/learning/progress`, chỉ source
 Reports, test liên quan và các mục WORK INS mới; không push main/env/AI.
+
+## PRG-05 - Toast kết quả Làm mới Dashboard và Tiến độ (05/12/2026)
+
+**Vị trí:** `src/features/learning/dashboard/dashboard-refresh.tsx`,
+`dashboard-states.tsx`, `progress/progress-workspace.tsx`. Test ở
+`dashboard-refresh.test.tsx` và `progress/test/progress-performance.test.tsx`.
+
+**Thay đổi:** Làm mới là thao tác đọc nên không mở modal xác nhận. Dashboard
+chỉ toast thành công sau khi nhận payload server có mốc mới; kết quả lỗi
+có toast lỗi, kể cả khi nhánh lỗi thay thế component cũ. Không dùng timer
+để giả thành công. Tiến độ chờ tải lại dashboard/chương, giữ dữ liệu đã tải
+khi lỗi và thông báo đúng khi chỉ phần chương chưa đọc lại được.
+
+**Ví dụ:** bấm Làm mới thấy icon xoay và nút khóa. Khi server còn trả mốc
+cũ chưa có toast thành công. Mốc mới về thì báo Đã làm mới dữ liệu học tập;
+nếu server trả lỗi sẽ báo chưa làm mới được. Bấm bộ lọc vẫn cập nhật cục bộ,
+không có modal/toast gây cản trở cho việc xem dữ liệu.
+
+**Kết quả:** các ca thành công, lỗi, thay nhánh component và giữ cache đã
+qua kiểm thử. Chỉ đưa phần bổ sung feedback trong `dashboard-states.tsx`
+vào commit; các sửa xử lý lỗi My Learning đã giữ local trước đó không đi
+kèm. API và logic hoàn thành/mở khóa bài học giữ nguyên.

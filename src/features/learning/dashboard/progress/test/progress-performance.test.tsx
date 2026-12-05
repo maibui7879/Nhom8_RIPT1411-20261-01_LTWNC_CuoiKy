@@ -14,6 +14,10 @@ import type {
   LearningDashboardData,
 } from "@/lib/contracts/learning";
 import { ApiClientError } from "@/lib/api-client";
+import { toast } from "@/components/shared/toast";
+vi.mock("@/components/shared/toast", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
 
 vi.mock("../progress-data", () => ({
   readProgressDashboard: vi.fn(),
@@ -88,6 +92,22 @@ async function open() {
   render(<ProgressWorkspace viewerId="user-1" initialData={data()} />);
   await screen.findByRole("heading", { name: "Tiến độ chương 0/1 hoàn thành" });
 }
+it("PRG-05 successful progress refresh shows a toast after real requests finish", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Làm mới tiến độ" }));
+  await waitFor(() =>
+    expect(toast.success).toHaveBeenCalledWith("Đã làm mới tiến độ học tập."),
+  );
+  expect(toast.error).not.toHaveBeenCalled();
+});
+it("PRG-05 failed progress refresh shows an error toast and preserves loaded courses", async () => {
+  await open();
+  vi.mocked(readProgressDashboard).mockRejectedValueOnce(new Error("network"));
+  fireEvent.click(screen.getByRole("button", { name: "Làm mới tiến độ" }));
+  await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  expect(toast.success).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("Tóm tắt tiến độ cá nhân")).toBeVisible();
+});
 function filter(status: string) {
   fireEvent.change(screen.getByRole("combobox", { name: "Trạng thái" }), {
     target: { value: status },
