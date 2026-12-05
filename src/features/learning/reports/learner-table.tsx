@@ -200,7 +200,6 @@ export function LearnerTable({
                     <tr key={userId}>
                       <th scope="row">
                         <span>{name}</span>
-                        <small title={userId}>Mã: {shortId(userId)}</small>
                       </th>
                       <td>
                         <div className="learning-reports-progress-label">
@@ -220,7 +219,8 @@ export function LearnerTable({
                       </td>
                       <td>
                         <span
-                          className={`learning-reports-status ${["OUTDATED", "RESET"].includes(progress.status) ? "needs-review" : ""}`}
+                          className="learning-reports-status"
+                          data-status={progress.status}
                         >
                           {learningStatusLabels[progress.status]}
                         </span>

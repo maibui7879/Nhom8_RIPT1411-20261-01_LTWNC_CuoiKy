@@ -524,11 +524,20 @@
   white-space: nowrap;
   padding: 4px 7px;
   font-size: 12px;
-  color: #315c69;
-  background: #edf5f8;
+  color: #526174;
+  background: #f1f3f5;
   border-radius: 4px;
 }
-.learning-reports-status.needs-review {
+.learning-reports-status[data-status="IN_PROGRESS"] {
+  color: #1e5d91;
+  background: #e8f1fb;
+}
+.learning-reports-status[data-status="COMPLETED"] {
+  color: #1b6b3a;
+  background: #e6f4eb;
+}
+.learning-reports-status[data-status="OUTDATED"],
+.learning-reports-status[data-status="RESET"] {
   color: #865410;
   background: #fff5dd;
 }

@@ -1855,3 +1855,21 @@ chứng chỉ thật trong lượt rà UX. Toàn nhóm Learning có 132 ca qua t
 lượt chung, thêm một ca đổi điều kiện trong lúc xác nhận qua ở lượt CERT
 cuối: 133 ca khác nhau, không cộng trùng các ca chạy lại. TypeScript,
 ESLint và định dạng qua. Bàn giao theo commit CERT riêng trên Learning.
+
+## INS-03 - Ẩn dòng mã dưới tên học viên (05/12/2026)
+
+**Vị trí:** `src/features/learning/reports/learner-table.tsx`.
+Đã bỏ dòng Mã dưới tên ở bảng tiến độ học viên theo yêu cầu giao diện.
+Ví dụ: hàng Học viên thử Learning chỉ hiển thị tên ở ô học viên.
+Phần này thuộc đợt bàn giao INS-03 trên `feat/learning/progress` theo yêu cầu.
+
+## INS-03 - Phân biệt màu trạng thái khóa trong báo cáo (05/12/2026)
+
+**Vị trí:** `src/features/learning/reports/learner-table.tsx` và `reports.css`.
+Nhãn chưa bắt đầu dùng xám, đang học dùng xanh dương, đã hoàn thành dùng
+xanh lá; có nội dung cần học lại/cần học lại dùng cam. Màu lấy từ
+`progress.status` do API trả về, không suy trạng thái hoàn thành từ phần
+trăm bài học. Nhãn chữ vẫn hiển thị để nhận biết mà không phụ thuộc màu.
+Ví dụ: hai hàng 0% chưa bắt đầu và 100% đã hoàn thành có nhãn xám và xanh
+lá tương ứng. Hai thay đổi INS-03 này được bàn giao cùng nhau trong đợt
+push ngày 05/12/2026.
