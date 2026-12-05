@@ -11,6 +11,8 @@ export const paths = {
   teacherRequestDetail: (requestId: string) =>
     `/dashboard/admin/teacher-requests/${encodeURIComponent(requestId)}`,
   instructorCourses: "/dashboard/instructor/courses",
+  instructorQuizzes: "/dashboard/instructor/quizzes",
+  newQuiz: "/dashboard/instructor/quizzes/new",
   manageCourse: (courseId: string, itemId?: string) =>
     `/dashboard/instructor/courses/${encodeURIComponent(courseId)}${itemId ? `?item=${encodeURIComponent(itemId)}` : ""}`,
   courseApprovals: "/dashboard/admin/course-approvals",
