@@ -135,6 +135,9 @@
   gap: 24px;
   align-items: start;
 }
+.learning-dashboard-columns:has(> .learning-dashboard-recommendations) {
+  grid-template-areas: "courses rail" "recommendations rail" "catalog rail";
+}
 .learning-dashboard-main {
   grid-area: courses;
   display: grid;
@@ -539,6 +542,9 @@
   .learning-dashboard-columns {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "courses" "rail" "catalog";
+  }
+  .learning-dashboard-columns:has(> .learning-dashboard-recommendations) {
+    grid-template-areas: "courses" "recommendations" "rail" "catalog";
   }
   .learning-dashboard-rail {
     grid-template-columns: repeat(2, minmax(0, 1fr));

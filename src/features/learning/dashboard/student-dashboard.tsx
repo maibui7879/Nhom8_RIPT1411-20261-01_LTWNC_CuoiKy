@@ -11,6 +11,7 @@ import { DashboardCourseCard } from "./dashboard-course-card";
 import { DashboardActivity } from "./dashboard-activity";
 import { DashboardRefresh } from "./dashboard-refresh";
 import { DashboardError } from "./dashboard-states";
+import { DashboardRecommendations } from "./recommendations/dashboard-recommendations";
 import type { StudentDashboardData } from "./dashboard.types";
 import "./dashboard.css";
 
@@ -42,6 +43,7 @@ export async function StudentDashboard({
   const allCompleted =
     data.dashboard.courses.length > 0 && data.remainingCount === 0;
   const EmptyIcon = allCompleted ? CheckCircle2 : BookOpen;
+  const refreshVersion = new Date().toISOString();
   return (
     <div className="learning-dashboard-dashboard">
       <DashboardHeader displayName={displayName} data={data} />
@@ -64,7 +66,7 @@ export async function StudentDashboard({
               >
                 Xem tất cả tiến độ <ArrowRight size={15} aria-hidden="true" />
               </Link>
-              <DashboardRefresh refreshVersion={new Date().toISOString()} />
+              <DashboardRefresh refreshVersion={refreshVersion} />
             </div>
           </div>
           {data.continuing.length ? (
@@ -112,6 +114,12 @@ export async function StudentDashboard({
             </div>
           )}
         </section>
+        <DashboardRecommendations
+          key={data.dashboard.courses[0]?.userId ?? "no-courses"}
+          viewerId={data.dashboard.courses[0]?.userId ?? "no-courses"}
+          courses={data.dashboard.courses}
+          refreshVersion={refreshVersion}
+        />
         <DashboardActivity data={data} />
         {catalog && <div className="learning-dashboard-catalog">{catalog}</div>}
       </div>
