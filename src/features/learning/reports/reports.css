@@ -209,9 +209,9 @@
   border-radius: 0 6px 6px 0;
 }
 .learning-reports-presets button[aria-pressed="true"] {
-  background: #e2f3f8;
-  border-color: #9dcbd7;
-  color: #075f74;
+  background: #087e98;
+  border-color: #087e98;
+  color: #fff;
 }
 .learning-reports-calendar {
   position: relative;
@@ -324,6 +324,7 @@
 }
 .learning-reports-activity .learning-reports-chart-grid {
   grid-template-columns: minmax(0, 2fr) minmax(200px, 1fr);
+  gap: 20px;
 }
 .learning-reports-activity-trend,
 .learning-reports-activity-distribution {
@@ -333,8 +334,46 @@
   min-width: 0;
 }
 .learning-reports-activity-distribution {
-  padding-left: 24px;
+  padding-left: 20px;
   border-left: 1px solid var(--report-line);
+}
+.learning-reports-activity-trend {
+  gap: 6px;
+}
+.learning-reports-activity-distribution {
+  gap: 8px;
+}
+.learning-reports-activity-distribution h3 {
+  font-size: 14px;
+}
+.learning-reports-activity-distribution
+  .learning-reports-bands
+  li:nth-child(1) {
+  --report-band: #94d6d4;
+}
+.learning-reports-activity-distribution
+  .learning-reports-bands
+  li:nth-child(2) {
+  --report-band: #62bfbe;
+}
+.learning-reports-activity-distribution
+  .learning-reports-bands
+  li:nth-child(3) {
+  --report-band: #31a4a6;
+}
+.learning-reports-activity-distribution
+  .learning-reports-bands
+  progress::-webkit-progress-value {
+  background: var(--report-band, #087e98);
+}
+.learning-reports-activity-distribution
+  .learning-reports-bands
+  progress::-moz-progress-bar {
+  background: var(--report-band, #087e98);
+}
+.learning-reports-axis-caption {
+  color: var(--report-muted);
+  font-size: 12px;
 }
 .learning-reports-panel {
   min-width: 0;
@@ -426,13 +465,11 @@
 .learning-reports-chart-scroll svg {
   display: block;
   width: 100%;
-  min-width: 480px;
 }
 .learning-reports-chart-scroll text {
   fill: #596b78;
-  font:
-    13px Arial,
-    sans-serif;
+  font-family: inherit;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 .learning-reports-data summary {

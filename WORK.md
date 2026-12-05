@@ -1873,3 +1873,72 @@ trăm bài học. Nhãn chữ vẫn hiển thị để nhận biết mà không 
 Ví dụ: hai hàng 0% chưa bắt đầu và 100% đã hoàn thành có nhãn xám và xanh
 lá tương ứng. Hai thay đổi INS-03 này được bàn giao cùng nhau trong đợt
 push ngày 05/12/2026.
+
+## INS-09 - Biểu đồ hoàn thành bài dạng đường theo mẫu (05/12/2026)
+
+**Vị trí:** `src/features/learning/reports/report-charts.tsx`, component
+`LessonTrend`. Chuyển cột thành đường nối thẳng màu xanh và các điểm dữ
+liệu như ảnh tham chiếu Báo cáo do chủ dự án cung cấp. Mỗi điểm có tooltip
+ngày và số bài. Trục ngày có tối đa năm nhãn, luôn có ngày đầu và ngày cuối.
+Giữ dữ liệu API, cách bổ sung ngày 0, gộp khoảng dài và bảng số liệu dưới
+biểu đồ; tiêu đề bảng vẫn cố định khi cuộn.
+
+**Ví dụ:** nếu toàn khoảng chỉ có một lượt hoàn thành, đường nằm ở 0 vào
+các ngày còn lại và nhô lên đúng ngày có lượt đó; không tạo thêm dữ liệu
+để giống số liệu mẫu. Khoảng một ngày hiển thị một điểm ở giữa biểu đồ.
+
+Phần biểu đồ được đưa vào đợt bàn giao INS-09 ngày 05/12/2026 theo yêu cầu;
+giữ đúng nhánh `feat/learning/progress`, loại env và file AI agent.
+
+**Đối chiếu lại mẫu sau phản hồi:** bản đầu chỉ đổi cột sang đường, còn
+thừa tiêu đề và mô tả ở khu Hoạt động. Bản điều chỉnh dùng nhãn nhỏ Lượt
+hoàn thành ở trái, Phân bố tiến độ/Toàn khóa ở phải; số liệu mô tả vẫn có
+cho trình đọc màn hình. Dùng ResizeObserver đo vùng biểu đồ để giữ chiều
+cao khoảng 184px và chữ trục ổn định khi màn hình rộng, bỏ min-width gây
+cuộn ngang. Trục tung dùng các mốc nguyên phù hợp dữ liệu; đường/điểm xanh
+ngọc, phân bố dùng các sắc cùng màu như mẫu. Nút preset được chọn có nền
+xanh đậm/chữ trắng. Không tạo số liệu giả để sao chép dáng đường mẫu.
+
+Đã xem trực tiếp ảnh mẫu chủ dự án đính kèm để đối chiếu. Sau đó đã chụp
+biểu đồ web thật bằng Chrome và đặt cạnh mẫu trong bản đối chiếu bên dưới.
+
+## INS-06/09 - Dữ liệu thử hoạt động trải đều 30 ngày (05/12/2026)
+
+**Phạm vi:** thêm một khóa thử riêng trên backend đã deploy, không thay đổi
+khóa học thật hoặc dữ liệu tiến độ có sẵn. Khóa có tên Kiểm thử biểu đồ học
+tập · 30 ngày, mã `70b85d8a-fe92-4aeb-a4e3-bdd5ea30133a`, trạng thái DRAFT,
+thuộc giảng viên thử; dùng lại 105 tài khoản học viên giả lập có sẵn.
+
+**Vị trí dữ liệu và bằng chứng:** ngoài repository, trong
+`D:/lms/learning-fe-checks/2026-12-05/chart-data/`: `fixture.json`,
+`course-seed.cjs`, `learning-seed.cjs`, các kết quả seed và
+`api-verification.json`. Ảnh web `chart-comparison/web-chart.png`, ảnh mẫu
+gốc `chart-comparison/reference.png` và bản đối chiếu
+`chart-comparison/comparison.html` nằm cùng thư mục ngày kiểm tra.
+
+**Dữ liệu:** 8 bài đọc bắt buộc, 105 lượt ghi danh. Nhóm học viên lần lượt
+hoàn thành 1/8, 3/8, 5/8 và 8/8 bài; số người là 15, 22, 26 và 42.
+Tổng 547 lượt hoàn thành phân bổ trên đủ 30 ngày từ 06/11 đến 05/12/2026
+(UTC), mỗi ngày 10–28 lượt, vẫn giữ thứ tự học bài của từng học viên.
+Không thêm lượt quiz hoặc cấp chứng chỉ trong bộ này.
+
+**API và luồng:** mở trang Báo cáo với query `courseId` của khóa thử. FE
+gọi `GET /api/v1/learning/courses/{courseId}/statistics`,
+`GET /api/v1/learning/courses/{courseId}/analytics?fromAt=2026-11-06T00:00:00Z&toAt=2026-12-06T00:00:00Z`
+và `GET /api/v1/learning/courses/{courseId}/learners?page=1&limit=20`.
+Ví dụ: điểm ngày 08/11 hiện 17 lượt hoàn thành; đường biểu đồ nối số lượt
+thực tế của các ngày, còn phân bố bên phải đếm số học viên theo tiến độ.
+Đây là hai đại lượng khác nhau, không phải số học viên mới từng ngày.
+
+**Đối chiếu kết quả:** cả ba API trả 200; chuỗi số từng ngày khớp fixture,
+đủ 30 ngày, tổng 547 lượt. Thống kê trả 105 học viên, 42 hoàn thành (40%),
+tiến độ bài học trung bình 65,119%; phân bố khớp 15/22/26/42. Đã nhìn thấy
+biểu đồ lên xuống trên web và chụp lại; không dựng đường biểu đồ giả ở FE.
+
+**Đối chiếu hình ảnh:** web và mẫu có đường/điểm xanh, trục ngày, bộ chọn
+khoảng ngày và phân bố bên phải. Khi đặt cùng chiều rộng, khung web vẫn
+cao hơn mẫu và có thêm mục mở bảng số liệu; chưa khẳng định giống từng
+pixel. Dữ liệu thử không cần trùng số liệu của ảnh mẫu. Không chạy thêm
+test suite trong lượt tạo dữ liệu này. Source biểu đồ và tài liệu thuộc
+đợt bàn giao INS-09 trên `feat/learning/progress`; dữ liệu thử đã nằm trong
+database của khóa thử, các script seed và ảnh bằng chứng giữ ngoài Git.

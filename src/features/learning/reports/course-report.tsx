@@ -107,7 +107,7 @@ export function CourseReport({
           <h3>Hoạt động học tập</h3>
           <ReportFilters range={range} onChange={setRange} now={now} />
         </header>
-        <p className="learning-reports-note">
+        <p className="learning-reports-sr-only">
           Ngày UTC · Khoảng ngày áp dụng cho biểu đồ; tiến độ và danh sách học
           viên tính toàn khóa.
         </p>
