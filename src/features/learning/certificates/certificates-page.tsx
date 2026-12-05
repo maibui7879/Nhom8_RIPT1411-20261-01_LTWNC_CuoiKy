@@ -8,6 +8,8 @@ import {
   useIsFetching,
 } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
+import { toast } from "@/components/shared/toast";
+import { certificateError } from "./certificates.utils";
 import type { CertificateData } from "@/lib/contracts/learning";
 import { readCertificates, findCertificate } from "./certificates-data";
 import { CertificateList } from "./certificate-list";
@@ -51,6 +53,17 @@ function Workspace({ viewerId, initialCertificateId, initialCourseId }: Props) {
   const client = useQueryClient();
   const key = ["learning-certificates", viewerId];
   const fetching = useIsFetching({ queryKey: key });
+  async function refresh() {
+    try {
+      await client.refetchQueries(
+        { queryKey: key, type: "active" },
+        { throwOnError: true },
+      );
+      toast.success("Đã làm mới danh sách chứng chỉ.");
+    } catch (error) {
+      toast.error(certificateError(error));
+    }
+  }
   const list = useQuery({
     queryKey: [...key, "list", page],
     queryFn: ({ signal }) => readCertificates(viewerId, page, 20, signal),
@@ -86,7 +99,7 @@ function Workspace({ viewerId, initialCertificateId, initialCourseId }: Props) {
         <h1>Chứng chỉ của tôi</h1>
         <button
           type="button"
-          onClick={() => void client.invalidateQueries({ queryKey: key })}
+          onClick={() => void refresh()}
           disabled={!!fetching}
         >
           <RefreshCw size={15} aria-hidden="true" />

@@ -1821,3 +1821,37 @@ không có modal/toast gây cản trở cho việc xem dữ liệu.
 qua kiểm thử. Chỉ đưa phần bổ sung feedback trong `dashboard-states.tsx`
 vào commit; các sửa xử lý lỗi My Learning đã giữ local trước đó không đi
 kèm. API và logic hoàn thành/mở khóa bài học giữ nguyên.
+
+## CERT-01/CERT-05 - Xác nhận cấp chứng chỉ và phản hồi thao tác (05/12/2026)
+
+**Vị trí:** `src/features/learning/certificates/issue-certificate.tsx`,
+`certificates-page.tsx`, `certificate-detail.tsx`,
+`certificate-verification.tsx`, `certificate-downloads.tsx`; test trong
+`test/issue-certificate.test.tsx`, `test/certificate-feedback.test.tsx` và
+`test/certificates-page.test.tsx` cùng nhóm.
+
+**Thay đổi:** yêu cầu cấp chứng chỉ dùng `useAlertModal` chung của nhóm,
+hiện đúng tên khóa/phiên bản trước khi gửi POST. Hủy không gửi API. Trong
+lúc hỏi xác nhận không cho đổi khóa hoặc bấm lặp. Khi rời màn hoặc điều
+kiện học thay đổi trong lúc modal mở, xác nhận cũ không gửi yêu cầu. Giữ
+Idempotency-Key cũ khi thử lại kết quả mạng chưa chắc chắn; không thay luật
+chống trùng hoặc cấp lại của backend.
+
+**Toast:** cấp chứng chỉ thành công/thất bại, làm mới danh sách, kiểm tra
+lại trạng thái QR và sao chép liên kết đều có phản hồi chung. Kiểm tra QR
+đã thu hồi chỉ báo đã kiểm tra trạng thái, vẫn hiện không hợp lệ. Nút tải
+PDF báo Đã bắt đầu tải, không khẳng định trình duyệt đã lưu file xong.
+Đây là hành động đọc/tải nên không có modal thay đổi dữ liệu.
+
+**Ví dụ:** bấm Yêu cầu cấp chứng chỉ, modal ghi khóa A v2. Bấm Hủy không
+phát sinh chứng chỉ. Bấm Gửi yêu cầu mới gọi API, đủ điều kiện thì nhận
+chứng chỉ và toast; lỗi chính sách thì báo lỗi, không báo đã cấp. Nếu tiến
+độ chuyển về đang học khi modal mở, xác nhận đó bị bỏ qua.
+
+**Kết quả và phạm vi:** đã kiểm thử hủy, xác nhận, bấm lặp, thay điều kiện,
+rời màn, lỗi mạng/Idempotency-Key và phản hồi QR/sao chép. Dùng provider giả
+cho các ca CERT để kiểm soát lỗi/thành công; không tạo hoặc thu hồi dữ liệu
+chứng chỉ thật trong lượt rà UX. Toàn nhóm Learning có 132 ca qua trong
+lượt chung, thêm một ca đổi điều kiện trong lúc xác nhận qua ở lượt CERT
+cuối: 133 ca khác nhau, không cộng trùng các ca chạy lại. TypeScript,
+ESLint và định dạng qua. Bàn giao theo commit CERT riêng trên Learning.

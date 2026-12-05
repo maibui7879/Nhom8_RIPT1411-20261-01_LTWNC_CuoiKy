@@ -142,7 +142,7 @@ export function CertificateDetail({
           data={verified}
           pending={verification.isPending}
           error={verification.error}
-          refresh={() => void verification.refetch()}
+          refresh={() => verification.refetch()}
           fetching={verification.isFetching}
         />
         {children}
