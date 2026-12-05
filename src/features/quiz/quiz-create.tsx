@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { paths } from "@/route/paths";
-import { ArrowLeft, Check, Info, Plus } from "lucide-react";
+import { ArrowLeft, Info, Plus } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { useAlertModal } from "@/components/modals/alert-modal";
 import { toast } from "@/components/shared/toast";
@@ -16,20 +18,19 @@ import {
 import type { AuthoringData } from "@/features/courses/authoring-types";
 import type { Course } from "@/lib/types";
 import { courseService } from "@/services/course.service";
+import { QuizCourseSelect } from "./quiz-course-select";
+import { QuizStepper } from "./quiz-stepper";
+import { QuizConfigurationStep } from "./quiz-configuration-step";
+import {
+  quizConfigurationDefaults,
+  quizConfigurationSchema,
+  type QuizConfigurationValues,
+  type SelectedQuizLocation,
+} from "./quiz-configuration";
+import { useQuizDraft } from "./use-quiz-draft";
 import "./quiz-management.css";
 
 type Placement = "SECTION_END" | "LESSON";
-type SelectedLocation = {
-  courseId: string;
-  courseTitle: string;
-  chapterId: string;
-  chapterTitle: string;
-  placement: Placement;
-  lessonId: string | null;
-  lessonTitle: string | null;
-  revisionId: string | null;
-};
-
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
@@ -86,6 +87,7 @@ type LocationStepProps = {
   lessonId: string;
   formError: string | null;
   revisionPending: boolean;
+  locationLocked: boolean;
   onCreateRevision: () => void;
   onSearchCourse: (value: string) => void;
   onCoursePage: (page: number) => void;
@@ -115,6 +117,7 @@ function QuizLocationStep({
   lessonId,
   formError,
   revisionPending,
+  locationLocked,
   onCreateRevision,
   onSearchCourse,
   onCoursePage,
@@ -138,87 +141,23 @@ function QuizLocationStep({
   return (
     <section className="quiz-create-panel" aria-labelledby="quiz-create-title">
       <h2 id="quiz-create-title">Tạo quiz</h2>
-      <ol className="quiz-steps" aria-label="Các bước tạo quiz">
-        {["Vị trí", "Cấu hình", "Câu hỏi", "Xác nhận"].map((label, index) => (
-          <li key={label} aria-current={index === 0 ? "step" : undefined}>
-            <span className={index === 0 ? "is-current" : ""}>{index + 1}</span>
-            {label}
-          </li>
-        ))}
-      </ol>
+      <QuizStepper step={1} />
       <form className="quiz-location-form" onSubmit={onContinue}>
         <h3>Bước 1: Chọn vị trí Quiz</h3>
-        <div className="quiz-fields">
-          <label className="quiz-field">
-            Tìm khóa học của bạn
-            <input
-              type="search"
-              value={courseSearch}
-              onChange={(event) => onSearchCourse(event.target.value)}
-              placeholder="Nhập tên khóa học"
-              maxLength={200}
-            />
-          </label>
-          <label className="quiz-field">
-            Khóa học
-            <select
-              required
-              disabled={revisionPending}
-              value={selectedCourse?.id ?? ""}
-              onChange={(event) => onSelectCourse(event.target.value)}
-            >
-              <option value="">Chọn khóa học</option>
-              {selectedCourse &&
-                !courses.some((course) => course.id === selectedCourse.id) && (
-                  <option value={selectedCourse.id}>
-                    {selectedCourse.title}
-                  </option>
-                )}
-              {courses.map((course) => (
-                <option key={course.id} value={course.id}>
-                  {course.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        {coursesLoading && <p role="status">Đang tìm khóa học…</p>}
-        {!coursesLoading && !coursesError && courses.length === 0 && (
-          <p role="status">
-            {courseSearch
-              ? "Không tìm thấy khóa học phù hợp."
-              : "Bạn chưa có khóa học để tạo quiz."}
-          </p>
-        )}
-        {coursesError && (
-          <p role="alert">
-            {coursesError}{" "}
-            <button type="button" onClick={onRetryCourses}>
-              Thử lại
-            </button>
-          </p>
-        )}
-        {courseTotal > 20 && (
-          <div className="quiz-course-pages">
-            <button
-              type="button"
-              disabled={coursePage === 1 || coursesLoading}
-              onClick={() => onCoursePage(coursePage - 1)}
-            >
-              Trước
-            </button>
-            <span>
-              Trang {coursePage} / {Math.ceil(courseTotal / 20)}
-            </span>
-            <button
-              type="button"
-              disabled={coursePage * 20 >= courseTotal || coursesLoading}
-              onClick={() => onCoursePage(coursePage + 1)}
-            >
-              Sau
-            </button>
-          </div>
-        )}
+        <QuizCourseSelect
+          courses={courses}
+          selectedCourse={selectedCourse}
+          search={courseSearch}
+          page={coursePage}
+          total={courseTotal}
+          loading={coursesLoading}
+          error={coursesError}
+          disabled={revisionPending || locationLocked}
+          onSearch={onSearchCourse}
+          onPage={onCoursePage}
+          onSelect={onSelectCourse}
+          onRetry={onRetryCourses}
+        />
         {selectedCourse && outlineLoading && (
           <LoadingSpinner label="Đang tải chương và bài học…" />
         )}
@@ -248,7 +187,7 @@ function QuizLocationStep({
             <button
               type="button"
               className="course-action"
-              disabled={revisionPending || outlineLoading}
+              disabled={revisionPending || outlineLoading || locationLocked}
               onClick={onCreateRevision}
             >
               <Plus size={16} aria-hidden="true" />{" "}
@@ -267,7 +206,7 @@ function QuizLocationStep({
               type="button"
               className="instructor-secondary-action"
               onClick={onRetryOutline}
-              disabled={revisionPending}
+              disabled={revisionPending || locationLocked}
             >
               Tải lại trạng thái
             </button>
@@ -286,7 +225,7 @@ function QuizLocationStep({
                 type="button"
                 className="instructor-secondary-action"
                 onClick={onRetryOutline}
-                disabled={revisionPending}
+                disabled={revisionPending || locationLocked}
               >
                 Tải lại trạng thái
               </button>
@@ -305,6 +244,7 @@ function QuizLocationStep({
               Chương
               <select
                 required
+                disabled={locationLocked}
                 value={chapterId}
                 onChange={(event) => onSelectChapter(event.target.value)}
               >
@@ -327,6 +267,7 @@ function QuizLocationStep({
               <label>
                 <input
                   type="radio"
+                  disabled={locationLocked}
                   name="quiz-placement"
                   value="SECTION_END"
                   checked={placement === "SECTION_END"}
@@ -337,6 +278,7 @@ function QuizLocationStep({
               <label>
                 <input
                   type="radio"
+                  disabled={locationLocked}
                   name="quiz-placement"
                   value="LESSON"
                   checked={placement === "LESSON"}
@@ -350,6 +292,7 @@ function QuizLocationStep({
                 Bài học
                 <select
                   required
+                  disabled={locationLocked}
                   value={lessonId}
                   onChange={(event) => onSelectLesson(event.target.value)}
                 >
@@ -404,6 +347,14 @@ function QuizLocationStep({
 export function QuizCreate({ viewerId }: { viewerId: string }) {
   const router = useRouter();
   const { confirm } = useAlertModal();
+  const [step, setStep] = useState<1 | 2>(1);
+  const configurationForm = useForm<QuizConfigurationValues>({
+    resolver: zodResolver(quizConfigurationSchema),
+    defaultValues: quizConfigurationDefaults,
+    shouldUnregister: false,
+  });
+  const draft = useQuizDraft();
+  const locationLocked = !!draft.createdQuiz || draft.creationUncertain;
   const revisionBusy = useRef(false);
   const preferredRevisionId = useRef<string | undefined>(undefined);
   const [revisionPending, setRevisionPending] = useState(false);
@@ -423,9 +374,8 @@ export function QuizCreate({ viewerId }: { viewerId: string }) {
   const [placement, setPlacement] = useState<Placement>("SECTION_END");
   const [lessonId, setLessonId] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
-  const [chosenLocation, setChosenLocation] = useState<SelectedLocation | null>(
-    null,
-  );
+  const [chosenLocation, setChosenLocation] =
+    useState<SelectedQuizLocation | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -625,6 +575,7 @@ export function QuizCreate({ viewerId }: { viewerId: string }) {
       revisionId: authoring.revision?.id ?? null,
     });
     setFormError(null);
+    setStep(2);
   }
 
   return (
@@ -632,67 +583,76 @@ export function QuizCreate({ viewerId }: { viewerId: string }) {
       <Link className="quiz-back-link" href={paths.instructorQuizzes}>
         <ArrowLeft size={18} aria-hidden="true" /> Quay lại quản lý quiz
       </Link>
-      <QuizLocationStep
-        courses={courses}
-        selectedCourse={selectedCourse}
-        courseSearch={courseSearch}
-        coursePage={coursePage}
-        courseTotal={courseTotal}
-        coursesLoading={coursesLoading}
-        coursesError={coursesError}
-        authoring={authoring}
-        outlineLoading={outlineLoading}
-        outlineError={outlineError}
-        chapterId={chapterId}
-        placement={placement}
-        lessonId={lessonId}
-        formError={formError}
-        revisionPending={revisionPending}
-        onCreateRevision={() => void createRevision()}
-        onSearchCourse={(value) => {
-          setCourseSearch(value);
-          setCoursePage(1);
-        }}
-        onCoursePage={setCoursePage}
-        onSelectCourse={chooseCourse}
-        onSelectChapter={(id) => {
-          setChapterId(id);
-          setLessonId("");
-          setFormError(null);
-          setChosenLocation(null);
-        }}
-        onSelectPlacement={(value) => {
-          setPlacement(value);
-          setLessonId("");
-          setFormError(null);
-          setChosenLocation(null);
-        }}
-        onSelectLesson={(id) => {
-          setLessonId(id);
-          setFormError(null);
-          setChosenLocation(null);
-        }}
-        onRetryCourses={() => setRefreshCourses((value) => value + 1)}
-        onRetryOutline={retryOutline}
-        onCancel={() => router.push(paths.instructorQuizzes)}
-        onContinue={continueFromLocation}
-      />
-      {chosenLocation && (
-        <section
-          className="quiz-location-selected"
-          aria-labelledby="quiz-location-selected-title"
-        >
-          <Check size={20} aria-hidden="true" />
-          <div>
-            <h2 id="quiz-location-selected-title">Vị trí đã chọn</h2>
-            <p>
-              {chosenLocation.courseTitle} · {chosenLocation.chapterTitle}
-              {chosenLocation.lessonTitle
-                ? ` · ${chosenLocation.lessonTitle}`
-                : " · Cuối chương"}
-            </p>
-          </div>
-        </section>
+      {step === 1 && (
+        <QuizLocationStep
+          courses={courses}
+          selectedCourse={selectedCourse}
+          courseSearch={courseSearch}
+          coursePage={coursePage}
+          courseTotal={courseTotal}
+          coursesLoading={coursesLoading}
+          coursesError={coursesError}
+          authoring={authoring}
+          outlineLoading={outlineLoading}
+          outlineError={outlineError}
+          chapterId={chapterId}
+          placement={placement}
+          lessonId={lessonId}
+          formError={formError}
+          revisionPending={revisionPending}
+          locationLocked={locationLocked}
+          onCreateRevision={() => void createRevision()}
+          onSearchCourse={(value) => {
+            if (value === courseSearch && coursePage === 1) return;
+            setCoursesLoading(true);
+            setCoursesError(null);
+            setCourseSearch(value);
+            setCoursePage(1);
+          }}
+          onCoursePage={(page) => {
+            setCoursesLoading(true);
+            setCoursesError(null);
+            setCoursePage(page);
+          }}
+          onSelectCourse={chooseCourse}
+          onSelectChapter={(id) => {
+            setChapterId(id);
+            setLessonId("");
+            setFormError(null);
+            setChosenLocation(null);
+          }}
+          onSelectPlacement={(value) => {
+            setPlacement(value);
+            setLessonId("");
+            setFormError(null);
+            setChosenLocation(null);
+          }}
+          onSelectLesson={(id) => {
+            setLessonId(id);
+            setFormError(null);
+            setChosenLocation(null);
+          }}
+          onRetryCourses={() => {
+            setCoursesLoading(true);
+            setCoursesError(null);
+            setRefreshCourses((value) => value + 1);
+          }}
+          onRetryOutline={retryOutline}
+          onCancel={() => router.push(paths.instructorQuizzes)}
+          onContinue={continueFromLocation}
+        />
+      )}
+      {step === 2 && chosenLocation && (
+        <QuizConfigurationStep
+          location={chosenLocation}
+          form={configurationForm}
+          pending={draft.pending}
+          createdQuizId={draft.createdQuiz?.id ?? null}
+          creationUncertain={draft.creationUncertain}
+          error={draft.error}
+          onBack={() => setStep(1)}
+          onCreate={(values) => draft.createDraft(chosenLocation, values)}
+        />
       )}
     </main>
   );
