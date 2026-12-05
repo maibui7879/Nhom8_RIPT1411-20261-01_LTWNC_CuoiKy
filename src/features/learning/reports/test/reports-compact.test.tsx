@@ -41,8 +41,24 @@ vi.mock("../reports-export", () => ({ exportLearnerProgress: vi.fn() }));
 vi.mock("@/components/shared/toast", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
-const courseA = { id: "course-a", title: "Khóa React cơ bản" } as Course;
-const courseB = { id: "course-b", title: "Khóa TypeScript nâng cao" } as Course;
+const courseA: Course = {
+  id: "course-a",
+  instructorId: "teacher",
+  title: "Khóa React cơ bản",
+  description: "Nội dung khóa học thử",
+  thumbnailUrl: null,
+  status: "PUBLISHED",
+  moderationStatus: "ACTIVE",
+  version: 1,
+  contentVersion: 1,
+  createdAt: "2026-12-01T00:00:00Z",
+  updatedAt: "2026-12-01T00:00:00Z",
+};
+const courseB: Course = {
+  ...courseA,
+  id: "course-b",
+  title: "Khóa TypeScript nâng cao",
+};
 const page = (items: Course[]): PageData<Course> => ({
   items,
   page: 1,
@@ -102,12 +118,19 @@ beforeEach(() => {
   vi.mocked(exportLearnerProgress).mockResolvedValue(1);
 });
 afterEach(cleanup);
-async function mount() {
+function showWorkspace(initialCourseId?: string) {
   render(
     <AlertModalProvider>
-      <ReportsWorkspace viewerId="teacher" now="2026-12-05T09:00:00Z" />
+      <ReportsWorkspace
+        viewerId="teacher"
+        initialCourseId={initialCourseId}
+        now="2026-12-05T09:00:00Z"
+      />
     </AlertModalProvider>,
   );
+}
+async function mount() {
+  showWorkspace();
   await screen.findByRole("button", { name: /Khóa học báo cáo: Khóa React/ });
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Làm mới" })).toBeEnabled(),
@@ -277,4 +300,197 @@ it("INS CSV errors show an error toast without claiming a file was exported", as
     expect(toast.error).toHaveBeenCalledWith("Danh sách đã thay đổi"),
   );
   expect(toast.success).not.toHaveBeenCalled();
+});
+
+function expectNoReportRequests() {
+  expect(learningService.getInstructorStatistics).not.toHaveBeenCalled();
+  expect(learningService.getInstructorAnalytics).not.toHaveBeenCalled();
+  expect(learningService.getInstructorWeakSkills).not.toHaveBeenCalled();
+  expect(learningService.getInstructorLearners).not.toHaveBeenCalled();
+  expect(exportLearnerProgress).not.toHaveBeenCalled();
+}
+
+it("INS-03 defaults to an approved course and hides unapproved picker entries", async () => {
+  const unapproved = (["DRAFT", "IN_REVIEW", "REJECTED"] as const).map(
+    (status) => ({ ...courseA, id: status, title: `Khóa ${status}`, status }),
+  );
+  // Defend against an old cached/unfiltered response as well as the API filter.
+  vi.mocked(reportsApi.courses).mockResolvedValue(
+    page([...unapproved, courseA, courseB]),
+  );
+  await mount();
+  await waitFor(() =>
+    expect(learningService.getInstructorStatistics).toHaveBeenCalledWith(
+      courseA.id,
+      undefined,
+      expect.any(AbortSignal),
+    ),
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: /Khóa học báo cáo:/ }),
+  );
+  expect(screen.getAllByRole("option").map((row) => row.textContent)).toEqual([
+    courseA.title,
+    courseB.title,
+  ]);
+  expect(reportsApi.course).not.toHaveBeenCalled();
+  expect(
+    vi
+      .mocked(learningService.getInstructorStatistics)
+      .mock.calls.map(([id]) => id),
+  ).toEqual([courseA.id]);
+});
+
+it.each(["DRAFT", "IN_REVIEW", "REJECTED"] as const)(
+  "INS-03 rejects direct links to a %s course before requesting reports",
+  async (status) => {
+    const unapproved = { ...courseB, status };
+    vi.mocked(reportsApi.courses).mockResolvedValue(page([courseA]));
+    vi.mocked(reportsApi.course).mockResolvedValue(unapproved);
+    showWorkspace(unapproved.id);
+    expect(await screen.findByText("Khóa học chưa được duyệt")).toBeVisible();
+    expect(reportsApi.course).toHaveBeenCalledWith(
+      unapproved.id,
+      expect.any(AbortSignal),
+    );
+    expectNoReportRequests();
+    expect(
+      screen.queryByRole("button", { name: "Xuất CSV toàn bộ" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: /Khóa học báo cáo:/ }),
+    );
+    await userEvent.click(screen.getByRole("option", { name: courseA.title }));
+    await waitFor(() =>
+      expect(learningService.getInstructorStatistics).toHaveBeenCalledWith(
+        courseA.id,
+        undefined,
+        expect.any(AbortSignal),
+      ),
+    );
+    expect(
+      screen.queryByText("Khóa học chưa được duyệt"),
+    ).not.toBeInTheDocument();
+  },
+);
+
+it("INS-03 validates an approved direct link outside the picker page", async () => {
+  vi.mocked(reportsApi.courses).mockResolvedValue(page([courseA]));
+  vi.mocked(reportsApi.course).mockResolvedValue(courseB);
+  showWorkspace(courseB.id);
+  await waitFor(() =>
+    expect(learningService.getInstructorStatistics).toHaveBeenCalledWith(
+      courseB.id,
+      undefined,
+      expect.any(AbortSignal),
+    ),
+  );
+  expect(
+    screen.getByRole("button", { name: /Khóa học báo cáo:/ }),
+  ).toHaveTextContent(courseB.title);
+  expect(
+    vi
+      .mocked(learningService.getInstructorStatistics)
+      .mock.calls.map(([id]) => id),
+  ).toEqual([courseB.id]);
+});
+
+it("INS-03 shows no-approved-course state and refresh discovers a newly approved course", async () => {
+  vi.mocked(reportsApi.courses)
+    .mockResolvedValueOnce(page([]))
+    .mockResolvedValue(page([courseA]));
+  showWorkspace();
+  expect(
+    await screen.findByText("Bạn chưa có khóa học đã được duyệt"),
+  ).toBeVisible();
+  expectNoReportRequests();
+  const refresh = screen.getByRole("button", { name: "Làm mới" });
+  await waitFor(() => expect(refresh).toBeEnabled());
+  await userEvent.click(refresh);
+  await waitFor(() =>
+    expect(learningService.getInstructorStatistics).toHaveBeenCalledWith(
+      courseA.id,
+      undefined,
+      expect.any(AbortSignal),
+    ),
+  );
+  expect(
+    screen.queryByText("Bạn chưa có khóa học đã được duyệt"),
+  ).not.toBeInTheDocument();
+});
+
+it("INS-03 keeps the current approved report while browsing another picker page", async () => {
+  const firstPage = Array.from({ length: 20 }, (_, index) =>
+    index === 0
+      ? courseA
+      : {
+          ...courseA,
+          id: `approved-${index}`,
+          title: `Khóa đã duyệt ${index}`,
+        },
+  );
+  vi.mocked(reportsApi.courses).mockImplementation(async (currentPage) => ({
+    items: currentPage === 1 ? firstPage : [courseB],
+    page: currentPage,
+    limit: 20,
+    total: 21,
+  }));
+  await mount();
+  await userEvent.click(
+    screen.getByRole("button", { name: /Khóa học báo cáo:/ }),
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Trang khóa học sau" }),
+  );
+  const option = await screen.findByRole("option", { name: courseB.title });
+  await waitFor(() => expect(option).toBeEnabled());
+  expect(reportsApi.courses).toHaveBeenCalledWith(
+    2,
+    "",
+    expect.any(AbortSignal),
+  );
+  expect(
+    screen.getByRole("button", { name: /Khóa học báo cáo:/ }),
+  ).toHaveTextContent(courseA.title);
+  expect(
+    vi
+      .mocked(learningService.getInstructorStatistics)
+      .mock.calls.some(([id]) => id === courseB.id),
+  ).toBe(false);
+  await userEvent.click(option);
+  await waitFor(() =>
+    expect(learningService.getInstructorStatistics).toHaveBeenCalledWith(
+      courseB.id,
+      undefined,
+      expect.any(AbortSignal),
+    ),
+  );
+});
+
+it("INS-03 does not request reports when direct-link verification fails", async () => {
+  vi.mocked(reportsApi.courses).mockResolvedValue(page([courseA]));
+  vi.mocked(reportsApi.course).mockRejectedValue(new Error("Course not found"));
+  showWorkspace("missing-course");
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expectNoReportRequests();
+});
+
+it("INS-03 allows an approved course with zero learners", async () => {
+  vi.mocked(learningService.getInstructorStatistics).mockResolvedValue({
+    courseId: courseA.id,
+    enrolledCount: 0,
+    completedCount: 0,
+    completionRatePercent: 0,
+    averageProgressPercent: null,
+    updatedAt: "2026-12-05T00:00:00Z",
+  });
+  await mount();
+  const statistics = await screen.findByRole("region", {
+    name: "Tổng quan toàn khóa",
+  });
+  expect(within(statistics).getAllByText("0")).toHaveLength(2);
+  expect(within(statistics).getByText("—")).toBeVisible();
+  expect(
+    screen.queryByText("Khóa học chưa được duyệt"),
+  ).not.toBeInTheDocument();
 });

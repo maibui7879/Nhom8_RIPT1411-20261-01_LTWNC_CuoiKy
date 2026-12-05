@@ -1942,3 +1942,83 @@ pixel. Dữ liệu thử không cần trùng số liệu của ảnh mẫu. Khô
 test suite trong lượt tạo dữ liệu này. Source biểu đồ và tài liệu thuộc
 đợt bàn giao INS-09 trên `feat/learning/progress`; dữ liệu thử đã nằm trong
 database của khóa thử, các script seed và ảnh bằng chứng giữ ngoài Git.
+
+## INS-03 - Chỉ chọn khóa đã được admin duyệt để xem báo cáo (05/12/2026)
+
+**Vị trí:** `src/features/learning/reports/reports.api.ts`,
+`reports-workspace.tsx`, `report-course-picker.tsx`.
+
+**Vấn đề:** danh sách khóa báo cáo chưa lọc trạng thái, nên có thể tự chọn
+khóa nháp hoặc chờ duyệt. Số liệu trống của khóa chưa mở dễ gây hiểu nhầm
+rằng báo cáo không có dữ liệu.
+
+**Cách hoạt động:** FE gọi
+`GET /api/v1/instructor/courses?status=PUBLISHED&page=1&limit=20&sort=title&direction=asc`.
+Tham số trạng thái được giữ cho cả tìm kiếm và chuyển trang; Course lọc
+trước khi phân trang nên tổng số khóa và số trang tính trên các khóa đã
+duyệt. Theo contract và luồng duyệt của Course, admin APPROVE chuyển khóa
+sang PUBLISHED. DRAFT, IN_REVIEW và REJECTED không xuất hiện trong bộ chọn.
+
+FE tiếp tục kiểm tra `course.status === "PUBLISHED"` trước khi dựng
+`CourseReport`. Nếu mở trực tiếp link có `courseId` chưa duyệt, trang hiện
+thông báo và không gọi statistics/analytics/learners/weak-skills của khóa
+đó. Nếu chưa có khóa đã duyệt, hiện trạng thái rỗng rõ ràng; nút Làm mới
+vẫn dùng được để tải lại danh sách sau khi admin duyệt khóa.
+
+**Ví dụ:** có khóa A mới tạo đang chờ duyệt và khóa B đã xuất bản, trang
+Báo cáo chỉ liệt kê/chọn B. Nếu chỉ có A thì hiện Bạn chưa có khóa học đã
+được duyệt. B đã duyệt nhưng chưa có học viên vẫn được xem báo cáo với số
+liệu 0 đúng thực tế. Không lọc theo số học viên hay tự tạo số liệu.
+
+**Dữ liệu thử:** khóa Kiểm thử biểu đồ học tập · 30 ngày hiện là DRAFT nên
+không còn nằm trong danh sách báo cáo theo quy tắc mới, dù đã có dữ liệu
+giả lập. Muốn xem bộ đó cần duyệt khóa theo quy trình của nhóm. Không sửa
+trạng thái Course hoặc xóa dữ liệu trong lượt chỉnh FE này.
+
+Phần thay đổi thuộc đợt bàn giao INS-03 trên `feat/learning/progress`
+ngày 05/12/2026 theo yêu cầu chủ dự án.
+Lượt sửa ban đầu kiểm tra source, kiểu dữ liệu và định dạng. Sau đó chủ dự
+án yêu cầu kiểm thử lại; kết quả bổ sung được ghi ở mục bên dưới.
+
+## INS-03 - Kiểm thử lại bộ lọc khóa đã duyệt (05/12/2026)
+
+**Vị trí kiểm thử:** `src/features/learning/reports/test/reports-api.test.ts`
+và `reports-compact.test.tsx`. Fixture khóa của các ca UI cũ đã bổ sung đầy
+đủ trường Course, gồm trạng thái PUBLISHED; không nới điều kiện trong code
+để chấp nhận khóa thiếu trạng thái.
+
+**Kết quả component/API adapter và hồi quy Báo cáo:** 56 ca qua, 0 ca lỗi;
+1 ca xuất CSV từ capture bên ngoài được bỏ qua do không cấu hình biến
+REPORTS_CAPTURE_PATH trong lượt này. Các ca CSV thông thường vẫn chạy và
+qua. Bộ kiểm thử gồm 6 file trong folder test của Reports; có 14 ca mới
+cho quy tắc duyệt khóa và adapter gọi danh sách.
+
+Đã kiểm tra chọn mặc định chỉ PUBLISHED, ẩn ba trạng thái chưa được duyệt,
+chặn link trực tiếp DRAFT/IN_REVIEW/REJECTED trước mọi request báo cáo,
+chọn được khóa hợp lệ sau khi bị chặn, link tới khóa đã duyệt ngoài trang
+danh sách, lỗi xác minh khóa, danh sách không có khóa đã duyệt, làm mới
+sau khi có khóa được duyệt, phân trang không tự đổi báo cáo đang đọc và
+khóa đã duyệt có 0 học viên vẫn xem được. Bốn ca adapter xác nhận luôn gửi
+status=PUBLISHED ở trang 1/trang 2, có/không có từ khóa; lỗi danh sách được
+truyền ra thay vì tự lấy danh sách không lọc. Các ca sẵn có về tìm kiếm,
+lọc ngày, làm mới/toast, CSV/modal, chi tiết học viên và biểu đồ vẫn qua.
+
+**API thật qua FE local -> Gateway HTTPS:** 14 request HTTP đều trả 200,
+gồm đăng nhập tài khoản giảng viên thử, danh sách đã lọc, trang sau, tìm
+kiếm có/không có kết quả, đọc trạng thái khóa thử và statistics/analytics/
+learners của một khóa PUBLISHED. Tài khoản hiện có 4 khóa đã duyệt; phân
+trang limit=1 thu đủ 4 ID khác nhau và tổng nhất quán. Khóa thử 105 học viên
+vẫn DRAFT, không xuất hiện khi tìm trong danh sách đã duyệt. Thống kê khóa
+đã duyệt được chọn trả 2 học viên/1 hoàn thành; tổng các nhóm biểu đồ và
+danh sách học viên khớp thống kê. Các API báo cáo trong lượt này mất
+khoảng 3,5-3,9 giây; đây không phải kiểm thử tải.
+
+**Bằng chứng:** `D:/lms/learning-fe-checks/2026-12-05/reports-approved-tests.json`
+và `reports-approved/live-api.json`; script gọi API nằm ngoài repository.
+Không ghi mật khẩu, token hoặc cookie vào file kết quả.
+
+**Kết luận:** chưa phát hiện lỗi trong phạm vi component và API đã kiểm
+tra; TypeScript và ESLint qua. Lượt này chưa điều khiển browser để kiểm
+thử E2E trực quan. Không đổi dữ liệu/trạng thái duyệt trên server, không
+deploy. Source, kiểm thử và tài liệu được đưa vào đợt bàn giao INS-03 trên
+`feat/learning/progress`; env và file AI agent giữ ngoài commit.
