@@ -44,11 +44,19 @@ function BandChart({
 
 export function ProgressDistribution({
   data,
+  embedded = false,
 }: {
   data: LearningAnalyticsData;
+  embedded?: boolean;
 }) {
   return (
-    <section className="learning-reports-panel">
+    <section
+      className={
+        embedded
+          ? "learning-reports-activity-distribution"
+          : "learning-reports-panel"
+      }
+    >
       <h3>Phân bố tiến độ bài học</h3>
       <p className="learning-reports-note">
         {reportNumber(data.enrolledCount)} học viên · tiến độ hiện tại toàn khóa
@@ -73,9 +81,11 @@ export function ProgressDistribution({
 export function LessonTrend({
   data,
   range,
+  embedded = false,
 }: {
   data: LearningAnalyticsData;
   range: ReportDateRange;
+  embedded?: boolean;
 }) {
   const id = useId();
   const rows = lessonTrendBars(data, range);
@@ -91,7 +101,11 @@ export function LessonTrend({
   const step = width / Math.max(1, rows.length);
   const labelStep = Math.max(1, Math.ceil(rows.length / 6));
   return (
-    <section className="learning-reports-panel">
+    <section
+      className={
+        embedded ? "learning-reports-activity-trend" : "learning-reports-panel"
+      }
+    >
       <h3>Bài học hoàn thành theo thời gian</h3>
       <p className="learning-reports-note">
         {reportNumber(total)} lượt hoàn thành bài trong khoảng đã chọn · ngày
