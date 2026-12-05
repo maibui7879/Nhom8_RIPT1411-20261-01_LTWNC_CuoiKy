@@ -1600,3 +1600,96 @@ PRG-05 theo yêu cầu trên nhánh feat/learning/progress, không sửa/deploy 
 động vào env, AI agent hoặc Player. FE local vẫn chạy cổng 5173.
 Bằng chứng API và build nằm tại
 `D:/lms/learning-fe-checks/2026-12-03/dashboard-header/`.
+
+## PRG-05 và danh sách Course - Tải cục bộ, phản hồi làm mới (04/12/2026)
+
+**Vấn đề:** form tìm kiếm Khám phá khóa học gửi GET theo cách mở lại trang,
+nên cả Dashboard và bước đọc Learning/Identity bị tải theo. Nút Làm mới
+trước đó chưa có animation hoặc phản hồi dễ thấy trong thời gian chờ.
+
+**Các file và thư mục thay đổi:**
+
+- `src/features/courses/catalog/catalog-workspace.tsx`: quản lý dữ liệu
+  danh sách bằng QueryClient riêng, dùng dữ liệu server ban đầu, đọc query
+  URL và cập nhật History API. Khi tìm/sắp xếp/phân trang chỉ gọi API Course.
+  Cache 30 giây, không tự retry/fetch khi focus; request cũ có AbortSignal
+  để hủy khi đổi query. Refresh từ server cập nhật lại snapshot trong cache.
+- `src/features/courses/catalog/catalog-view.tsx`: giao diện danh sách
+  chuyển từ component cũ, giữ thẻ/tên/ảnh/giảng viên và phân trang; xử lý
+  submit/chọn trang/xóa lọc tại client sau khi JS nạp. Form vẫn có GET và
+  link thật để mở tab mới hoặc dùng khi JS chưa hoạt động. Bảo toàn cả
+  category/level khi tìm; kết quả chờ giữ nhãn query cũ cho đúng dữ liệu.
+- `src/features/courses/catalog/catalog.css`: trạng thái đang tìm, icon
+  xoay, danh sách đang cập nhật và nút thử lại; tôn trọng reduced motion.
+- `src/components/courses/course-catalog.tsx`: giữ wrapper đọc lần đầu
+  phía server, truyền dữ liệu/query vào workspace; vẫn export CatalogView
+  để các caller cũ dùng được. Lỗi tải ban đầu có thể thử lại riêng danh sách.
+- `src/features/courses/api.ts` và `src/services/course.service.ts`: thêm
+  tham số signal tùy chọn cho list/listCourses; không đổi URL/contract hoặc
+  hành vi các phương thức Course khác.
+- `src/features/learning/dashboard/dashboard-refresh.tsx`: đổi nhãn thành
+  Đang làm mới, xoay icon, aria-busy/live feedback và khóa bấm lặp. Khi có
+  refreshVersion, giữ trạng thái đến lúc payload server mới đến thay vì
+  chỉ dựa vào khoảng chuyển trạng thái của router.
+- `student-dashboard.tsx` cùng folder: cấp mốc phản hồi mới sau mỗi lần
+  đọc server; `dashboard.css` cùng folder: CSS phản hồi/icon xoay. Mốc này
+  chỉ xác nhận lần đọc mới, không thay thời điểm hoạt động/hoàn thành học.
+
+**API và luồng:** mở trang vẫn lấy dữ liệu server có kiểm tra phiên như
+trước. Sau đó tìm kiếm/sắp xếp/phân trang dùng
+`GET /api/v1/courses?page=...&limit=6&search=...&sort=...&direction=...`
+qua BFF `/api/gateway/courses`. URL vẫn giữ bộ lọc để reload/chia sẻ và
+Back/Forward; không gọi Dashboard chỉ vì tìm trong danh sách. Nhấn lại cùng
+query chủ động đọc mới. Trong lúc chờ, chỉ nút/khối danh sách có trạng thái
+tải và giữ dữ liệu cũ; lỗi mạng có thông báo và thử lại, không giả kết quả
+rỗng hoặc thay số liệu Dashboard. Nút Làm mới Dashboard vẫn dùng router.refresh
+để lấy dữ liệu thật, không thêm request trùng hoặc thời gian chờ giả.
+
+**Ví dụ:** học viên đang thấy 17 khóa và các thống kê cá nhân phía trên.
+Nhập React rồi Tìm kiếm: nút đổi thành Đang tìm, khối danh sách báo Đang cập
+nhật; thống kê/sidebar không được điều hướng lại bởi thao tác tìm. Kết quả
+mới về thì thay riêng danh sách. Bấm Làm mới: nút đổi nhãn, icon xoay và có
+dòng Đang cập nhật dữ liệu học tập; khi server gửi dữ liệu mới về, nút trở
+lại bình thường. Không làm thay đổi tiến độ hoặc đánh dấu hoàn thành.
+
+**Kiểm tra lượt này:** TypeScript noEmit, ESLint file sửa, Prettier và
+production build bản cuối đạt. API thật qua BFF: trang 1 có 6/17 khóa trong
+701ms, trang 2 sắp tên có 6/17 khóa trong 678ms, tìm từ khóa không tồn tại
+có 0 kết quả trong 506ms; ba request đều 200. HTML Dashboard và trang danh
+sách với query tìm rỗng đều 200, có form/kết quả rỗng và không có server
+runtime fallback. Những số đo API này không phải số đo click-to-paint hoặc
+p95. Không thêm/chạy unit/E2E suite trong lượt này. Công cụ browser Codex
+báo không khả dụng nên chưa xác nhận trực quan spinner, Back/Forward hay
+hủy request trên browser thật. Đã gửi mở Dashboard#catalog vào panel Codex.
+
+**Phạm vi và bàn giao:** chỉ sửa trải nghiệm component danh sách dùng
+chung và phản hồi PRG-05; không đổi phân công màn Course sang Learning.
+Giữ nhánh feat/learning/progress; không đổi backend, env hoặc AI agent.
+Bàn giao theo hai commit riêng: tìm kiếm/phân trang danh sách và PRG-05
+phản hồi Làm mới. Hai commit mới chỉ gồm source liên quan và mục báo cáo
+này; không đưa các cập nhật WORK khác đang giữ local vào lần bàn giao.
+Lịch sử main đã nhận trước đó được giữ nguyên khi cập nhật nhánh remote.
+Bằng chứng local tại
+`D:/lms/learning-fe-checks/2026-12-04/`: catalog-api.json,
+catalog-typecheck.log, catalog-build.log và catalog-build-final.log.
+
+## INS - Cố định tiêu đề bảng số liệu biểu đồ (04/12/2026)
+
+**Vị trí:** `src/features/learning/reports/reports.css`, áp dụng cho bảng
+trong `LessonTrend` ở `report-charts.tsx` cùng thư mục.
+
+**Thay đổi:** chuyển vùng cuộn từ toàn bộ phần mở rộng sang riêng khung
+bảng, giới hạn cao 320px. Dòng Xem bảng số liệu biểu đồ luôn nằm ngoài vùng
+cuộn; hai tiêu đề Ngày / khoảng ngày UTC và Bài hoàn thành dùng sticky ở
+đầu khung, nền trắng che các dòng đi qua phía dưới. CSS giới hạn trong
+`.learning-reports-data`, giữ nguyên các bảng báo cáo khác và dữ liệu API.
+
+**Ví dụ:** mở bảng của khoảng nhiều ngày rồi cuộn xuống các ngày cuối:
+ngày/số liệu thay đổi theo hàng, còn hai tên cột vẫn hiển thị ở đầu bảng.
+Giảng viên vẫn có thể bấm đóng bảng mà không phải kéo ngược lên đầu.
+
+**Bàn giao:** commit INS riêng trên `feat/learning/progress`, chỉ gồm CSS
+liên quan và mục báo cáo này. Không đưa env, AI agent hoặc các thay đổi
+khác đang giữ local vào commit; không push main. Kiểm tra định dạng CSS,
+WORK và diff đạt; không thêm/chạy test tự động trong lượt này. Chưa xác
+nhận cuộn trực tiếp vì công cụ trình duyệt Codex hiện không kết nối được.

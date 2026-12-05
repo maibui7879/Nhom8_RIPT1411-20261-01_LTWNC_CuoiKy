@@ -64,7 +64,7 @@ export async function StudentDashboard({
               >
                 Xem tất cả tiến độ <ArrowRight size={15} aria-hidden="true" />
               </Link>
-              <DashboardRefresh />
+              <DashboardRefresh refreshVersion={new Date().toISOString()} />
             </div>
           </div>
           {data.continuing.length ? (

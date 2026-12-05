@@ -4,8 +4,8 @@ import type { Course, CourseQuery, CreateCourseInput } from "@/lib/types";
 import { unwrapApiResponse } from "./api-result";
 
 export const courseService = {
-  async listCourses(query?: CourseQuery) {
-    return unwrapApiResponse(coursesApi.list(query));
+  async listCourses(query?: CourseQuery, signal?: AbortSignal) {
+    return unwrapApiResponse(coursesApi.list(query, signal));
   },
 
   async getCourse(courseId: string): Promise<Course> {

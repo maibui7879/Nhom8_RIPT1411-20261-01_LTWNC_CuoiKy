@@ -44,9 +44,10 @@ export const coursesApi = {
       { query },
     );
   },
-  list(query?: CourseQuery) {
+  list(query?: CourseQuery, signal?: AbortSignal) {
     return apiRequest<ApiResponse<PageData<Course>>>("/api/v1/courses", {
       query,
+      signal,
     });
   },
 
