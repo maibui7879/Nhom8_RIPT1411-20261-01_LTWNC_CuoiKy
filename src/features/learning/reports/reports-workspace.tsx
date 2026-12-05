@@ -55,7 +55,14 @@ function Workspace({ viewerId, initialCourseId, now }: WorkspaceProps) {
     return () => window.clearTimeout(timer);
   }, [input]);
   const courses = useQuery({
-    queryKey: ["learning-reports", viewerId, "courses", page, search],
+    queryKey: [
+      "learning-reports",
+      viewerId,
+      "courses",
+      "PUBLISHED",
+      page,
+      search,
+    ],
     queryFn: ({ signal }) => reportsApi.courses(page, search, signal),
     placeholderData: keepPreviousData,
   });
@@ -65,9 +72,11 @@ function Workspace({ viewerId, initialCourseId, now }: WorkspaceProps) {
     queryFn: ({ signal }) => reportsApi.course(selectedId, signal),
     enabled: !!selectedId && !choice && !inPage && !courses.isPending,
   });
-  const course = selectedId
+  const selectedCourse = selectedId
     ? (inPage ?? choice ?? selected.data)
-    : (choice ?? courses.data?.items[0]);
+    : (choice ?? courses.data?.items.find((row) => row.status === "PUBLISHED"));
+  const course =
+    selectedCourse?.status === "PUBLISHED" ? selectedCourse : undefined;
   // Browsing/searching the picker must not switch the report being read.
   function pinCourse() {
     if (course && !choice) {
@@ -95,12 +104,13 @@ function Workspace({ viewerId, initialCourseId, now }: WorkspaceProps) {
             setPage(next);
           }}
           onSelect={(next) => {
+            if (next.status !== "PUBLISHED") return;
             setChoice(next);
             setSelectedId(next.id);
           }}
           retry={() => void courses.refetch()}
         />
-        <ReportRefresh viewerId={viewerId} disabled={!course} />
+        <ReportRefresh viewerId={viewerId} disabled={courses.isPending} />
       </header>
       {courses.isPending && (
         <ReportLoading label="Đang tải danh sách khóa học…" />
@@ -120,17 +130,26 @@ function Workspace({ viewerId, initialCourseId, now }: WorkspaceProps) {
           retry={() => void selected.refetch()}
         />
       )}
+      {selectedCourse && !course && (
+        <div className="learning-reports-empty" role="status">
+          <h2>Khóa học chưa được duyệt</h2>
+          <p>
+            Chỉ các khóa học đã được duyệt mới có báo cáo. Chọn khóa học khác
+            trong danh sách.
+          </p>
+        </div>
+      )}
       {courses.data && !courses.data.items.length && !selectedId && !course && (
         <div className="learning-reports-empty">
           <h2>
             {search
-              ? "Không tìm thấy khóa học phù hợp"
-              : "Bạn chưa có khóa học để xem báo cáo"}
+              ? "Không tìm thấy khóa học đã được duyệt phù hợp"
+              : "Bạn chưa có khóa học đã được duyệt"}
           </h2>
           <p>
             {search
               ? "Thử tên khác hoặc bỏ từ khóa tìm kiếm."
-              : "Báo cáo sẽ xuất hiện khi bạn có khóa học."}
+              : "Báo cáo sẽ xuất hiện khi khóa học được admin duyệt."}
           </p>
         </div>
       )}

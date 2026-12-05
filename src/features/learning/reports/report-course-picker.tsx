@@ -126,7 +126,7 @@ export function ReportCoursePicker({
               ? "Đang tìm khóa học…"
               : error
                 ? ""
-                : `${data?.total ?? 0} khóa học`}
+                : `${data?.total ?? 0} khóa học đã được duyệt`}
           </div>
           {error ? (
             <div className="learning-reports-picker-error" role="alert">
@@ -143,28 +143,30 @@ export function ReportCoursePicker({
                 aria-busy={pending}
                 className="learning-reports-course-options"
               >
-                {data?.items.map((row) => (
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={course?.id === row.id}
-                    key={row.id}
-                    disabled={pending}
-                    onClick={() => {
-                      onSelect(row);
-                      close();
-                    }}
-                  >
-                    <span>{row.title}</span>
-                    {course?.id === row.id && (
-                      <Check size={16} aria-hidden="true" />
-                    )}
-                  </button>
-                ))}
+                {data?.items
+                  .filter((row) => row.status === "PUBLISHED")
+                  .map((row) => (
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={course?.id === row.id}
+                      key={row.id}
+                      disabled={pending}
+                      onClick={() => {
+                        onSelect(row);
+                        close();
+                      }}
+                    >
+                      <span>{row.title}</span>
+                      {course?.id === row.id && (
+                        <Check size={16} aria-hidden="true" />
+                      )}
+                    </button>
+                  ))}
               </div>
               {!pending && data && !data.items.length && (
                 <p className="learning-reports-note">
-                  Không tìm thấy khóa học phù hợp.
+                  Không tìm thấy khóa học đã được duyệt phù hợp.
                 </p>
               )}
               {data && data.total > data.limit && (

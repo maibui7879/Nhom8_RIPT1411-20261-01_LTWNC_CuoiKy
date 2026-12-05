@@ -89,6 +89,7 @@ export const reportsApi = {
           query: {
             page,
             limit: 20,
+            status: "PUBLISHED",
             search: search || undefined,
             sort: "title",
             direction: "asc",
