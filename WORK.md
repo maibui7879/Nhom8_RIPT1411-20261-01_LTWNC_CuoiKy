@@ -1,62 +1,105 @@
 # Công việc frontend Learning
 
-Cập nhật ngày 03/12/2026. Nhánh: `feat/learning/progress`.
+Cập nhật ngày **05/12/2026**. Bản PDF gần nhất xuất ngày 03/12/2026.
+Nhánh làm việc: `feat/learning/progress`.
 
-**Cập nhật hiệu năng sau phản hồi ngày 03/12/2026:** đã đổi lọc/chọn khóa sang
-client workspace, dùng dữ liệu Dashboard đã tải và History API, không gửi lại
-trang GET. Chương tải riêng, có hủy request cũ và cache theo tài khoản/khóa/
-enrollment/phiên bản. 15 test tập trung đạt; build/lint đạt. Chrome xác nhận
-một lượt lọc khoảng 416ms kể cả thao tác công cụ, giữ nguyên khung trang.
-Ảnh so sánh Dashboard và Chứng chỉ đã chụp; Báo cáo mới có ảnh Figma vì người
-dùng dừng Computer Use bằng Escape trước khi chụp web. Chưa push.
+**Phản hồi tìm kiếm/làm mới ngày 04/12/2026:** danh sách Khám phá khóa học
+đã chuyển sang client workspace cho tìm kiếm, sắp xếp, phân trang và xóa lọc;
+giữ Dashboard khi gọi API danh sách. Có trạng thái tải trong khối danh sách.
+Nút Làm mới Dashboard có icon xoay, nhãn Đang làm mới và phản hồi đến khi
+nhận bản dữ liệu server mới. TypeScript/lint/build đạt, API/HTML thật đã
+kiểm tra; chưa xác nhận thao tác trong browser Codex vì công cụ không kết
+nối. Bàn giao theo hai commit tìm kiếm và PRG-05 Làm mới trên nhánh
+feat/learning/progress theo yêu cầu; chi tiết cuối file.
 
-**PRG-02/03/05/08 — bổ sung Tiến độ cá nhân ngày 03/12/2026:** đã thay màn
-giữ chỗ `/dashboard/progress` bằng danh sách tiến độ từng khóa và chi tiết
-chương, nối Gateway HTTPS thật. Dashboard thêm "Xem tất cả tiến độ" và "Chi
-tiết tiến độ". Phần này thuộc nhóm Dashboard học viên; các API ghi hoàn thành
-vẫn nằm ở màn học của nhóm. Đã rà browser desktop/tablet/mobile, TypeScript,
-lint và build. Chưa push đợt bổ sung này; chi tiết ở cuối file.
+**PRG-05 - xử lý lại 504 ngày 04/12/2026:** API Learning trên server đã được
+khôi phục phần đọc theo lô sau đợt deploy backend thiếu commit tối ưu. API
+trực tiếp và qua BFF hiện trả 200, đúng 8 khóa của tài khoản thử; trang
+Progress, Tổng quan và Khóa học của tôi render lại được. FE bổ sung bắt lỗi
+cho route My Learning để có nút thử lại thay vì hiện runtime overlay.
+Chi tiết, giới hạn và yêu cầu đưa commit backend vào main ở mục cuối file.
 
-**Backend hiện dùng:** `https://savlivo.online`. Đã đổi env local và env mẫu,
-khởi động lại FE tại `http://localhost:5173`, kiểm tra qua FE với Identity và
-API thật. Lượt đổi tên miền đạt 31 kiểm tra API/trang server, 136 test tự động,
-TypeScript, lint và production build. Đã sửa lỗi prerender của CERT-05 và kiểm
-tra lại bốn trạng thái công khai. Chưa rà lại UI bằng trình duyệt trong lượt
-này vì công cụ điều khiển browser bị dừng; xem mục cuối để phân biệt kết quả
-API, component và giao diện thực tế. Đợt bàn giao chỉ gồm source và tài liệu;
-mọi file env, kể cả env mẫu, và file AI agent được giữ ngoài commit theo yêu
-cầu chủ dự án.
+## Trạng thái hiện tại và phạm vi bàn giao
 
-**Phạm vi FE hiện tại theo chủ dự án: đúng ba màn:** Dashboard học viên,
-Báo cáo học tập và Nhận/xem chứng chỉ. Học bài chi tiết đã bỏ khỏi phân công
-của mình. Phần mô tả code trang học bên dưới là lịch sử triển khai để bàn giao;
-không tiếp tục nhận trang này và không xóa code đã làm khi chưa có yêu cầu xóa.
-Luồng xác minh QR thuộc nhóm Chứng chỉ, không tính thêm một màn chính.
+**Mốc đầu Dashboard đã bàn giao trước đây:** [b9f0743 - PRG-05 bổ sung đầu Dashboard bằng dữ liệu thật](https://github.com/maibui7879/lms-fe/commit/b9f074301ff998b1e39330ddd4da7eb6994f3fd3).
+Trước đợt bàn giao 05/12, local và origin/feat/learning/progress cùng ở
+096fdc1 (INS-03 chỉ lấy khóa đã duyệt). Nhánh vẫn giữ feat/learning/progress.
+Phần cuối tài liệu ghi các cập nhật tiếp theo và phạm vi commit mới.
 
-**Chứng chỉ — cập nhật giao diện/PDF ngày 02/12/2026:** đã đổi bố cục theo
-Figma, dùng mẫu PDF dọc mới có watermark cho các lần cấp mới. Chủ dự án đã
-phê duyệt cập nhật riêng Learning và cấp thử; đã triển khai, cấp qua API và
-kiểm tra QR/download. Các số liệu nghiệm thu CERT 43/41 bên dưới thuộc đợt
-trước; đợt sửa mẫu không chạy lại toàn bộ suite đó. Chi tiết mới nằm ở cuối file.
+**Phân công hiện tại: đúng ba màn chính.** Tiến độ cá nhân là phần chi tiết
+của Dashboard; xác minh QR thuộc nhóm Chứng chỉ. Trang Học bài chi tiết
+không còn thuộc phần phụ trách, code Player giữ local để bàn giao riêng.
 
-**PRG-05, cập nhật cuối ngày 02/12/2026:** đã sửa và triển khai riêng Learning
-để xử lý lỗi 504 Dashboard. Sau cập nhật đạt **31/31 ca API tích hợp**, tải lại
-giao diện trên desktop/tablet/mobile thành công và đã mở Figma frame 68-3 để
-đối chiếu trực tiếp. Không tái hiện 504 trong lượt xác nhận này. Phần lớn lượt
-API mất 4–7 giây, có một lượt 11,357 giây vẫn trả 200; chưa phải kiểm thử tải
-lớn. Chi tiết và ảnh nằm ở mục PRG-05 cuối file. Hai repo vẫn ở
-`feat/learning/progress`; bản sửa backend mới chưa commit/push trong lượt này.
+| Phần                                              | Đường dẫn FE                    | Nội dung đã triển khai                                                                       |
+| ------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------- |
+| Dashboard học viên - PRG-05/08                    | `/dashboard`                    | Tên học viên, tóm tắt thật, học bài gần nhất, thống kê, khóa đang học và kết quả gần đây.    |
+| Tiến độ cá nhân thuộc Dashboard - PRG-02/03/05/08 | `/dashboard/progress`           | Lọc/chọn khóa, tiến độ bài/quiz/nội dung, trạng thái chương, học tiếp và liên kết chứng chỉ. |
+| Báo cáo - INS-03/06/07/09                         | `/dashboard/instructor/reports` | Danh sách/chi tiết học viên, thống kê, kỹ năng yếu, phân tích quiz và xuất CSV nhiều trang.  |
+| Nhận và xem chứng chỉ - CERT                      | `/dashboard/certificates`       | Cấp/xem chứng chỉ, bản thay thế, tên khóa, tải PDF thật và trạng thái.                       |
+| Xác minh công khai thuộc Chứng chỉ - CERT-05      | `/certificates/verify`          | Nhập mã hoặc mở `/certificates/verify/{code}`, xem kết quả xác minh không cần đăng nhập.     |
 
-**Chứng chỉ ngày 02/12/2026:** đã triển khai và kiểm thử CERT-01 đến CERT-07
-với dữ liệu thử riêng, Identity/Course/Learning/PostgreSQL và API deploy thật.
-43/43 ca API, 41/41 ca CERT tự động đạt; toàn FE 213 ca đạt, 1 ca tùy chọn bỏ
-qua. TypeScript, lint và build chuẩn qua. Đã kiểm tra cấp lần đầu, chống trùng,
-cấp lại v2, tải PDF tiếng Việt/QR, phân trang và thu hồi. **Đóng nghiệm thu CERT
-trong phạm vi dữ liệu thử này.** Xem mục CERT cuối file và [PLAN.md](PLAN.md).
-Đợt bàn giao tách thành ba commit Dashboard, Báo cáo và Chứng chỉ trên nhánh
-`feat/learning/progress`; không đổi backend/contract. Phần Học bài chi tiết giữ
-ở máy để bàn giao riêng. Fixture Dashboard nằm trong `dashboard/dashboard.fixture.ts`
-để ba màn bàn giao không phụ thuộc vào code player đang giữ local.
+### Cập nhật mới nhất đã bàn giao
+
+- **PRG-05 - đầu Dashboard:** ngày theo múi giờ Việt Nam, displayName từ
+  Identity, tổng khóa IN_PROGRESS/COMPLETED và bài bắt buộc đã xong từ API
+  Learning. Không coi 100% bài là đủ điều kiện hoàn thành khóa. Nút học ngay
+  ưu tiên khóa đã học gần nhất có nextStep; chỉ có khóa chưa học thì hiện
+  Bắt đầu học, không có bước tiếp thì không hiện link giả. Tái sử dụng dữ
+  liệu đang tải, không thêm request chỉ để lấy tên/tóm tắt. Bỏ lịch học và
+  banner giảng viên trong phần đầu theo phạm vi dữ liệu/yêu cầu hiện tại.
+- **PRG-02/03/05/08 - Tiến độ cá nhân:** đã thay màn giữ chỗ; có liên kết
+  Xem tất cả tiến độ và Chi tiết tiến độ từ Dashboard. Lọc/search dùng dữ
+  liệu đã tải và History API, không tải lại toàn trang. Chương tải riêng,
+  cache theo tài khoản/ghi danh/phiên bản và hủy yêu cầu cũ khi đổi khóa.
+- **CERT:** giao diện theo Figma, PDF cấp mới A4 dọc có watermark, tên khóa
+  trong danh sách và trang xác minh HTML công khai. PDF đã cấp trước đó giữ
+  nguyên. Trạng thái SUPERSEDED hiển thị đã thay thế theo contract; REVOKED
+  không hợp lệ và bị từ chối tải PDF. Giới hạn ảnh QR cũ xem mục CERT-05.
+- **INS:** đã kiểm tra danh sách 105 học viên, chi tiết, biểu đồ, CSV đủ
+  dữ liệu và tên quiz đúng ID/assessmentVersion. Không bổ sung số liệu
+  Figma mà API chưa cung cấp; chi tiết giới hạn trong các mục INS bên dưới.
+
+### Kết quả kiểm thử gần nhất đã ghi nhận
+
+| Đợt kiểm tra                                        | Kết quả                                                                            | Phạm vi và giới hạn                                                                                                                               |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bổ sung đầu Dashboard ngày 03/12                    | 29/29 test; 6 request API/HTML đều 200; TypeScript/lint/build đạt                  | Tên, số liệu và nextStep khớp Identity/Learning thật; header giảng viên giữ nguyên. Chưa rà ảnh mới trong Codex do công cụ browser không kết nối. |
+| Rà bộ FE bàn giao ngày 03/12, trước khi thêm header | 209/209 test trong 30 file; 34/34 kiểm tra API/HTML; build đạt                     | Dashboard/Progress, Reports, CERT; CSV từ API đủ 105 học viên khác nhau, PDF tải về khớp bản đã cấp.                                              |
+| Hiệu năng lọc Progress ngày 03/12                   | Không gọi lại Dashboard khi lọc; một lượt Chrome khoảng 416ms gồm thao tác công cụ | Giữ nguyên khung trang. Không phải benchmark p95; mở đầu vẫn phụ thuộc API, các lượt đã đo khoảng 4-8 giây.                                       |
+
+Các con số trên thuộc các đợt khác nhau, **không cộng thành tổng test mới**.
+Kết quả 43 ca API/41 ca CERT và các suite cũ ở dưới được giữ đúng thời điểm.
+Chưa thực hiện kiểm thử tải nhiều người dùng hoặc xác nhận giao diện khớp
+pixel đầy đủ ba màn sau mọi lần sửa. Ảnh đối chiếu mới có Dashboard và
+Chứng chỉ; Báo cáo mới có frame Figma trong đợt chụp gần nhất.
+
+### Cấu hình kết nối và các commit gần nhất
+
+FE local dùng `http://localhost:5173`, backend đã deploy dùng
+`https://savlivo.online`. Cấu hình ở `.env.local` gốc FE:
+
+```env
+NEXT_PUBLIC_API_URL=https://savlivo.online
+API_GATEWAY_URL=https://savlivo.online
+```
+
+Không thêm `/docs` hoặc `/api/v1` vào hai biến. `/docs` là trang Swagger
+để xem/thử API. Sau khi đổi địa chỉ phải khởi động lại FE hoặc build/deploy
+lại. Browser gọi BFF của FE; token nằm trong cookie HttpOnly, không đưa vào
+tài liệu hoặc biến NEXT_PUBLIC. Mọi file env, kể cả env mẫu, và file AI
+agent đều không đưa vào các commit bàn giao theo yêu cầu.
+
+| Commit FE | Nội dung đã push lên nhánh Learning                                          |
+| --------- | ---------------------------------------------------------------------------- |
+| `b9f0743` | PRG-05: bổ sung đầu Dashboard với tên, tóm tắt và nút học bằng dữ liệu thật. |
+| `eb1e0da` | PRG-02/03/05/08: hoàn thiện Tiến độ cá nhân và lọc cục bộ.                   |
+| `76e6154` | AUTH: dùng POST khi form chưa hydrate, tránh thông tin đăng nhập đi vào URL. |
+| `eec6a43` | Ghi cấu hình backend savlivo.online và kết quả xác nhận.                     |
+
+**Cách đọc phần còn lại:** các mục bên dưới giữ lịch sử triển khai theo
+từng thời điểm, gồm cả trang học đã bỏ khỏi phạm vi. Những câu "chưa push",
+"chưa triển khai" của đợt cũ không thay thế bản tổng hợp hiện tại ở trên.
+Chi tiết file, API, ví dụ và bằng chứng nằm trong từng mục tương ứng.
 
 ## PRG-05 — Dashboard học viên
 
@@ -76,6 +119,8 @@ file để tra kết quả sau sửa và giới hạn xác nhận. Code ba màn 
 ```text
 src/features/learning/dashboard/
   student-dashboard.tsx       # Ghép toàn bộ phần học viên, xử lý tải lỗi/rỗng
+  dashboard-header.tsx        # Ngày, tên thật, tóm tắt và nút học gần nhất
+  dashboard-header.test.tsx   # Kiểm thử header, số liệu và chọn khóa gần nhất
   dashboard.server.ts         # Lấy dữ liệu và xác định liên kết học tiếp
   dashboard.types.ts          # Kiểu dữ liệu hiển thị riêng của Dashboard
   dashboard.utils.ts          # Nhãn trạng thái, phần trăm, ngày và vị trí video
@@ -1595,11 +1640,137 @@ open_in_codex (trạng thái queued). Công cụ điều khiển browser báo
 kiểm tra trực quan responsive hoặc chụp được ảnh mới trong Codex. Kiểm thử
 HTML server và component đã đạt, không dùng kết quả đó thay cho ảnh browser.
 
-**Trạng thái:** code PRG-05/08 của phần đầu đã bổ sung; bàn giao trong commit
-PRG-05 theo yêu cầu trên nhánh feat/learning/progress, không sửa/deploy backend, không
+**Trạng thái:** code PRG-05/08 của phần đầu đã bổ sung và push trong commit
+`b9f0743` (PRG-05) trên nhánh feat/learning/progress, không sửa/deploy backend, không
 động vào env, AI agent hoặc Player. FE local vẫn chạy cổng 5173.
 Bằng chứng API và build nằm tại
 `D:/lms/learning-fe-checks/2026-12-03/dashboard-header/`.
+
+## Cập nhật WORK và xuất PDF - 03/12/2026
+
+Đã cập nhật bản tổng hợp đầu file với phạm vi ba màn, trạng thái đã push
+PRG-05, các commit liên quan, kết quả kiểm thử của từng đợt và cách dùng
+tên miền backend. Bản tổng hợp phân biệt dữ liệu thật với các ví dụ/test
+giả lập, giữ rõ giới hạn kiểm thử browser và hiệu năng mở trang.
+
+PDF được xuất từ toàn bộ nội dung WORK.md sau cập nhật, giữ thứ tự lịch sử,
+file/folder, API và ví dụ. Tên bản xuất:
+`WORK_Frontend_Learning_03-12-2026.pdf`, đặt tại Downloads theo yêu cầu.
+Lượt này không thay đổi code và chưa commit/push riêng lần sửa tài liệu.
+
+## Đồng bộ main vào FE Learning và kiểm tra ảnh hưởng - 04/12/2026
+
+**Kết quả Git:** đã fetch main mới nhất quan sát được là `3dc1c8f`
+(`feat(courses): align staff learning access and review history`), 12 commit
+sau b9f0743. Nhánh Learning local được cập nhật fast-forward tới main, không
+chuyển nhánh, không tạo merge commit, không push hoặc deploy. So sánh
+HEAD...origin/main trả 0/0; HEAD...origin/feat/learning/progress đang ahead 12.
+
+**Ảnh hưởng trực tiếp:**
+
+| Phần                             | Khác biệt từ main                                                                                      | Kết luận kiểm tra source                                                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard, Reports, Certificates | Ba thư mục feature, trang Dashboard/Reports và contracts Learning/Reporting giữ nguyên so với b9f0743. | Không bị ghi đè code chức năng đã bàn giao, gồm cả header PRG-05.                                                                                                    |
+| Tiến độ và Chứng chỉ             | Route cho phép STUDENT/INSTRUCTOR/ADMIN vào thay vì chỉ STUDENT. Menu/quyền dùng chung đổi theo.       | Đây là thay đổi từ main; dữ liệu vẫn lấy theo phiên và API backend, không biến thành quyền xem mọi học viên. Chưa kiểm tra lại API cho đủ ba vai trò trong lượt này. |
+| Giao diện chung                  | Đổi font sang Lexend hỗ trợ tiếng Việt, thêm density.css, đổi khoảng cách/sidebar/menu tài khoản.      | Ba màn Learning sẽ nhận font/khung chung mới dù file CSS riêng không đổi. Chưa đối chiếu ảnh trực quan mới trong lượt này.                                           |
+| API Learning                     | Thêm getCourseSkills với view=LEARNING.                                                                | Giữ API mới của main đồng thời bảo toàn optional AbortSignal của các hàm ghi completion/resume local.                                                                |
+| Cấu hình Gateway                 | Không còn tự rơi về localhost khi thiếu env.                                                           | Env riêng giữ nguyên, hai biến địa chỉ Learning vẫn là https://savlivo.online; không cần cài lại thư viện vì package.json/lockfile không đổi.                        |
+| Màn Học bài của Course           | Course cập nhật route và course-player.tsx, thêm trao đổi/luồng người dạy.                             | Giữ bản main đang được nhóm phát triển; bản Player Learning cũ vẫn ở folder riêng và backup để bàn giao.                                                             |
+
+**Bảo toàn thay đổi trên máy:** trước cập nhật đã sao lưu 22 đường dẫn
+thay đổi/xóa local và giữ một Git stash không xóa sau khôi phục. Khi apply
+stash có ba xung đột: .env.example, route learn/page.tsx và
+components/courses/course-player.tsx. Đã giữ main cho hai file Course để
+tránh khôi phục route cũ và xóa player mới; env mẫu giữ hai địa chỉ HTTPS
+của Learning cùng các dòng mới của main. WORK, service, folder player và
+fixture local được khôi phục; đối chiếu 18 file không đổi nội dung (bỏ qua
+khác biệt LF/CRLF). api.ts được ghép cả hai thay đổi. Hash tất cả env riêng
+khớp trước/sau, không sao chép giá trị bí mật vào báo cáo.
+
+**Kiểm tra:** ESLint phạm vi Learning đạt. Lượt TypeScript/build đầu nhận
+validator từ cache .next/dev/types còn trỏ đến thư mục (course)/(workspace)
+đã được main di chuyển. Đã cất riêng type cache cũ vào backup; không sửa
+source/tsconfig để né kiểm tra. TypeScript noEmit và production build sau
+làm mới cache đều đạt, build sinh đủ 35 trang tĩnh. Không chạy unit/E2E/API
+suite hoặc browser trong lượt đồng bộ này; không dùng các kết quả cũ để
+khẳng định đã nghiệm thu lại giao diện/logic toàn hệ thống sau main.
+
+**Bằng chứng và khôi phục:**
+`D:/lms/learning-fe-checks/2026-12-04/main-update/` có local-manifest.json,
+local-files, local-tracked.patch, stash-id.txt, env-hashes.json, lint.log,
+typecheck-after-cache.log và build-after-cache.log. Git stash có nhãn
+`Learning local backup before main 2026-12-04`. Không apply lại nguyên stash
+này một cách tự động vì sẽ đụng vào hai file Course mới.
+
+**Kết luận:** chưa thấy lỗi biên dịch/lint của Learning sau nhận main.
+Logic trong ba thư mục feature được bảo toàn; ảnh hưởng cần lưu ý là font,
+khung trang và quyền vào route. WORK lần này chưa commit/push; PDF ngày
+03/12 trong Downloads chưa được xuất lại theo thay đổi ngày 04/12.
+
+## PRG-05 - Khắc phục 504 sau triển khai backend ngày 04/12/2026
+
+**Phát hiện thực tế:** ảnh người dùng ở /dashboard/progress có mã hỗ trợ
+`d0c24581-c2bf-49fa-a83d-3acc6cab4cfa`; ảnh tiếp theo tại My Learning hiện
+Runtime ApiClientError: Upstream timed out. Gọi cùng tài khoản thử xác nhận
+API qua BFF trả 504 sau 8.457ms và trực tiếp Gateway trả 504 sau 8.695ms,
+code GATEWAY_TIMEOUT. Trang Progress trả HTML 200 nhưng chỉ có khối lỗi,
+không phải dữ liệu tiến độ. Đăng nhập vẫn thành công.
+
+**Nguyên nhân:** backend vừa deploy release `6b9c1c0` lúc 17:40 ngày 04/12
+(giờ Việt Nam). Learning của release này chưa chứa commit tối ưu PRG-05
+`0867e4d4784d55395028d2062f9c444f0af98276` trên nhánh backend Learning.
+Controller đang tính lần lượt từng khóa; helper dashboard-evidence chưa có
+trong image. Đây là lỗi API dùng chung cho Dashboard/Progress/My Learning,
+không phải do danh sách khóa trống hoặc mất code giao diện khi pull main FE.
+Trang Khóa học của tôi vẫn thuộc Course; lỗi API không đổi phân công FE.
+
+**Xử lý server:** khôi phục riêng bốn file/hàm Dashboard trên image Learning
+đang chạy, giữ nguyên mọi hàm ngoài Dashboard theo đối chiếu AST. Dùng cấu
+trúc Course theo phiên bản ghi danh, giới hạn bốn request đồng thời và đọc
+toàn bộ bằng chứng trong một snapshot PostgreSQL. Không đổi contract, tăng
+timeout Gateway hoặc tự cộng tiến độ. Image mới
+`lms-learning:dashboard-20261204`; bảy container healthy và ID sáu container
+khác không đổi. Không chạy migration hay thay dữ liệu học tập. Có bản quay
+lại tại /opt/lms-backend/hotfixes/dashboard-20261204/rollback-command.json.
+
+**Bổ sung FE đang local:**
+
+- `src/app/(dashboard)/dashboard/my-learning/page.tsx`: bắt lỗi lấy
+  Dashboard, giữ unstable_rethrow cho điều hướng của Next, hiển thị thông
+  báo/nút thử lại/mã hỗ trợ thay vì để exception lên runtime overlay.
+- `src/features/learning/dashboard/dashboard-states.tsx`: thêm title tùy
+  chọn cho khối lỗi dùng chung, giữ nhãn mặc định của Progress và cách xử
+  lý hết phiên/sai quyền. Không thay nghiệp vụ hay dữ liệu của My Learning.
+
+**Kiểm tra đã đạt trong lượt sửa:**
+
+- 14/14 kiểm thử backend sẵn có cho batch và bộ đọc bằng chứng, dùng provider
+  giả lập. Không chạy lại toàn bộ suite FE/BE.
+- Tiến trình Nest tách biệt trên server với Identity/Course/PostgreSQL thật:
+  không token trả 401; ba lượt thường và ba lượt đồng thời trả 200, toàn bộ
+  data khớp đường xử lý cũ cho 8 khóa. Lượt thường 4.005-4.672ms; đồng thời
+  5.372-6.318ms. Mỗi lượt thường có 9 câu SQL. Bộ đếm ở lượt đồng thời chồng
+  lấn nên không dùng số đếm từng lượt làm số query riêng.
+- Sau triển khai, hai lượt kiểm tra qua Gateway/BFF và Progress đều đạt.
+  Lượt cuối API BFF 6.746ms, trực tiếp Gateway 7.056ms, cùng 8 khóa đúng
+  owner. Progress 7.824ms có nội dung thật và không có khối lỗi. Đơn vị ms
+  theo log, tức khoảng 6,7-7,8 giây; chưa phải benchmark hay thử tải lớn.
+- Tổng quan /dashboard trả 200 trong 7.675ms; My Learning trả 200 trong
+  7.234ms, đều render danh sách/nội dung, không còn timeout/runtime fallback.
+- ESLint hai file FE sửa và TypeScript noEmit đạt. Lượt này kiểm tra API,
+  HTML server và kiểm thử backend; chưa chụp/rà UI mới trong browser.
+
+**Việc nhóm cần làm để tránh tái phát:** đưa commit backend PRG-05
+`0867e4d` từ feat/learning/progress vào nhánh phát hành/main qua quy trình
+của nhóm, rồi build image chuẩn. Chỉ sửa server mà tiếp tục deploy main
+chưa có commit sẽ làm mất bản tối ưu. Không tự push main trong lượt này.
+Bản xử lý lỗi FE và cập nhật tài liệu còn local, chưa commit/push.
+
+**Bằng chứng:**
+`D:/lms/learning-fe-checks/2026-12-04/progress-load-error/` chứa
+diagnosis-before.json, diagnosis.json, backend-checks.log,
+isolated-api-results.json, overlay-manifest.json, deploy-result.json,
+pages-after.json và fe-types.log; không ghi mật khẩu/token vào các kết quả.
 
 ## PRG-05 và danh sách Course - Tải cục bộ, phản hồi làm mới (04/12/2026)
 
@@ -2022,3 +2193,237 @@ tra; TypeScript và ESLint qua. Lượt này chưa điều khiển browser để
 thử E2E trực quan. Không đổi dữ liệu/trạng thái duyệt trên server, không
 deploy. Source, kiểm thử và tài liệu được đưa vào đợt bàn giao INS-03 trên
 `feat/learning/progress`; env và file AI agent giữ ngoài commit.
+
+
+## INS-03 và INS-09 Duyệt khóa thử biểu đồ ngày 05/12/2026
+
+Theo yêu cầu chủ dự án, khóa thử `70b85d8a-fe92-4aeb-a4e3-bdd5ea30133a`
+(Kiểm thử biểu đồ học tập · 30 ngày) đã được gửi duyệt bằng API Course của
+chủ khóa, rồi admin được cấu hình phê duyệt qua endpoint review. Không
+update status trực tiếp trong database, không đổi quyền tài khoản.
+Trạng thái đi qua DRAFT -> IN_REVIEW -> PUBLISHED; version quản lý 1 -> 3,
+contentVersion giữ nguyên 1. Có bản ghi review APPROVE trong Course.
+
+Sau duyệt, danh sách instructor/courses với status=PUBLISHED và tìm theo
+đúng tên trả về khóa thử. API statistics/analytics xác nhận 105 học viên,
+42 hoàn thành, 547 lượt trên 30 ngày từ 06/11 đến 05/12/2026, phân bố
+15/22/26/42; chuỗi số từng ngày khớp fixture. Dữ liệu cũ được giữ nguyên.
+Các đoạn trên ghi khóa còn DRAFT là trạng thái trước đợt duyệt này.
+
+Bằng chứng: D:/lms/learning-fe-checks/2026-12-05/chart-data/approval-result.json.
+Tài liệu cây thư mục và công dụng từng file BE/FE được lưu ở
+D:/lms/CAU_TRUC_LEARNING_BE_FE.md, có phân biệt Player FE cũ còn local với
+ba nhóm màn đang phụ trách. Lượt này không sửa source, không deploy,
+không commit/push.
+
+
+## MST và INS-07 Kiểm thử kỹ năng cần cải thiện với khóa 105 học viên ngày 05/12/2026
+
+**Khóa dữ liệu thử:** `70b85d8a-fe92-4aeb-a4e3-bdd5ea30133a`, Kiểm thử biểu
+đồ học tập · 30 ngày. Thêm ba kỹ năng ACTIVE: Đọc hiểu, Vận dụng kiến thức,
+Phân tích tình huống. Dùng API Learning/Quiz để tạo kỹ năng, bốn Quiz và 18
+câu hỏi có skillIds. Ba Quiz có 5 câu, Quiz còn lại chỉ có 3 câu để kiểm
+tra trường hợp chưa đủ bằng chứng.
+
+**Cách tạo bằng chứng:** 191 lượt làm giả lập của 90 tài khoản học viên thử
+được ghi vào Quiz, có snapshot câu hỏi và đáp án. Chạy bộ chấm Quiz đang
+deploy để tính điểm/skillScores/questionCount và tạo outbox thật. Sau đó
+outbox/broker/consumer chuyển sang Learning; đã xác nhận 191 attempt và
+191 receipt SYNCED. Đây là dữ liệu giả lập chạy qua bộ chấm và đồng bộ
+thật, không phải 90 người thực thao tác trình làm Quiz qua browser. Không
+thay mật khẩu/quyền học viên và không ghi kết quả vào khóa khác.
+
+**Snapshot thử:** gắn bốn Quiz không bắt buộc vào đúng nội dung v1 của khóa
+fixture bằng thao tác dữ liệu có kiểm tra courseId/title/namespace/owner/
+105 enrollment và lưu bản trước khi ghi. Cách gắn này chỉ phục vụ fixture,
+không dùng làm luồng chỉnh sửa khóa đã xuất bản ngoài thực tế. Giữ nguyên
+contentVersion của enrollment, tám bài đọc, completion policy và dữ liệu
+hoàn thành cũ; không triển khai thay đổi code Course/Quiz lên server.
+
+**Ngưỡng và công thức:** server đang dùng Developing từ 40%, Proficient từ
+70%; dưới 40% là BEGINNER. INS-07 chỉ đếm kỹ năng ACTIVE có lượt chấm và
+tổng questionCount ít nhất 5. Điểm kỹ năng bằng tổng score chia tổng
+maxScore nhân 100, không lấy trung bình các phần trăm. Mẫu số tỷ lệ yếu
+là số học viên đủ bằng chứng cho chính kỹ năng đó, không phải 105.
+
+| Kỹ năng | Đủ bằng chứng | Yếu | Tỷ lệ API trả |
+| --- | ---: | ---: | ---: |
+| Đọc hiểu | 80 | 20 | 25% |
+| Vận dụng kiến thức | 60 | 30 | 50% |
+| Phân tích tình huống | 40 | 10 | 25% |
+
+**Ví dụ và các biên đã đối chiếu:** 10 người có Đọc hiểu 0 điểm nhưng mới
+có 3 câu không vào cả số yếu lẫn mẫu số. 15 người chưa có lượt Quiz không
+bị tự gán là yếu. Một người có hai lượt Đọc hiểu 2/10 và 0/10 được tính
+mastery 2/20 = 10%, có 10 câu, nhưng vẫn chỉ là một người yếu. Có nhóm đạt
+đúng 40% và 70% để kiểm tra biên; hai nhóm này không bị tính yếu.
+
+**API và dữ liệu nguồn:** phép tính độc lập từ 191 bản ghi chấm trong Quiz
+được đối chiếu với GET /api/v1/learning/courses/{id}/weak-skills qua BFF FE
+local và Gateway HTTPS thật. 11 điều kiện kiểm tra đều qua; 14 request đều
+HTTP 200, gồm weak-skills đọc lại, statistics, analytics, learners và dữ
+liệu bốn Quiz/câu hỏi. Đọc lại không tăng số học viên. Analytics có đủ bốn
+Quiz/191 lượt. Tiến độ cũ vẫn đúng 105 học viên, 42 hoàn thành, 547 lượt
+hoàn thành bài trong 30 ngày, phân bố 15/22/26/42 và trung bình như trước.
+
+**Kiểm thử:** 30/30 ca backend cho weak-skills và mastery-level qua. Nhóm
+Reports FE cuối đạt 57 ca, 0 lỗi; một ca CSV lấy capture bên ngoài bỏ qua
+do không cấu hình REPORTS_CAPTURE_PATH, các ca CSV thường vẫn chạy. Test
+weak-skills.live.test.tsx dùng JSON API thật vừa thu, render component
+WeakSkills và kiểm tra đúng tên kỹ năng/số người/tỷ lệ trên từng hàng.
+Đây là kiểm thử component, không thay cho kiểm tra trực quan browser.
+TypeScript, ESLint và định dạng các file sửa qua.
+
+**Lỗi kèm theo đã sửa local:** một lượt hồi quy đầu có 30 ca qua/1 lỗi,
+phát hiện debounce tìm kiếm ban đầu tự reset trang bộ chọn khóa sau 300ms
+dù từ khóa không đổi. reports-workspace.tsx nay bỏ qua khi input.trim()
+bằng search. Ca phân trang trong reports-compact.test.tsx đợi vượt 300ms
+để bắt lại tình huống này. Sau sửa 17/17 ca compact và toàn bộ 57 ca
+Reports qua; không đổi luật tổng hợp kỹ năng yếu.
+
+**Vị trí:** BE dùng modules/mastery/mastery.service.ts,
+modules/recommendations/rules/weak-skills.ts và
+modules/instructor-reports/instructor-reports.service.ts (đều dưới
+services/learning-service/src). FE dùng
+src/features/learning/reports/weak-skills.tsx, reports-workspace.tsx,
+test/reports-compact.test.tsx và test/weak-skills.live.test.tsx.
+
+**Bằng chứng ngoài Git:**
+D:/lms/learning-fe-checks/2026-12-05/weak-skills/ có fixture.json,
+authoring-create-result.json, authoring-publish-result.json,
+link-course-result.json (bản trước của dữ liệu Course),
+quiz-grades-capture.json, check-sync-latest.json,
+api-verification.json, weak-skills-live.json, backend-rules-tests.json,
+frontend-regression.json (lượt đầu có lỗi), picker-regression-fixed.json
+và frontend-final.json. Không ghi credential/token/cookie vào kết quả.
+
+**Giới hạn thực hiện:** kết nối SSH chấm dữ liệu thử từng hết hạn sau 180s;
+đã kiểm tra giao dịch vẫn chạy, không chạy trùng. Sau commit mới thu lại đủ
+191 kết quả từ Quiz rồi đợi đủ receipt SYNCED để nghiệm thu. Công cụ UI
+Windows dừng vì không xác định chắc URL; không tiếp tục điều khiển browser
+và không xác nhận có ảnh/rà UI trực quan mới trong lượt này. Đã gửi mở lại
+link khóa thử trong Codex; người dùng có thể Làm mới và xem bảng kỹ năng.
+
+**Kết luận:** dữ liệu thử đã sẵn sàng, số người và tỷ lệ kỹ năng yếu khớp
+kết quả mong đợi trong API và component. Không có thay đổi source BE,
+không deploy, không commit/push. Hai repo giữ feat/learning/progress;
+file env và AI agent giữ ngoài thay đổi bàn giao.
+
+## ADP-02/03/04/05 – Gợi ý học tập trên Dashboard ngày 05/12/2026
+
+**Vị trí:** `src/features/learning/dashboard/recommendations/`. Đây là
+khối trong Dashboard học viên, dưới Tiếp tục học tập và trước Khám phá
+khóa học, không tạo thêm một trang riêng.
+
+| File | Công dụng |
+| --- | --- |
+| `dashboard-recommendations.tsx` | Hiển thị tối đa ba gợi ý, lý do và nút Ôn bài/Làm Quiz; tải riêng, có trạng thái rỗng/lỗi, nút Làm mới xoay và khóa tạm trong lúc lấy dữ liệu. |
+| `recommendations-data.ts` | Gọi Recom, kiểm tra phạm vi khóa đã ghi danh; lấy tên và ID nội dung từ outline cùng phiên bản ghi danh để tạo liên kết. |
+| `recommendations.types.ts` | Kiểu dữ liệu khóa và gợi ý đã có tên/đường dẫn dùng để render. |
+| `recommendations.css` | Bố cục danh sách và hiển thị trên màn hình nhỏ. |
+
+`student-dashboard.tsx` gắn khối vào Dashboard; `dashboard.css` thêm vùng
+grid recommendations. `src/features/learning/api.ts` và
+`src/services/learning.service.ts` truyền AbortSignal để hủy request khi
+khối unmount hoặc yêu cầu bị thay thế. Giữ nguyên các thay đổi local khác
+có sẵn trong hai file API/service này.
+
+**API:** `GET /api/v1/learning/me/recommendations?page=1&limit=3` qua BFF
+đăng nhập hiện có, trỏ backend HTTPS `https://savlivo.online`. FE lấy tối
+đa ba kết quả đã được Learning xếp hạng, hiển thị nguyên explanation;
+không tự tính điểm, ngưỡng yếu hay thêm gợi ý giả.
+
+**Luồng:** khi Dashboard có dữ liệu ghi danh, khối gọi API Recom riêng.
+Với mỗi khóa xuất hiện trong ba kết quả, đọc outline một lần; chỉ dùng tên
+và item ID khi courseId và contentVersion khớp enrollment. Gợi ý lesson
+mở nội dung không phải Quiz đầu tiên của đúng lesson; gợi ý item mở đúng
+item. Nút dùng route player hiện có
+`/dashboard/courses/{courseId}/learn?item={itemId}`. Nếu metadata lỗi hoặc
+phiên bản khác, giữ lý do backend và chuyển sang nút Xem khóa học; không
+dùng ID từ phiên bản khác. Không đưa service token/internal API vào FE.
+
+**Ví dụ dễ hiểu:** Learning trả gợi ý ôn bài Đọc hiểu vì kỹ năng mới đạt
+30% và đã có đủ số câu đánh giá. Khối hiện tên bài, tên khóa, lý do đó và
+nút Ôn bài. Nhấn nút đi vào đúng nội dung của bài trong player. Người chưa
+có kết quả đủ bằng chứng có thể không nhận gợi ý; trang sẽ hiện trạng thái
+chưa có đề xuất, không tự coi họ là yếu.
+
+**Tải và làm mới:** lỗi/chậm Recom chỉ ảnh hưởng khối Gợi ý học tập. Nút
+Làm mới gọi lại riêng khối, có biểu tượng xoay, disabled và toast kết quả.
+Làm mới Dashboard cũng cập nhật query của gợi ý. Request giới hạn 25 giây,
+không tự retry nền hay gọi lại khi focus cửa sổ. GET/làm mới/điều hướng
+không thay đổi dữ liệu nên không yêu cầu modal xác nhận.
+
+**Sửa chậm API:** trước sửa, hai lần qua Gateway đều 504 khoảng 8,7–8,8s;
+gọi trực tiếp Learning trả 200 sau 15,432s. Đã chuẩn bị bản sửa
+RecommendationsService đọc tối đa bốn khóa song song, giữ nguyên xếp hạng,
+phân trang và luật nội dung. Người dùng đã cho phép cập nhật riêng Learning;
+đã triển khai image `lms-learning:recommendations-20261205`. Giữ nguyên
+guard canLearn của bản server hiện hành; các container khác không đổi,
+cả bảy container healthy. Không thay database/schema hay cấu hình env.
+
+**Xác nhận thực tế:** hai lần GET qua tên miền sau sửa đều HTTP 200,
+7,295s và 7,421s, total 0 với tài khoản Học viên thử Learning. Trong trình
+duyệt Codex đã thấy khối dưới Tiếp tục học tập, trạng thái chưa có gợi ý;
+nhấn Làm mới có trạng thái tải riêng rồi trở lại bình thường. ESLint,
+TypeScript FE/BE, Prettier các file sửa và kiểm tra cú pháp bản deploy qua.
+Không chạy hay thêm unit test trong lượt này theo quy tắc local của dự án.
+
+**Trạng thái:** hoàn thành phần UI/nối API/trạng thái rỗng và làm mới.
+Chưa nghiệm thu luồng có gợi ý thật, tên bài/Quiz và điều hướng end-to-end
+vì tài khoản đang dùng chưa có kết quả đề xuất. API vẫn mất khoảng bảy
+giây nên chưa kết luận ổn định khi tải cao. Chưa commit/push; hai repo giữ
+`feat/learning/progress`, không đưa env hoặc AI agent vào thay đổi bàn giao.
+
+Bằng chứng ngoài Git tại
+`D:/lms/learning-fe-checks/2026-12-05/dashboard-recommendations/`:
+api-before.json, api-direct-response.json, api-after-first.json,
+api-response.json, overlay-manifest.json, deploy-result.json và deploy.log.
+Server lưu rollback tại
+`/opt/lms-backend/hotfixes/recommendations-20261205/rollback-command.json`.
+
+### Điều chỉnh hiển thị ADP trên Dashboard ngày 05/12/2026
+
+Theo yêu cầu mới, Gợi ý học tập chỉ xuất hiện khi có ít nhất một kết quả.
+Khi chưa có dữ liệu, đang tải lần đầu, lỗi lần đầu hoặc API trả danh sách
+rỗng, component trả null: ẩn cả tiêu đề, nút và khung thông báo trống.
+API vẫn được gọi nền; nút Làm mới Dashboard có thể lấy lại gợi ý. Khi khối
+đang có kết quả, làm mới riêng vẫn giữ danh sách cũ và trạng thái xoay;
+nếu làm mới lỗi thì giữ kết quả đã tải và báo toast, nếu trả rỗng thì ẩn.
+
+File sửa: dashboard/recommendations/dashboard-recommendations.tsx,
+recommendations.css và dashboard/dashboard.css dưới src/features/learning.
+Grid chỉ thêm hàng recommendations khi section thực sự có trong DOM;
+khi ẩn, khôi phục các hàng cũ, không chừa khoảng trống thừa trên desktop
+hoặc màn hình nhỏ. Đã xem trực tiếp browser Codex: không còn khối trống,
+grid màn hình nhỏ trở về courses/rail/catalog. Không sửa BE/deploy thêm,
+không chạy unit test, chưa commit/push.
+
+### PRG-05 – Thanh tìm kiếm khóa học theo ảnh mẫu ngày 05/12/2026
+
+**Vị trí:** src/features/courses/catalog/catalog-search.tsx và
+catalog-search.css. catalog-view.tsx chỉ dùng component mới khi basePath
+là /dashboard; các trang danh sách khác vẫn dùng thanh tìm kiếm trước đó.
+
+Ô tìm kiếm và nút Tìm lọc nằm cùng một hàng trên nền trắng bo góc. Bên
+dưới có radio dạng nút cho Tất cả chuyên ngành/Lập trình/Khoa học dữ
+liệu/Thiết kế, lấy tên từ categorySuggestions dùng chung với Course.
+Đây là lựa chọn nhanh, không phải danh sách thống kê chuyên ngành từ API.
+Nếu URL đang chọn chuyên ngành khác thì bổ sung đúng giá trị đang chọn.
+Thêm Sắp xếp và Cấp độ dạng bộ chọn gọn ở hàng tiếp theo. Trên màn hình
+nhỏ, các nút chuyên ngành cuộn ngang, bộ chọn tự xuống hàng.
+
+Giữ GET /api/v1/courses qua courseService/CatalogWorkspace hiện có.
+Tìm lọc hoặc Enter gửi search/category/level/order, đưa về trang một.
+Đổi chuyên ngành/cấp độ/sắp xếp cũng áp dụng cùng bộ lọc đang nhập. URL
+và phân trang giữ bộ lọc; request vẫn chỉ cập nhật danh sách, giữ kết quả
+cũ trong lúc tải, nút hiển thị Đang tìm… cùng biểu tượng xoay. Phím / đưa
+con trỏ vào tìm kiếm, trừ khi đang nhập trong ô khác hoặc dùng phím tổ hợp.
+
+Không thêm Phổ biến nhất/Học phí vì CourseQuery chưa hỗ trợ. Placeholder
+chỉ nêu tìm theo tên/nội dung; không quảng bá tìm giảng viên/kỹ năng khi
+API chưa có chức năng đó. Không đổi tiêu đề sang khóa học đề xuất cá nhân.
+
+Đã qua ESLint/TypeScript/định dạng các file thay đổi và đã xem giao diện
+thật trong browser Codex. Không chạy hoặc thêm unit test trong lượt này.
+Chưa commit/push; giữ feat/learning/progress, không sửa env hoặc AI agent.
