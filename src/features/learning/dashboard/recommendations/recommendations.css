@@ -1,0 +1,67 @@
+.learning-dashboard-recommendations {
+  grid-area: recommendations;
+  min-width: 0;
+}
+.learning-recommendations-list {
+  margin: 0;
+  padding: 0 18px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #e6edf1;
+  border-radius: 10px;
+}
+.learning-recommendations-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 0;
+  min-width: 0;
+}
+.learning-recommendations-list li + li {
+  border-top: 1px solid #e6edf1;
+}
+.learning-recommendations-copy {
+  min-width: 0;
+  flex: 1;
+}
+.learning-recommendations-copy h3 {
+  color: #172436;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.learning-recommendations-course {
+  margin-bottom: 4px;
+  color: #596b78;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.learning-recommendations-reason {
+  margin-top: 6px;
+  color: #536b7e;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.learning-recommendations-action {
+  flex: none;
+}
+@media (max-width: 560px) {
+  .learning-recommendations-list {
+    padding: 0 14px;
+  }
+  .learning-recommendations-list li {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 0;
+  }
+  .learning-recommendations-copy {
+    flex-basis: 100%;
+  }
+  .learning-recommendations-action {
+    min-height: 44px;
+  }
+}

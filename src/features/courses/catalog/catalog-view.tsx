@@ -16,6 +16,7 @@ import { CourseCover } from "@/components/courses/course-cover";
 import { CourseInstructor } from "@/components/courses/course-instructor";
 import { paths } from "@/route/paths";
 import { catalogPageHref, getCatalogQuery } from "../catalog-query";
+import { CatalogSearch } from "./catalog-search";
 import type { Course, CourseQuery, PageData } from "@/lib/types";
 import "./catalog.css";
 
@@ -84,7 +85,15 @@ export function CatalogView({
           <Heading id="catalog-title">{title}</Heading>
         </div>
       </div>
-      {showSearch && (
+      {showSearch && basePath === paths.dashboard ? (
+        <CatalogSearch
+          key={JSON.stringify(query)}
+          query={query}
+          basePath={basePath}
+          pending={pending}
+          onNavigate={onNavigate}
+        />
+      ) : showSearch ? (
         <form
           key={JSON.stringify(query)}
           action={basePath}
@@ -152,7 +161,7 @@ export function CatalogView({
             {pending ? "Đang tìm…" : "Tìm kiếm"}
           </button>
         </form>
-      )}
+      ) : null}
       {pending && (
         <p className="catalog-feedback" role="status">
           <RefreshCw

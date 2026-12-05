@@ -48,12 +48,13 @@ function Workspace({ viewerId, initialCourseId, now }: WorkspaceProps) {
   const [selectedId, setSelectedId] = useState(initialCourseId ?? "");
   const [choice, setChoice] = useState<Course | null>(null);
   useEffect(() => {
+    if (input.trim() === search) return;
     const timer = window.setTimeout(() => {
       setSearch(input.trim());
       setPage(1);
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [input]);
+  }, [input, search]);
   const courses = useQuery({
     queryKey: [
       "learning-reports",

@@ -40,8 +40,8 @@ export const learningService = {
     return unwrapApiResponse(learningApi.saveResume(courseId, input));
   },
 
-  async getRecommendations(query?: PageQuery) {
-    return unwrapApiResponse(learningApi.getRecommendations(query));
+  async getRecommendations(query?: PageQuery, signal?: AbortSignal) {
+    return unwrapApiResponse(learningApi.getRecommendations(query, signal));
   },
 
   async getMyCertificates(query?: PageQuery, signal?: AbortSignal) {

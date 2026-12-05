@@ -92,10 +92,10 @@ export const learningApi = {
     );
   },
 
-  getRecommendations(query?: PageQuery) {
+  getRecommendations(query?: PageQuery, signal?: AbortSignal) {
     return authenticatedApiRequest<ApiResponse<PageData<RecommendationData>>>(
       "/api/v1/learning/me/recommendations",
-      { query },
+      { query, signal },
     );
   },
 

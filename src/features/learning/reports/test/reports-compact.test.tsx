@@ -449,6 +449,12 @@ it("INS-03 keeps the current approved report while browsing another picker page"
     "",
     expect.any(AbortSignal),
   );
+  // An unchanged initial search must not reset a quickly opened second page.
+  await act(async () => {
+    await new Promise((resolve) => window.setTimeout(resolve, 350));
+  });
+  expect(screen.getByText("Trang 2/2")).toBeVisible();
+  expect(screen.getByRole("option", { name: courseB.title })).toBe(option);
   expect(
     screen.getByRole("button", { name: /Khóa học báo cáo:/ }),
   ).toHaveTextContent(courseA.title);

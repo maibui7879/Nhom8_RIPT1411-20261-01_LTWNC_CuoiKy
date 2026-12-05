@@ -39,9 +39,11 @@ export function DashboardLoading() {
 export function DashboardError({
   status,
   requestId,
+  title = "Chưa tải được tiến độ học tập",
 }: {
   status?: number;
   requestId?: string;
+  title?: string;
 }) {
   const expired = status === 401;
   return (
@@ -55,7 +57,7 @@ export function DashboardError({
           ? "Phiên đăng nhập đã hết hạn"
           : status === 403
             ? "Không thể xem tiến độ của tài khoản này"
-            : "Chưa tải được tiến độ học tập"}
+            : title}
       </h2>
       <p>
         {expired
