@@ -13,6 +13,8 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { useAlertModal } from "@/components/modals/alert-modal";
+import { toast } from "@/components/shared/toast";
 import { adminUsersApi, usersApi } from "@/features/users/api";
 import type { UserAuditData, UserProfile } from "@/features/users/types";
 import { ApiClientError } from "@/lib/api-client";
@@ -38,6 +40,8 @@ function formatDateTimeVi(iso: string): string {
 
 export default function AdminUsersPage() {
   const { user: currentUser, refreshSession } = useAuth();
+  const { confirm } = useAlertModal();
+
   const [users, setUsers] = useState<UserSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -47,10 +51,6 @@ export default function AdminUsersPage() {
   const [roleFilter, setRoleFilter] = useState<UserRole | "">("");
   const [statusFilter, setStatusFilter] = useState<AccountStatus | "">("");
   const [loading, setLoading] = useState(true);
-  const [banner, setBanner] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
 
   // Modal đổi vai trò / trạng thái
   const [targetUser, setTargetUser] = useState<UserSummary | null>(null);
@@ -67,30 +67,34 @@ export default function AdminUsersPage() {
   const [audits, setAudits] = useState<UserAuditData[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
 
-  const loadUsers = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await adminUsersApi.list({
-        page,
-        limit,
-        search: search.trim() || undefined,
-        role: roleFilter || undefined,
-        status: statusFilter || undefined,
-      });
-      setUsers(res.data.items ?? []);
-      setTotal(res.data.total ?? 0);
-    } catch (err) {
-      setBanner({
-        type: "error",
-        text:
+  const loadUsers = useCallback(
+    async (notify = false) => {
+      setLoading(true);
+      try {
+        const res = await adminUsersApi.list({
+          page,
+          limit,
+          search: search.trim() || undefined,
+          role: roleFilter || undefined,
+          status: statusFilter || undefined,
+        });
+        setUsers(res.data.items ?? []);
+        setTotal(res.data.total ?? 0);
+        if (notify) {
+          toast.info("Đã làm mới danh sách người dùng.");
+        }
+      } catch (err) {
+        toast.error(
           err instanceof ApiClientError
             ? err.message
             : "Không thể tải danh sách người dùng.",
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search, roleFilter, statusFilter]);
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [page, search, roleFilter, statusFilter],
+  );
 
   useEffect(() => {
     let active = true;
@@ -108,13 +112,11 @@ export default function AdminUsersPage() {
         setTotal(res.data.total ?? 0);
       } catch (err) {
         if (!active) return;
-        setBanner({
-          type: "error",
-          text:
-            err instanceof ApiClientError
-              ? err.message
-              : "Không thể tải danh sách người dùng.",
-        });
+        toast.error(
+          err instanceof ApiClientError
+            ? err.message
+            : "Không thể tải danh sách người dùng.",
+        );
       } finally {
         if (active) setLoading(false);
       }
@@ -130,7 +132,6 @@ export default function AdminUsersPage() {
   ) => {
     setTargetUser(user);
     setModalMode(mode);
-    // Giữ đúng vai trò hiện tại của người dùng khi mở hộp thoại
     setSelectedRole(user.role);
     setSelectedStatus(user.status === "ACTIVE" ? "INACTIVE" : "ACTIVE");
     setReason("");
@@ -200,6 +201,26 @@ export default function AdminUsersPage() {
       return;
     }
 
+    const isLocking = modalMode === "STATUS" && selectedStatus === "INACTIVE";
+    const accepted = await confirm({
+      title:
+        modalMode === "ROLE"
+          ? "Xác nhận đổi vai trò?"
+          : isLocking
+            ? "Tạm khóa tài khoản này?"
+            : "Mở khóa tài khoản này?",
+      message:
+        modalMode === "ROLE"
+          ? `Bạn có chắc chắn muốn đổi vai trò của ${targetUser.displayName} thành ${roleLabels[selectedRole]}?`
+          : isLocking
+            ? `Tài khoản ${targetUser.displayName} sẽ bị tạm khóa và không thể đăng nhập.`
+            : `Tài khoản ${targetUser.displayName} sẽ được kích hoạt hoạt động trở lại.`,
+      confirmLabel: "Xác nhận",
+      cancelLabel: "Hủy",
+      variant: isLocking ? "danger" : "warning",
+    });
+    if (!accepted) return;
+
     setSubmitting(true);
     setModalError(null);
 
@@ -251,25 +272,24 @@ export default function AdminUsersPage() {
         if (currentUser?.id === targetUser.id) {
           await refreshSession();
         }
-        setBanner({
-          type: "success",
-          text: `Đã cập nhật vai trò của ${targetUser.displayName} thành ${roleLabels[selectedRole]}.`,
-        });
+        toast.success(
+          `Đã cập nhật vai trò của ${targetUser.displayName} thành ${roleLabels[selectedRole]}.`,
+        );
       } else {
-        setBanner({
-          type: "success",
-          text: `Đã cập nhật trạng thái tài khoản ${targetUser.displayName} thành "${STATUS_LABELS[selectedStatus]}".`,
-        });
+        toast.success(
+          `Đã cập nhật trạng thái tài khoản ${targetUser.displayName} thành "${STATUS_LABELS[selectedStatus]}".`,
+        );
       }
 
       setTargetUser(null);
       await loadUsers();
     } catch (err) {
-      setModalError(
+      const msg =
         err instanceof ApiClientError
           ? err.message
-          : "Thao tác thất bại. Vui lòng thử lại.",
-      );
+          : "Thao tác thất bại. Vui lòng thử lại.";
+      setModalError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
@@ -293,13 +313,11 @@ export default function AdminUsersPage() {
       setAudits(list);
     } catch (err) {
       setAudits([]);
-      setBanner({
-        type: "error",
-        text:
-          err instanceof ApiClientError
-            ? err.message
-            : "Không thể tải nhật ký tác động của tài khoản này.",
-      });
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : "Không thể tải nhật ký tác động của tài khoản này.",
+      );
     } finally {
       setAuditLoading(false);
     }
@@ -311,10 +329,10 @@ export default function AdminUsersPage() {
     <div className="mx-auto max-w-6xl space-y-6 pb-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold  text-[#00738c]">
+          <p className="text-xs font-semibold text-[#00738c]">
             QUẢN TRỊ HỆ THỐNG / NGƯỜI DÙNG
           </p>
-          <h1 className="mt-1 text-3xl font-semibold  text-[#192b3c]">
+          <h1 className="mt-1 text-3xl font-semibold text-[#192b3c]">
             Quản lý người dùng
           </h1>
           <p className="mt-1 text-sm text-[#637381]">
@@ -325,29 +343,13 @@ export default function AdminUsersPage() {
 
         <button
           type="button"
-          onClick={() => void loadUsers()}
+          onClick={() => void loadUsers(true)}
           className="inline-flex items-center gap-2 rounded-xl border border-[#e7edf1] bg-white px-4 py-2.5 text-xs font-semibold text-[#425563] shadow-2xs hover:bg-slate-50"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           <span>Làm mới</span>
         </button>
       </div>
-
-      {banner && (
-        <div
-          role="status"
-          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm font-medium ${
-            banner.type === "success"
-              ? "border-[#c5e8e0] bg-[#e2f5f1] text-[#1b5a4d]"
-              : "border-[#f2c6cc] bg-[#fdf2f4] text-[#a02236]"
-          }`}
-        >
-          <span>{banner.text}</span>
-          <button type="button" onClick={() => setBanner(null)}>
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
 
       {/* Thanh tìm kiếm và lọc */}
       <div className="flex flex-col gap-3 rounded-2xl border border-[#e7edf1] bg-white p-4 shadow-xs sm:flex-row sm:items-center">
@@ -397,7 +399,7 @@ export default function AdminUsersPage() {
       <div className="overflow-hidden rounded-2xl border border-[#e7edf1] bg-white shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#e7edf1] bg-[#f8fbfc] text-[11px] font-semibold  text-[#637381]">
+            <thead className="border-b border-[#e7edf1] bg-[#f8fbfc] text-[11px] font-semibold text-[#637381]">
               <tr>
                 <th className="px-5 py-3.5">Người dùng</th>
                 <th className="px-5 py-3.5">Vai trò hiện tại</th>
@@ -494,7 +496,7 @@ export default function AdminUsersPage() {
                               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
                                 u.status === "ACTIVE"
                                   ? "bg-rose-50 text-[#a02236] hover:bg-rose-100"
-                                  : "bg-[#e2f5f1] text-[#1b5a4d] hover:bg-[#00738c]"
+                                  : "bg-[#e2f5f1] text-[#1b5a4d] hover:bg-[#cdece5]"
                               }`}
                             >
                               {u.status === "ACTIVE" ? (

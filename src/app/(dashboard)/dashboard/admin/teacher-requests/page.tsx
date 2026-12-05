@@ -20,6 +20,7 @@ import type {
 } from "@/features/users/types";
 import { ApiClientError } from "@/lib/api-client";
 import { paths } from "@/route/paths";
+import { toast } from "@/components/shared/toast";
 
 function formatDateTimeVi(iso: string): string {
   const d = new Date(iso);
@@ -48,12 +49,14 @@ export default function TeacherRequestsPage() {
     try {
       const res = await adminUsersApi.listRoleRequests();
       setAllRequests(res.data ?? []);
+      toast.info("Đã làm mới danh sách hồ sơ.");
     } catch (err) {
-      setError(
+      const msg =
         err instanceof ApiClientError
           ? err.message
-          : "Không thể tải danh sách yêu cầu Giảng viên.",
-      );
+          : "Không thể tải danh sách yêu cầu Giảng viên.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }

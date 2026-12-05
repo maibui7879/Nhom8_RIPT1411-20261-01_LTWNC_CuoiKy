@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Camera,
-  CheckCircle2,
   ExternalLink,
   KeyRound,
   Loader2,
@@ -20,6 +19,8 @@ import { uploadAvatarImage } from "@/lib/cloudinary/avatar-image";
 import { roleLabels } from "@/route/dashboard";
 import { paths } from "@/route/paths";
 import { useAuthStore } from "@/store/auth-store";
+import { useAlertModal } from "@/components/modals/alert-modal";
+import { toast } from "@/components/shared/toast";
 
 function formatDateVi(iso: string | null | undefined): string {
   if (!iso) return "Chưa cập nhật";
@@ -46,10 +47,10 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { confirm } = useAlertModal();
 
   // Form state khi bật chế độ chỉnh sửa
   const [displayName, setDisplayName] = useState("");
@@ -108,12 +109,6 @@ export default function ProfilePage() {
     };
   }, [syncFormFromProfile]);
 
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = setTimeout(() => setToastMessage(null), 4000);
-    return () => clearTimeout(timer);
-  }, [toastMessage]);
-
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -131,7 +126,6 @@ export default function ProfilePage() {
     try {
       const secureUrl = await uploadAvatarImage(file);
       setAvatarUrl(secureUrl);
-      setToastMessage("Đã tải ảnh đại diện lên. Nhấn Lưu thay đổi để áp dụng.");
     } catch (err) {
       setErrorMessage(
         err instanceof Error
@@ -208,10 +202,18 @@ export default function ProfilePage() {
     e.preventDefault();
     if (!profile) return;
     setErrorMessage(null);
-
     if (!validateProfileForm()) {
       return;
     }
+
+    const accepted = await confirm({
+      title: "Lưu thay đổi hồ sơ?",
+      message:
+        "Thông tin hồ sơ cá nhân của bạn sẽ được cập nhật trên hệ thống.",
+      confirmLabel: "Lưu thay đổi",
+      cancelLabel: "Hủy",
+    });
+    if (!accepted) return;
 
     setSaving(true);
     try {
@@ -249,7 +251,7 @@ export default function ProfilePage() {
             }
           : prev,
       );
-      setToastMessage("Đã cập nhật hồ sơ thành công.");
+      toast.success("Đã cập nhật hồ sơ thành công.");
     } catch (err) {
       if (err instanceof ApiClientError) {
         const parsedFieldErrors: Record<string, string> = {};
@@ -291,19 +293,24 @@ export default function ProfilePage() {
           setFieldErrors(parsedFieldErrors);
         }
 
-        setErrorMessage(
+        const msg =
           detailMessages.length > 0
             ? detailMessages.join(" • ")
-            : err.message || "Dữ liệu cập nhật chưa hợp lệ.",
-        );
+            : err.message || "Dữ liệu cập nhật chưa hợp lệ.";
+
+        if (Object.keys(parsedFieldErrors).length === 0) {
+          setErrorMessage(msg);
+        }
+        toast.error(msg);
       } else {
-        setErrorMessage("Cập nhật hồ sơ thất bại. Vui lòng thử lại.");
+        const msg = "Cập nhật hồ sơ thất bại. Vui lòng thử lại.";
+        setErrorMessage(msg);
+        toast.error(msg);
       }
     } finally {
       setSaving(false);
     }
   };
-
   const handleCancelEdit = () => {
     if (profile) syncFormFromProfile(profile);
     setErrorMessage(null);
@@ -322,6 +329,15 @@ export default function ProfilePage() {
       return;
     }
 
+    const accepted = await confirm({
+      title: "Đổi mật khẩu?",
+      message: "Bạn có chắc chắn muốn cập nhật mật khẩu mới cho tài khoản này?",
+      confirmLabel: "Đổi mật khẩu",
+      cancelLabel: "Hủy",
+      variant: "warning",
+    });
+    if (!accepted) return;
+
     setPasswordSaving(true);
     try {
       await usersApi.updatePassword({ currentPassword, newPassword });
@@ -329,13 +345,14 @@ export default function ProfilePage() {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setToastMessage("Đã đổi mật khẩu thành công.");
+      toast.success("Đã đổi mật khẩu thành công.");
     } catch (err) {
-      setPasswordError(
+      const msg =
         err instanceof ApiClientError
           ? err.message
-          : "Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại.",
-      );
+          : "Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại.";
+      setPasswordError(msg);
+      toast.error(msg);
     } finally {
       setPasswordSaving(false);
     }
@@ -361,24 +378,6 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-10 text-[#192b3c]">
-      {/* Toast thông báo cập nhật thành công */}
-      {toastMessage && (
-        <div
-          role="status"
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-lg border border-[#b7e4dc] bg-[#e2f5f1] px-4 py-3 text-sm font-medium text-[#1b5a4d] shadow-md"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#216b5c]" />
-          <span>{toastMessage}</span>
-          <button
-            type="button"
-            onClick={() => setToastMessage(null)}
-            className="ml-2 text-[#1b5a4d]/70 hover:text-[#1b5a4d]"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
       {/* Tiêu đề & Nút chuyển chế độ Xem / Sửa */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#e7edf1] bg-white px-6 py-5">
         <div>

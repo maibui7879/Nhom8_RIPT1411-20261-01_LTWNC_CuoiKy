@@ -23,6 +23,8 @@ import { parseTeacherApplication } from "@/features/users/parse-teacher-applicat
 import type { AdminRoleRequestData } from "@/features/users/types";
 import { ApiClientError } from "@/lib/api-client";
 import { paths } from "@/route/paths";
+import { useAlertModal } from "@/components/modals/alert-modal";
+import { toast } from "@/components/shared/toast";
 
 function formatDateTimeVi(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -47,6 +49,7 @@ export default function TeacherRequestDetailPage() {
   const [reviewNote, setReviewNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { confirm } = useAlertModal();
 
   const fetchDetail = useCallback(async () => {
     const res = await adminUsersApi.listRoleRequests();
@@ -83,9 +86,31 @@ export default function TeacherRequestDetailPage() {
   const handleDecision = async (decision: "APPROVED" | "REJECTED") => {
     if (!request) return;
     if (decision === "REJECTED" && !reviewNote.trim()) {
-      setError("Vui lòng nhập lý do từ chối hồ sơ để phản hồi cho học viên.");
+      const msg = "Vui lòng nhập lý do từ chối hồ sơ để phản hồi cho học viên.";
+      setError(msg);
+      toast.error(msg);
       return;
     }
+
+    const applicantName = request.user?.displayName ?? "ứng viên này";
+    const accepted = await confirm(
+      decision === "APPROVED"
+        ? {
+            title: "Phê duyệt lên Giảng viên?",
+            message: `Tài khoản của ${applicantName} sẽ được cấp quyền Giảng viên ngay sau khi xác nhận.`,
+            confirmLabel: "Phê duyệt",
+            cancelLabel: "Hủy",
+            variant: "success",
+          }
+        : {
+            title: "Từ chối hồ sơ đăng ký?",
+            message: `Hồ sơ của ${applicantName} sẽ bị từ chối kèm ghi chú phản hồi của bạn.`,
+            confirmLabel: "Từ chối",
+            cancelLabel: "Hủy",
+            variant: "danger",
+          },
+    );
+    if (!accepted) return;
 
     setSubmitting(true);
     setError(null);
@@ -94,14 +119,20 @@ export default function TeacherRequestDetailPage() {
         decision,
         reviewNote: reviewNote.trim() || undefined,
       });
+      toast.success(
+        decision === "APPROVED"
+          ? `Đã phê duyệt ${applicantName} trở thành Giảng viên.`
+          : `Đã từ chối hồ sơ của ${applicantName}.`,
+      );
       router.push(paths.teacherRequests);
       router.refresh();
     } catch (err) {
-      setError(
+      const msg =
         err instanceof ApiClientError
           ? err.message
-          : "Xử lý phê duyệt hồ sơ thất bại.",
-      );
+          : "Xử lý phê duyệt hồ sơ thất bại.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
