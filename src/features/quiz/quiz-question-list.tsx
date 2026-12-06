@@ -2,7 +2,7 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { ChapterQuizQuestionForm } from "@/components/courses/chapter-quiz-question-form";
+import { QuestionFormFields } from "@/components/courses/chapter-quiz-question-form";
 import type { QuizData } from "@/lib/contracts/quiz";
 import type { QuizQuestionsState } from "./use-quiz-questions";
 
@@ -23,7 +23,6 @@ export function QuizQuestionList({
   const selectedIndex = selected
     ? (rows?.findIndex((row) => row.id === selected.id) ?? -1)
     : -1;
-  const formKey = `${selected?.id ?? "new"}:${selected?.version ?? 0}:${state.epoch}`;
   const readOnly = disabled || !state.canWrite;
   return (
     <div className="quiz-questions-workspace">
@@ -167,8 +166,8 @@ export function QuizQuestionList({
         {state.selection === null ? (
           <p>Chọn câu hỏi trong danh sách hoặc thêm câu hỏi mới.</p>
         ) : (
-          <ChapterQuizQuestionForm
-            key={formKey}
+          <QuestionFormFields
+            form={state.form}
             variant="workspace"
             initial={selected}
             skills={state.skills.data ?? []}
@@ -183,7 +182,6 @@ export function QuizQuestionList({
             disabled={readOnly}
             onSave={state.save}
             onCancel={() => void state.choose(null)}
-            onDirty={state.markDirty}
           />
         )}
       </section>

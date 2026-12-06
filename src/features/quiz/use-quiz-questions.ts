@@ -13,6 +13,7 @@ import type {
 } from "@/lib/contracts/quiz";
 import { quizQuestionSchema } from "./quiz-question-schema";
 import { quizSkillsApi } from "./authoring-api";
+import { useQuestionForm } from "./use-question-form";
 
 export function useQuizQuestions(quiz: QuizData, editable: boolean) {
   const client = useQueryClient();
@@ -29,8 +30,8 @@ export function useQuizQuestions(quiz: QuizData, editable: boolean) {
   const [selection, setSelection] = useState<
     QuestionAuthoringDTO | "new" | null
   >(null);
-  const [dirty, setDirty] = useState(false);
-  const [epoch, setEpoch] = useState(0);
+  const form = useQuestionForm();
+  const dirty = form.isDirty;
   const [page, setPage] = useState(1);
   const [pending, setPending] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -62,11 +63,17 @@ export function useQuizQuestions(quiz: QuizData, editable: boolean) {
         }))
       )
         return;
+      form.reset(next === "new" || next === null ? undefined : next);
       setSelection(next);
-      setDirty(false);
-      setEpoch((value) => value + 1);
       // Keep an unresolved create tied to its current draft until reconciled.
       if (!blocked) setError(null);
+    } catch (cause) {
+      const message =
+        cause instanceof Error
+          ? cause.message
+          : "Không đọc được dữ liệu câu hỏi.";
+      setError(message);
+      toast.error(message);
     } finally {
       busy.current = false;
     }
@@ -136,6 +143,8 @@ export function useQuizQuestions(quiz: QuizData, editable: boolean) {
         throw new Error(
           "Phản hồi lưu câu hỏi không hợp lệ. Tải lại danh sách để kiểm tra kết quả.",
         );
+      // Validate and hydrate the form before accepting a successful response.
+      form.reset(saved);
       committed = true;
       client.setQueryData<QuestionAuthoringDTO[]>(queryKey, (rows) => {
         if (!rows) return [saved];
@@ -144,13 +153,12 @@ export function useQuizQuestions(quiz: QuizData, editable: boolean) {
           : [...rows, saved];
       });
       setSelection(saved);
-      setDirty(false);
-      setEpoch((value) => value + 1);
       uncertainCreate.current = null;
       try {
         const rows = await refresh();
         const index = rows.findIndex((row) => row.id === saved.id);
         if (index >= 0) {
+          form.reset(rows[index]);
           setSelection(rows[index]);
           setPage(Math.floor(index / 20) + 1);
         }
@@ -208,7 +216,7 @@ export function useQuizQuestions(quiz: QuizData, editable: boolean) {
       );
       if (selected) {
         setSelection(null);
-        setDirty(false);
+        form.reset();
       }
       try {
         await refresh();
@@ -269,13 +277,16 @@ export function useQuizQuestions(quiz: QuizData, editable: boolean) {
           );
           return;
         }
+        form.reset(matches[0]);
         setSelection(matches[0]);
         uncertainCreate.current = null;
       } else if (selection !== null && selection !== "new") {
-        setSelection(rows.find((row) => row.id === selection.id) ?? null);
+        const fresh = rows.find((row) => row.id === selection.id);
+        form.reset(fresh);
+        setSelection(fresh ?? null);
+      } else {
+        form.reset();
       }
-      setDirty(false);
-      setEpoch((value) => value + 1);
       setBlocked(false);
       setError(null);
       toast.info("Đã tải lại câu hỏi.");
@@ -295,7 +306,7 @@ export function useQuizQuestions(quiz: QuizData, editable: boolean) {
     skills,
     selection,
     dirty,
-    epoch,
+    form,
     page,
     pending,
     blocked,
@@ -306,7 +317,6 @@ export function useQuizQuestions(quiz: QuizData, editable: boolean) {
     remove,
     reload,
     setPage,
-    markDirty: () => setDirty(true),
   };
 }
 

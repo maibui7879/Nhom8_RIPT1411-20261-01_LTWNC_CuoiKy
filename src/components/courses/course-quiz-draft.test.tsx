@@ -225,7 +225,7 @@ it("opens the shared configuration from Lesson's Quiz tab and creates exactly on
   ).not.toBeInTheDocument();
   expect(
     screen.getByRole("navigation", { name: "Vị trí trong giáo trình" }),
-  ).toHaveTextContent("Chương React / Bài JSX");
+  ).toHaveTextContent(/Chương React\s*\/\s*Bài JSX/);
   await create(user);
   await screen.findByText(/Quiz đã được gắn với bài học này/);
   expect(posts).toHaveLength(1);

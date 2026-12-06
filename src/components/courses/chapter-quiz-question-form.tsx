@@ -1,23 +1,16 @@
 "use client";
-import { useId, useState, type FormEvent } from "react";
+import { useId, type FormEvent } from "react";
 import type {
   CreateQuestionRequest,
   QuestionAuthoringDTO,
 } from "@/lib/contracts/quiz";
 import type { CourseSkillData } from "@/lib/contracts/learning";
-import { quizQuestionSchema } from "@/features/quiz/quiz-question-schema";
+import {
+  useQuestionForm,
+  type QuestionFormState,
+} from "@/features/quiz/use-question-form";
 
-export function ChapterQuizQuestionForm({
-  initial,
-  skills,
-  disabled,
-  graded,
-  onSave,
-  onCancel,
-  onDirty,
-  variant = "course",
-  skillsState,
-}: {
+type Props = {
   initial?: QuestionAuthoringDTO;
   skills: CourseSkillData[];
   disabled: boolean;
@@ -27,52 +20,45 @@ export function ChapterQuizQuestionForm({
   onDirty: () => void;
   variant?: "course" | "workspace";
   skillsState?: "loading" | "error";
-}) {
+};
+
+// Keep the existing Course caller compatible; both modes use one form hook.
+export function ChapterQuizQuestionForm({ onDirty, ...props }: Props) {
+  const form = useQuestionForm(props.initial, onDirty);
+  return <QuestionFormFields {...props} form={form} />;
+}
+
+export function QuestionFormFields({
+  initial,
+  skills,
+  disabled,
+  graded,
+  onSave,
+  onCancel,
+  form,
+  variant = "course",
+  skillsState,
+}: Omit<Props, "onDirty"> & { form: QuestionFormState }) {
   const prefix = useId();
-  const [type, setType] = useState<CreateQuestionRequest["type"]>(
-    initial?.type ?? "SINGLE_CHOICE",
-  );
-  const [prompt, setPrompt] = useState(initial?.prompt ?? "");
-  const [points, setPoints] = useState(initial?.points ?? 1);
-  const [choices, setChoices] = useState(
-    () =>
-      initial?.choices ?? [
-        { id: crypto.randomUUID(), text: "" },
-        { id: crypto.randomUUID(), text: "" },
-      ],
-  );
-  const [correct, setCorrect] = useState(initial?.correctChoiceIds ?? []);
-  const [skillIds, setSkillIds] = useState(initial?.skillIds ?? []);
-  const [explanation, setExplanation] = useState(initial?.explanation ?? "");
-  const [error, setError] = useState<string | null>(null);
+  const {
+    type,
+    prompt,
+    points,
+    choices,
+    correctChoiceIds: correct,
+    skillIds,
+    explanation,
+  } = form.formData;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (disabled) return;
-    const parsed = quizQuestionSchema.safeParse({
-      type,
-      prompt,
-      choices,
-      points,
-      correctChoiceIds: correct,
-      skillIds,
-      explanation: explanation.trim() || null,
-    });
-    if (!parsed.success) {
-      setError(parsed.error.issues[0].message);
-      return;
-    }
-    if (variant === "course" && graded && !skillIds.length) {
-      setError("Chọn kỹ năng được đánh giá.");
-      return;
-    }
-    setError(null);
-    await onSave(parsed.data);
+    const payload = form.validate(variant === "course" && graded);
+    if (payload) await onSave(payload);
   }
   return (
     <form
       className={`editor-form chapter-quiz-question-form${variant === "workspace" ? " quiz-question-compose" : ""}`}
       onSubmit={submit}
-      onChange={onDirty}
       noValidate={variant === "workspace"}
     >
       <fieldset disabled={disabled}>
@@ -82,8 +68,7 @@ export function ChapterQuizQuestionForm({
           id={`${prefix}-type`}
           value={type}
           onChange={(event) => {
-            setType(event.target.value as typeof type);
-            setCorrect([]);
+            form.changeType(event.target.value as typeof type);
           }}
         >
           <option value="SINGLE_CHOICE">Một đáp án đúng</option>
@@ -96,7 +81,7 @@ export function ChapterQuizQuestionForm({
           maxLength={variant === "course" ? 10000 : undefined}
           rows={3}
           value={prompt}
-          onChange={(event) => setPrompt(event.target.value)}
+          onChange={(event) => form.update({ prompt: event.target.value })}
         />
         <fieldset className="chapter-quiz-choices">
           <legend>Các lựa chọn — đánh dấu đáp án đúng</legend>
@@ -109,15 +94,10 @@ export function ChapterQuizQuestionForm({
                 <input
                   type={type === "SINGLE_CHOICE" ? "radio" : "checkbox"}
                   name={`${prefix}-correct`}
+                  value={choice.id}
                   checked={correct.includes(choice.id)}
                   onChange={(event) =>
-                    setCorrect(
-                      type === "SINGLE_CHOICE"
-                        ? [choice.id]
-                        : event.target.checked
-                          ? [...correct, choice.id]
-                          : correct.filter((id) => id !== choice.id),
-                    )
+                    form.setCorrect(choice.id, event.target.checked)
                   }
                 />
                 <span className="sr-only">
@@ -134,13 +114,7 @@ export function ChapterQuizQuestionForm({
                 maxLength={variant === "course" ? 2000 : undefined}
                 placeholder={`Lựa chọn ${index + 1}`}
                 onChange={(event) =>
-                  setChoices(
-                    choices.map((row) =>
-                      row.id === choice.id
-                        ? { ...row, text: event.target.value }
-                        : row,
-                    ),
-                  )
+                  form.changeChoice(choice.id, event.target.value)
                 }
               />
               <button
@@ -148,9 +122,7 @@ export function ChapterQuizQuestionForm({
                 disabled={choices.length <= 2}
                 aria-label={`Xóa lựa chọn ${index + 1}`}
                 onClick={() => {
-                  setChoices(choices.filter((row) => row.id !== choice.id));
-                  setCorrect(correct.filter((id) => id !== choice.id));
-                  onDirty();
+                  form.removeChoice(choice.id);
                 }}
               >
                 Xóa
@@ -161,8 +133,7 @@ export function ChapterQuizQuestionForm({
             type="button"
             disabled={variant === "course" && choices.length >= 10}
             onClick={() => {
-              setChoices([...choices, { id: crypto.randomUUID(), text: "" }]);
-              onDirty();
+              form.addChoice();
             }}
           >
             + Thêm lựa chọn
@@ -177,7 +148,9 @@ export function ChapterQuizQuestionForm({
           step={variant === "course" ? 0.01 : "any"}
           max={variant === "course" ? 1000 : undefined}
           value={Number.isNaN(points) ? "" : points}
-          onChange={(event) => setPoints(event.target.valueAsNumber)}
+          onChange={(event) =>
+            form.update({ points: event.target.valueAsNumber })
+          }
         />
         <fieldset className="chapter-quiz-skill-list">
           <legend>
@@ -203,11 +176,7 @@ export function ChapterQuizQuestionForm({
                     !skillIds.includes(skill.id)
                   }
                   onChange={(event) =>
-                    setSkillIds(
-                      event.target.checked
-                        ? [...skillIds, skill.id]
-                        : skillIds.filter((id) => id !== skill.id),
-                    )
+                    form.setSkill(skill.id, event.target.checked)
                   }
                 />
                 {skill.name}
@@ -230,11 +199,11 @@ export function ChapterQuizQuestionForm({
           rows={3}
           maxLength={variant === "course" ? 10000 : undefined}
           value={explanation}
-          onChange={(event) => setExplanation(event.target.value)}
+          onChange={(event) => form.update({ explanation: event.target.value })}
         />
-        {error && (
+        {form.error && (
           <p className="auth-error" role="alert">
-            {error}
+            {form.error}
           </p>
         )}
         <div className="editor-form-footer">

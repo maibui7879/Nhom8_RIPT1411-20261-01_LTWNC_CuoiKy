@@ -17,6 +17,13 @@ import type {
 } from "@/lib/contracts/quiz";
 import { QuizEdit } from "./quiz-edit";
 import { quizQuestionSchema } from "./quiz-question-schema";
+import capturedResponse from "./fixtures/instructor-questions.response.json";
+import {
+  cloneQuestionFormData,
+  formDataToQuestion,
+  questionFormsEqual,
+  questionToFormData,
+} from "./quiz-question-form.utils";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 const owner = "11111111-1111-4111-8111-111111111111";
@@ -159,7 +166,8 @@ beforeEach(() => {
           },
         });
       }
-      if (url.pathname === `/api/gateway/questions/${questionId}`) {
+      if (url.pathname.startsWith("/api/gateway/questions/")) {
+        const targetId = decodeURIComponent(url.pathname.split("/").at(-1)!);
         if (init?.method === "PATCH") {
           const body = JSON.parse(
             String(init.body),
@@ -178,17 +186,17 @@ beforeEach(() => {
           const { expectedVersion, ...values } = body;
           const saved = {
             ...values,
-            id: questionId,
+            id: targetId,
             version: expectedVersion + 1,
           };
           questions = questions.map((row) =>
-            row.id === questionId ? saved : row,
+            row.id === targetId ? saved : row,
           );
           return json({ data: saved });
         }
         if (init?.method === "DELETE") {
           deletes.push(JSON.parse(String(init.body)));
-          questions = questions.filter((row) => row.id !== questionId);
+          questions = questions.filter((row) => row.id !== targetId);
           return new Response(null, { status: 204 });
         }
       }
@@ -250,6 +258,196 @@ async function save(user: ReturnType<typeof userEvent.setup>) {
     }),
   );
 }
+
+it("keeps an opened question clean and preserves its correct answer on a no-op type event", async () => {
+  const user = mount();
+  await openQuestions(user, 1);
+  await user.click(screen.getByRole("button", { name: /^Câu 1/ }));
+  expect(
+    screen.getByRole("radio", { name: "Lựa chọn 1 là đáp án đúng" }),
+  ).toBeChecked();
+  expect(
+    screen.queryByText("Chưa lưu", { exact: true }),
+  ).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Loại câu hỏi"), {
+    target: { value: "SINGLE_CHOICE" },
+  });
+  expect(
+    screen.getByRole("radio", { name: "Lựa chọn 1 là đáp án đúng" }),
+  ).toBeChecked();
+  expect(
+    screen.queryByText("Chưa lưu", { exact: true }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Thêm câu hỏi mới" }));
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+});
+
+function useCapturedQuestions() {
+  questions = structuredClone(
+    capturedResponse.data.items,
+  ) as QuestionAuthoringDTO[];
+}
+
+it("replays the supplied API response: C is checked for question 1, A for question 2, and switching stays clean", async () => {
+  useCapturedQuestions();
+  const user = mount();
+  await openQuestions(user, 2);
+  await user.click(screen.getByRole("button", { name: /^Câu 1/ }));
+  expect(
+    screen.getByRole("radio", { name: "Lựa chọn 3 là đáp án đúng" }),
+  ).toBeChecked();
+  expect(
+    screen.getByRole("radio", { name: "Lựa chọn 1 là đáp án đúng" }),
+  ).not.toBeChecked();
+  expect(
+    screen.queryByText("Chưa lưu", { exact: true }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /^Câu 2/ }));
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("checkbox", { name: "Lựa chọn 1 là đáp án đúng" }),
+  ).toBeChecked();
+  expect(
+    screen.getByRole("checkbox", { name: "Lựa chọn 2 là đáp án đúng" }),
+  ).not.toBeChecked();
+  await user.click(screen.getByRole("button", { name: /^Câu 1/ }));
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Nội dung câu hỏi")).toHaveValue(
+    capturedResponse.data.items[0].prompt,
+  );
+  expect(
+    screen.getByRole("radio", { name: "Lựa chọn 3 là đáp án đúng" }),
+  ).toBeChecked();
+});
+
+it("only confirms genuine edits and clears dirty when the original content is restored", async () => {
+  useCapturedQuestions();
+  const user = mount();
+  await openQuestions(user, 2);
+  await user.click(screen.getByRole("button", { name: /^Câu 1/ }));
+  const original = capturedResponse.data.items[0].prompt;
+  fireEvent.change(screen.getByLabelText("Nội dung câu hỏi"), {
+    target: { value: `${original} sửa` },
+  });
+  expect(screen.getByText("Chưa lưu", { exact: true })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /^Câu 2/ }));
+  await user.click(
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
+      name: "Hủy",
+    }),
+  );
+  expect(screen.getByLabelText("Nội dung câu hỏi")).toHaveValue(
+    `${original} sửa`,
+  );
+  fireEvent.change(screen.getByLabelText("Nội dung câu hỏi"), {
+    target: { value: original },
+  });
+  await user.click(
+    screen.getByRole("radio", { name: "Lựa chọn 1 là đáp án đúng" }),
+  );
+  await user.click(
+    screen.getByRole("radio", { name: "Lựa chọn 3 là đáp án đúng" }),
+  );
+  expect(
+    screen.queryByText("Chưa lưu", { exact: true }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /^Câu 2/ }));
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Điểm câu hỏi"), {
+    target: { value: "11" },
+  });
+  await user.click(screen.getByRole("button", { name: /^Câu 1/ }));
+  await user.click(
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
+      name: "Bỏ thay đổi",
+    }),
+  );
+  expect(
+    screen.getByRole("radio", { name: "Lựa chọn 3 là đáp án đúng" }),
+  ).toBeChecked();
+  expect(
+    screen.queryByText("Chưa lưu", { exact: true }),
+  ).not.toBeInTheDocument();
+});
+
+it("resets initialData after saving and restores correct answers after a fresh page load", async () => {
+  useCapturedQuestions();
+  const user = mount();
+  await openQuestions(user, 2);
+  await user.click(screen.getByRole("button", { name: /^Câu 1/ }));
+  fireEvent.change(screen.getByLabelText("Giải thích đáp án"), {
+    target: { value: "Giải thích đã cập nhật" },
+  });
+  await save(user);
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Lưu câu hỏi" })).toBeEnabled(),
+  );
+  expect(patches[0].expectedVersion).toBe(1);
+  expect(patches[0].correctChoiceIds).toEqual(
+    capturedResponse.data.items[0].correctChoiceIds,
+  );
+  expect(
+    screen.queryByText("Chưa lưu", { exact: true }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /^Câu 2/ }));
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  cleanup();
+  const reloaded = mount();
+  await openQuestions(reloaded, 2);
+  await reloaded.click(screen.getByRole("button", { name: /^Câu 1/ }));
+  expect(screen.getByLabelText("Giải thích đáp án")).toHaveValue(
+    "Giải thích đã cập nhật",
+  );
+  expect(
+    screen.getByRole("radio", { name: "Lựa chọn 3 là đáp án đúng" }),
+  ).toBeChecked();
+  await reloaded.click(screen.getByRole("button", { name: /^Câu 2/ }));
+  expect(
+    screen.getByRole("checkbox", { name: "Lựa chọn 1 là đáp án đúng" }),
+  ).toBeChecked();
+  expect(
+    screen.queryByText("Chưa lưu", { exact: true }),
+  ).not.toBeInTheDocument();
+});
+
+it("reports missing answer metadata instead of inventing an unchecked answer set", async () => {
+  useCapturedQuestions();
+  delete (questions[0] as Partial<QuestionAuthoringDTO>).correctChoiceIds;
+  const user = mount();
+  await openQuestions(user, 2);
+  await user.click(screen.getByRole("button", { name: /^Câu 1/ }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "API câu hỏi chưa trả correctChoiceIds",
+  );
+  expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  expect(posts).toHaveLength(0);
+  expect(patches).toHaveLength(0);
+});
+
+it("compares form values independently of object references and answer order", () => {
+  useCapturedQuestions();
+  const initial = questionToFormData(questions[1]);
+  const copy = cloneQuestionFormData(initial);
+  expect(copy).not.toBe(initial);
+  expect(copy.choices[0]).not.toBe(initial.choices[0]);
+  expect(questionFormsEqual(initial, copy)).toBe(true);
+  copy.prompt = "Đã sửa";
+  expect(questionFormsEqual(initial, copy)).toBe(false);
+  expect(initial.prompt).toBe(questions[1].prompt);
+  const multi = {
+    ...initial,
+    correctChoiceIds: initial.choices.slice(0, 2).map((choice) => choice.id),
+  };
+  expect(
+    questionFormsEqual(multi, {
+      ...multi,
+      correctChoiceIds: [...multi.correctChoiceIds].reverse(),
+    }),
+  ).toBe(true);
+  expect(
+    formDataToQuestion(questionToFormData(questions[0])).correctChoiceIds,
+  ).toEqual(capturedResponse.data.items[0].correctChoiceIds);
+});
 
 it("updates an existing question with its version and preserves unsaved input across tabs", async () => {
   const user = mount();

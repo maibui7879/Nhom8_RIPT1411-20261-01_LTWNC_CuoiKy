@@ -36,6 +36,10 @@ const originalClose = Object.getOwnPropertyDescriptor(
   HTMLDialogElement.prototype,
   "close",
 );
+const originalScrollIntoView = Object.getOwnPropertyDescriptor(
+  HTMLElement.prototype,
+  "scrollIntoView",
+);
 const course = {
   id: courseId,
   instructorId: viewerId,
@@ -75,6 +79,10 @@ const success = async (payload: CreateQuizRequest) =>
   );
 
 beforeEach(() => {
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
   requests = [];
   revisionRequests = 0;
   createResponse = success;
@@ -167,6 +175,13 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  if (originalScrollIntoView)
+    Object.defineProperty(
+      HTMLElement.prototype,
+      "scrollIntoView",
+      originalScrollIntoView,
+    );
+  else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
