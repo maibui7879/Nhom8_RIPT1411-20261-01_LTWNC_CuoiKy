@@ -23,6 +23,8 @@ export function useQuizEditor(quiz: QuizData) {
   const client = useQueryClient();
   const { confirm } = useAlertModal();
   const busy = useRef(false);
+  // Bind the version to the loaded form, not a background cache refresh.
+  const baseVersion = useRef(quiz.version);
   const [pending, setPending] = useState(false);
   const [requiresReload, setRequiresReload] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export function useQuizEditor(quiz: QuizData) {
       const payload: UpdateQuizRequest = {
         title,
         policy,
-        expectedVersion: quiz.version,
+        expectedVersion: baseVersion.current,
       };
       if (
         !(await confirm({
@@ -56,12 +58,13 @@ export function useQuizEditor(quiz: QuizData) {
       if (
         updated.id !== quiz.id ||
         updated.status !== "DRAFT" ||
-        updated.version <= quiz.version
+        updated.version <= payload.expectedVersion
       )
         throw new Error(
           "Phản hồi cập nhật Quiz không hợp lệ. Tải lại Quiz để kiểm tra kết quả.",
         );
       client.setQueryData(["quiz", quiz.id], updated);
+      baseVersion.current = updated.version;
       form.reset(valuesFromQuiz(updated));
       void client.invalidateQueries({ queryKey: ["instructor-quizzes"] });
       toast.success("Đã lưu cấu hình Quiz.");
@@ -104,6 +107,7 @@ export function useQuizEditor(quiz: QuizData) {
         return;
       const fresh = await quizService.get(quiz.id);
       client.setQueryData(["quiz", quiz.id], fresh);
+      baseVersion.current = fresh.version;
       form.reset(valuesFromQuiz(fresh));
       await client.invalidateQueries({
         queryKey: ["quiz-course", fresh.courseId],

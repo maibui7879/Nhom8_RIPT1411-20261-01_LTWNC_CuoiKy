@@ -5,6 +5,7 @@ import type {
   QuestionAuthoringDTO,
 } from "@/lib/contracts/quiz";
 import type { CourseSkillData } from "@/lib/contracts/learning";
+import { quizQuestionSchema } from "@/features/quiz/quiz-question-schema";
 
 export function ChapterQuizQuestionForm({
   initial,
@@ -14,6 +15,8 @@ export function ChapterQuizQuestionForm({
   onSave,
   onCancel,
   onDirty,
+  variant = "course",
+  skillsState,
 }: {
   initial?: QuestionAuthoringDTO;
   skills: CourseSkillData[];
@@ -22,6 +25,8 @@ export function ChapterQuizQuestionForm({
   onSave: (body: CreateQuestionRequest) => Promise<boolean>;
   onCancel: () => void;
   onDirty: () => void;
+  variant?: "course" | "workspace";
+  skillsState?: "loading" | "error";
 }) {
   const prefix = useId();
   const [type, setType] = useState<CreateQuestionRequest["type"]>(
@@ -43,39 +48,32 @@ export function ChapterQuizQuestionForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (disabled) return;
-    if (
-      !prompt.trim() ||
-      choices.some((choice) => !choice.text.trim()) ||
-      !correct.length ||
-      (type === "SINGLE_CHOICE" && correct.length !== 1) ||
-      !Number.isFinite(points) ||
-      points <= 0 ||
-      (graded && !skillIds.length)
-    ) {
-      setError(
-        "Nhập câu hỏi, ít nhất hai lựa chọn, đáp án đúng, điểm lớn hơn 0 và chọn kỹ năng được đánh giá.",
-      );
-      return;
-    }
-    setError(null);
-    await onSave({
+    const parsed = quizQuestionSchema.safeParse({
       type,
-      prompt: prompt.trim(),
-      choices: choices.map((choice) => ({
-        ...choice,
-        text: choice.text.trim(),
-      })),
+      prompt,
+      choices,
       points,
       correctChoiceIds: correct,
       skillIds,
       explanation: explanation.trim() || null,
     });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0].message);
+      return;
+    }
+    if (variant === "course" && graded && !skillIds.length) {
+      setError("Chọn kỹ năng được đánh giá.");
+      return;
+    }
+    setError(null);
+    await onSave(parsed.data);
   }
   return (
     <form
-      className="editor-form chapter-quiz-question-form"
+      className={`editor-form chapter-quiz-question-form${variant === "workspace" ? " quiz-question-compose" : ""}`}
       onSubmit={submit}
       onChange={onDirty}
+      noValidate={variant === "workspace"}
     >
       <fieldset disabled={disabled}>
         <legend>{initial ? "Sửa câu hỏi" : "Thêm câu hỏi"}</legend>
@@ -95,16 +93,18 @@ export function ChapterQuizQuestionForm({
         <textarea
           id={`${prefix}-prompt`}
           required
-          maxLength={10000}
+          maxLength={variant === "course" ? 10000 : undefined}
           rows={3}
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
-          placeholder="Ví dụ: Thành phần nào dùng để điều hướng giữa các trang?"
         />
         <fieldset className="chapter-quiz-choices">
           <legend>Các lựa chọn — đánh dấu đáp án đúng</legend>
           {choices.map((choice, index) => (
-            <div key={choice.id} className="chapter-quiz-choice">
+            <div
+              key={choice.id}
+              className={`chapter-quiz-choice${correct.includes(choice.id) ? " is-correct" : ""}`}
+            >
               <label className="chapter-quiz-correct">
                 <input
                   type={type === "SINGLE_CHOICE" ? "radio" : "checkbox"}
@@ -131,7 +131,7 @@ export function ChapterQuizQuestionForm({
                 id={`${prefix}-${choice.id}`}
                 value={choice.text}
                 required
-                maxLength={2000}
+                maxLength={variant === "course" ? 2000 : undefined}
                 placeholder={`Lựa chọn ${index + 1}`}
                 onChange={(event) =>
                   setChoices(
@@ -159,7 +159,7 @@ export function ChapterQuizQuestionForm({
           ))}
           <button
             type="button"
-            disabled={choices.length >= 10}
+            disabled={variant === "course" && choices.length >= 10}
             onClick={() => {
               setChoices([...choices, { id: crypto.randomUUID(), text: "" }]);
               onDirty();
@@ -173,20 +173,35 @@ export function ChapterQuizQuestionForm({
           id={`${prefix}-points`}
           type="number"
           required
-          min={0.01}
-          step={0.01}
-          max={1000}
-          value={points}
-          onChange={(event) => setPoints(Number(event.target.value))}
+          min={variant === "course" ? 0.01 : undefined}
+          step={variant === "course" ? 0.01 : "any"}
+          max={variant === "course" ? 1000 : undefined}
+          value={Number.isNaN(points) ? "" : points}
+          onChange={(event) => setPoints(event.target.valueAsNumber)}
         />
         <fieldset className="chapter-quiz-skill-list">
-          <legend>Kỹ năng được đánh giá</legend>
-          {skills.length ? (
+          <legend>
+            {variant === "workspace"
+              ? "Kỹ năng / chủ đề (không bắt buộc)"
+              : "Kỹ năng được đánh giá"}
+          </legend>
+          {skillsState ? (
+            <p role="status">
+              {skillsState === "loading"
+                ? "Đang tải kỹ năng…"
+                : "Không tải được danh sách kỹ năng. Các kỹ năng đã lưu được giữ nguyên."}
+            </p>
+          ) : skills.length ? (
             skills.map((skill) => (
               <label key={skill.id} className="editor-checkbox">
                 <input
                   type="checkbox"
                   checked={skillIds.includes(skill.id)}
+                  disabled={
+                    variant === "workspace" &&
+                    skill.status !== "ACTIVE" &&
+                    !skillIds.includes(skill.id)
+                  }
                   onChange={(event) =>
                     setSkillIds(
                       event.target.checked
@@ -196,17 +211,24 @@ export function ChapterQuizQuestionForm({
                   }
                 />
                 {skill.name}
+                {variant === "workspace" && skill.status !== "ACTIVE"
+                  ? " (Ngừng sử dụng)"
+                  : ""}
               </label>
             ))
           ) : (
-            <p>Tạo kỹ năng ở mục phía trên trước khi lưu câu hỏi.</p>
+            <p>
+              {variant === "workspace"
+                ? "Khóa học chưa có kỹ năng để chọn."
+                : "Tạo kỹ năng ở mục phía trên trước khi lưu câu hỏi."}
+            </p>
           )}
         </fieldset>
         <label htmlFor={`${prefix}-explanation`}>Giải thích đáp án</label>
         <textarea
           id={`${prefix}-explanation`}
           rows={3}
-          maxLength={10000}
+          maxLength={variant === "course" ? 10000 : undefined}
           value={explanation}
           onChange={(event) => setExplanation(event.target.value)}
         />

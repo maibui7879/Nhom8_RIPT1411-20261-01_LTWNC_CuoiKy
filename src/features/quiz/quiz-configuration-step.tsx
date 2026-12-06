@@ -24,6 +24,7 @@ type Props = {
   onDirty?: () => void;
   status?: ReactNode;
   actions?: ReactNode;
+  embedded?: boolean;
 };
 
 export function QuizConfigurationStep({
@@ -41,6 +42,7 @@ export function QuizConfigurationStep({
   status,
   actions,
   submitLabel,
+  embedded = false,
 }: Props) {
   const {
     register,
@@ -69,30 +71,38 @@ export function QuizConfigurationStep({
   return (
     <section
       className={
-        variant === "course" ? "course-quiz-panel" : "quiz-create-panel"
+        embedded
+          ? "quiz-config-embedded"
+          : variant === "course"
+            ? "course-quiz-panel"
+            : "quiz-create-panel"
       }
       aria-labelledby="quiz-config-title"
     >
-      <h2 id="quiz-config-title">
-        {variant !== "standalone" ? "Cấu hình Quiz" : "Tạo quiz"}
-      </h2>
+      {!embedded && (
+        <h2 id="quiz-config-title">
+          {variant !== "standalone" ? "Cấu hình Quiz" : "Tạo quiz"}
+        </h2>
+      )}
       {variant === "standalone" && <QuizStepper step={2} />}
-      <div
-        className="quiz-configuration-location"
-        aria-label="Vị trí Quiz đã chọn"
-      >
-        <p>
-          {location.courseTitle} · {location.chapterTitle} ·{" "}
-          {location.lessonTitle ?? "Cuối chương"}
-        </p>
-        {location.revisionId && (
+      {!embedded && (
+        <div
+          className="quiz-configuration-location"
+          aria-label="Vị trí Quiz đã chọn"
+        >
           <p>
-            {variant !== "standalone"
-              ? "Đang sử dụng bản sửa giáo trình hiện tại."
-              : "Đang sử dụng bản sửa giáo trình đã chọn ở bước 1."}
+            {location.courseTitle} · {location.chapterTitle} ·{" "}
+            {location.lessonTitle ?? "Cuối chương"}
           </p>
-        )}
-      </div>
+          {location.revisionId && (
+            <p>
+              {variant !== "standalone"
+                ? "Đang sử dụng bản sửa giáo trình hiện tại."
+                : "Đang sử dụng bản sửa giáo trình đã chọn ở bước 1."}
+            </p>
+          )}
+        </div>
+      )}
       <form
         className={
           variant === "course"
@@ -105,6 +115,7 @@ export function QuizConfigurationStep({
         aria-busy={pending}
       >
         {variant === "standalone" && <h3>Bước 2: Cấu hình Quiz</h3>}
+        {embedded && <h2 id="quiz-config-title">Thông tin bài kiểm tra</h2>}
         <fieldset className="quiz-configuration-fields" disabled={locked}>
           <label className="quiz-field">
             Tiêu đề Quiz
@@ -177,6 +188,7 @@ export function QuizConfigurationStep({
             </select>
           </label>
           <div className="quiz-configuration-checks">
+            {embedded && <h3>Tùy chọn làm bài</h3>}
             <label>
               <input
                 type="checkbox"

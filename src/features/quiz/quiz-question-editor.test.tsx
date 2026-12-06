@@ -1,0 +1,503 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { AlertModalProvider } from "@/components/modals/alert-modal";
+import { Toaster } from "@/components/shared/toast";
+import type {
+  CreateQuestionRequest,
+  QuestionAuthoringDTO,
+  QuizData,
+} from "@/lib/contracts/quiz";
+import { QuizEdit } from "./quiz-edit";
+import { quizQuestionSchema } from "./quiz-question-schema";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const owner = "11111111-1111-4111-8111-111111111111";
+const courseId = "22222222-2222-4222-8222-222222222222";
+const chapterId = "33333333-3333-4333-8333-333333333333";
+const lessonId = "44444444-4444-4444-8444-444444444444";
+const quizId = "55555555-5555-4555-8555-555555555555";
+const questionId = "66666666-6666-4666-8666-666666666666";
+const choiceA = "77777777-7777-4777-8777-777777777777";
+const choiceB = "88888888-8888-4888-8888-888888888888";
+let quiz: QuizData;
+let questions: QuestionAuthoringDTO[];
+let posts: CreateQuestionRequest[];
+let patches: Array<CreateQuestionRequest & { expectedVersion: number }>;
+let deletes: Array<{ expectedVersion: number }>;
+let failure: "none" | "400" | "409" | "disconnect";
+const modalDescriptors = ["showModal", "close"].map(
+  (key) =>
+    [
+      key,
+      Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, key),
+    ] as const,
+);
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+
+beforeEach(() => {
+  posts = [];
+  patches = [];
+  deletes = [];
+  failure = "none";
+  quiz = {
+    id: quizId,
+    instructorId: owner,
+    courseId,
+    chapterId,
+    placement: "LESSON",
+    lessonId,
+    title: "Quiz React",
+    status: "DRAFT",
+    assessmentVersion: 1,
+    version: 1,
+    policy: {
+      quizType: "GRADED",
+      durationSeconds: 900,
+      passingScorePercent: 70,
+      maxAttempts: 2,
+      requiredForCompletion: true,
+      shuffleQuestions: false,
+      shuffleChoices: false,
+      reviewPolicy: "AFTER_SUBMISSION",
+    },
+  };
+  questions = [
+    {
+      id: questionId,
+      type: "SINGLE_CHOICE",
+      prompt: "React là gì?",
+      choices: [
+        { id: choiceA, text: "Thư viện giao diện" },
+        { id: choiceB, text: "Cơ sở dữ liệu" },
+      ],
+      points: 1,
+      correctChoiceIds: [choiceA],
+      skillIds: [],
+      explanation: null,
+      version: 3,
+    },
+  ];
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: {
+      configurable: true,
+      value: function (this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+    },
+    close: {
+      configurable: true,
+      value: function (this: HTMLDialogElement) {
+        this.removeAttribute("open");
+      },
+    },
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string | URL, init?: RequestInit) => {
+      const url = new URL(String(input), "http://localhost:3000");
+      if (url.pathname === `/api/gateway/quizzes/${quizId}`)
+        return json({ data: quiz });
+      if (url.pathname === `/api/course-authoring/${courseId}`)
+        return json({
+          course: {
+            id: courseId,
+            instructorId: owner,
+            title: "Khóa React",
+            status: "DRAFT",
+          },
+          revision: null,
+          outline: {
+            courseId,
+            chapters: [
+              {
+                id: chapterId,
+                title: "Chương 1",
+                lessons: [{ id: lessonId, title: "Bài 1", items: [] }],
+              },
+            ],
+          },
+        });
+      if (url.pathname === `/api/gateway/learning/courses/${courseId}/skills`)
+        return json({ data: { skills: [] } });
+      if (url.pathname === `/api/gateway/quizzes/${quizId}/questions`) {
+        if (init?.method === "POST") {
+          const body = JSON.parse(String(init.body)) as CreateQuestionRequest;
+          posts.push(body);
+          if (failure === "400")
+            return json(
+              {
+                error: {
+                  code: "VALIDATION_ERROR",
+                  message: "Cấu hình câu hỏi không hợp lệ.",
+                },
+              },
+              400,
+            );
+          const saved = { ...body, id: questionId, version: 1 };
+          questions.push(saved);
+          if (failure === "disconnect") throw new TypeError("Failed to fetch");
+          return json({ data: saved }, 201);
+        }
+        return json({
+          data: {
+            items: structuredClone(questions),
+            page: 1,
+            limit: 100,
+            total: questions.length,
+          },
+        });
+      }
+      if (url.pathname === `/api/gateway/questions/${questionId}`) {
+        if (init?.method === "PATCH") {
+          const body = JSON.parse(
+            String(init.body),
+          ) as (typeof patches)[number];
+          patches.push(body);
+          if (failure === "409")
+            return json(
+              {
+                error: {
+                  code: "VERSION_CONFLICT",
+                  message: "Question version has changed",
+                },
+              },
+              409,
+            );
+          const { expectedVersion, ...values } = body;
+          const saved = {
+            ...values,
+            id: questionId,
+            version: expectedVersion + 1,
+          };
+          questions = questions.map((row) =>
+            row.id === questionId ? saved : row,
+          );
+          return json({ data: saved });
+        }
+        if (init?.method === "DELETE") {
+          deletes.push(JSON.parse(String(init.body)));
+          questions = questions.filter((row) => row.id !== questionId);
+          return new Response(null, { status: 204 });
+        }
+      }
+      throw new Error(`Unexpected ${init?.method ?? "GET"} ${url.pathname}`);
+    }),
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  for (const [key, descriptor] of modalDescriptors) {
+    if (descriptor)
+      Object.defineProperty(HTMLDialogElement.prototype, key, descriptor);
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, key);
+  }
+});
+function mount() {
+  render(
+    <AlertModalProvider>
+      <QuizEdit quizId={quizId} viewerId={owner} />
+      <Toaster />
+    </AlertModalProvider>,
+  );
+  return userEvent.setup();
+}
+async function openQuestions(
+  user: ReturnType<typeof userEvent.setup>,
+  count: number,
+) {
+  await user.click(
+    await screen.findByRole("tab", { name: `Câu hỏi (${count})` }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Thêm câu hỏi mới" }),
+    ).toBeEnabled(),
+  );
+}
+async function startNew(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Thêm câu hỏi mới" }));
+  fireEvent.change(screen.getByLabelText("Nội dung câu hỏi"), {
+    target: { value: "Câu hỏi mới?" },
+  });
+  fireEvent.change(screen.getByLabelText("Nội dung lựa chọn 1"), {
+    target: { value: "Đáp án A" },
+  });
+  fireEvent.change(screen.getByLabelText("Nội dung lựa chọn 2"), {
+    target: { value: "Đáp án B" },
+  });
+  await user.click(
+    screen.getByRole("radio", { name: "Lựa chọn 1 là đáp án đúng" }),
+  );
+}
+async function save(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Lưu câu hỏi" }));
+  await user.click(
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
+      name: "Lưu câu hỏi",
+    }),
+  );
+}
+
+it("updates an existing question with its version and preserves unsaved input across tabs", async () => {
+  const user = mount();
+  await openQuestions(user, 1);
+  await user.click(screen.getByRole("button", { name: /^Câu 1/ }));
+  fireEvent.change(screen.getByLabelText("Nội dung câu hỏi"), {
+    target: { value: "React có tác dụng gì?" },
+  });
+  fireEvent.change(screen.getByLabelText("Điểm câu hỏi"), {
+    target: { value: "2.5" },
+  });
+  await user.click(screen.getByRole("tab", { name: "Cấu hình Quiz" }));
+  await user.click(screen.getByRole("tab", { name: "Câu hỏi (1)" }));
+  expect(screen.getByLabelText("Nội dung câu hỏi")).toHaveValue(
+    "React có tác dụng gì?",
+  );
+  await save(user);
+  await waitFor(() =>
+    expect(screen.getByLabelText("Thông báo")).toHaveTextContent(
+      "Đã cập nhật câu hỏi.",
+    ),
+  );
+  expect(patches[0]).toMatchObject({
+    expectedVersion: 3,
+    points: 2.5,
+    correctChoiceIds: [choiceA],
+  });
+  expect(questions[0].version).toBe(4);
+  expect(quiz.version).toBe(1);
+  expect(screen.getByRole("tab", { name: "Câu hỏi (1)" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
+
+it("creates a multiple-choice question, adds/removes choices and updates count without reloading", async () => {
+  questions = [];
+  const user = mount();
+  await openQuestions(user, 0);
+  await startNew(user);
+  await user.selectOptions(
+    screen.getByLabelText("Loại câu hỏi"),
+    "MULTIPLE_CHOICE",
+  );
+  await user.click(screen.getByRole("button", { name: "+ Thêm lựa chọn" }));
+  fireEvent.change(screen.getByLabelText("Nội dung lựa chọn 3"), {
+    target: { value: "Đáp án C" },
+  });
+  await user.click(
+    screen.getByRole("checkbox", { name: "Lựa chọn 1 là đáp án đúng" }),
+  );
+  await user.click(
+    screen.getByRole("checkbox", { name: "Lựa chọn 3 là đáp án đúng" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Xóa lựa chọn 2" }));
+  await save(user);
+  await screen.findByRole("tab", { name: "Câu hỏi (1)" });
+  await waitFor(() =>
+    expect(screen.getByLabelText("Thông báo")).toHaveTextContent(
+      "Đã thêm câu hỏi.",
+    ),
+  );
+  expect(posts[0].choices.map((choice) => choice.text)).toEqual([
+    "Đáp án A",
+    "Đáp án C",
+  ]);
+  expect(posts[0].correctChoiceIds).toEqual(
+    posts[0].choices.map((choice) => choice.id),
+  );
+  expect(posts[0].skillIds).toEqual([]);
+  expect(posts[0]).not.toHaveProperty("expectedVersion");
+  expect(screen.getByRole("button", { name: /^Câu 1/ })).toHaveTextContent(
+    "Câu hỏi mới?",
+  );
+});
+
+it("blocks invalid input before confirming and supports canceling confirmation", async () => {
+  questions = [];
+  const user = mount();
+  await openQuestions(user, 0);
+  await user.click(screen.getByRole("button", { name: "Thêm câu hỏi mới" }));
+  await user.click(screen.getByRole("button", { name: "Lưu câu hỏi" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Nhập nội dung câu hỏi.",
+  );
+  expect(posts).toHaveLength(0);
+  fireEvent.change(screen.getByLabelText("Nội dung câu hỏi"), {
+    target: { value: "Câu hỏi?" },
+  });
+  fireEvent.change(screen.getByLabelText("Nội dung lựa chọn 1"), {
+    target: { value: "A" },
+  });
+  fireEvent.change(screen.getByLabelText("Nội dung lựa chọn 2"), {
+    target: { value: "B" },
+  });
+  await user.click(
+    screen.getByRole("radio", { name: "Lựa chọn 1 là đáp án đúng" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Lưu câu hỏi" }));
+  await user.click(
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
+      name: "Hủy",
+    }),
+  );
+  expect(posts).toHaveLength(0);
+  expect(screen.getByLabelText("Nội dung câu hỏi")).toHaveValue("Câu hỏi?");
+});
+
+it("deletes through confirmation with expectedVersion and updates the question count", async () => {
+  const user = mount();
+  await openQuestions(user, 1);
+  await user.click(screen.getByRole("button", { name: /^Câu 1/ }));
+  await user.click(screen.getByRole("button", { name: "Xóa câu hỏi 1" }));
+  await user.click(
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
+      name: "Hủy",
+    }),
+  );
+  expect(deletes).toHaveLength(0);
+  await user.click(screen.getByRole("button", { name: "Xóa câu hỏi 1" }));
+  await user.click(
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
+      name: "Xóa câu hỏi",
+    }),
+  );
+  await screen.findByRole("tab", { name: "Câu hỏi (0)" });
+  expect(deletes).toEqual([{ expectedVersion: 3 }]);
+  expect(await screen.findByText("Quiz chưa có câu hỏi.")).toBeInTheDocument();
+});
+
+it("keeps question content and answers when POST is rejected", async () => {
+  questions = [];
+  failure = "400";
+  const user = mount();
+  await openQuestions(user, 0);
+  await startNew(user);
+  await save(user);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Cấu hình câu hỏi không hợp lệ.",
+  );
+  expect(screen.getByLabelText("Nội dung câu hỏi")).toHaveValue("Câu hỏi mới?");
+  expect(
+    screen.getByRole("radio", { name: "Lựa chọn 1 là đáp án đúng" }),
+  ).toBeChecked();
+  expect(screen.getByRole("button", { name: "Lưu câu hỏi" })).toBeEnabled();
+});
+
+it("blocks stale updates and only replaces dirty input after explicit reload confirmation", async () => {
+  failure = "409";
+  const user = mount();
+  await openQuestions(user, 1);
+  await user.click(screen.getByRole("button", { name: /^Câu 1/ }));
+  fireEvent.change(screen.getByLabelText("Nội dung câu hỏi"), {
+    target: { value: "Nội dung chưa lưu" },
+  });
+  await save(user);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Câu hỏi hoặc Quiz đã thay đổi",
+  );
+  expect(screen.getByLabelText("Nội dung câu hỏi")).toHaveValue(
+    "Nội dung chưa lưu",
+  );
+  expect(screen.getByRole("button", { name: "Lưu câu hỏi" })).toBeDisabled();
+  questions[0] = { ...questions[0], prompt: "Bản mới trên server", version: 4 };
+  await user.click(screen.getByRole("button", { name: "Tải lại danh sách" }));
+  await user.click(
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
+      name: "Tải lại",
+    }),
+  );
+  await waitFor(() =>
+    expect(screen.getByLabelText("Nội dung câu hỏi")).toHaveValue(
+      "Bản mới trên server",
+    ),
+  );
+  expect(screen.getByRole("button", { name: "Lưu câu hỏi" })).toBeEnabled();
+});
+
+it("reconciles an uncertain create without sending a second POST", async () => {
+  questions = [];
+  failure = "disconnect";
+  const user = mount();
+  await openQuestions(user, 0);
+  await startNew(user);
+  await save(user);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Chưa xác định được kết quả thao tác",
+  );
+  expect(screen.getByRole("button", { name: "Lưu câu hỏi" })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Tải lại danh sách" }));
+  await screen.findByRole("tab", { name: "Câu hỏi (1)" });
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Lưu câu hỏi" })).toBeEnabled(),
+  );
+  expect(posts).toHaveLength(1);
+});
+
+it("keeps published Quiz questions read-only", async () => {
+  quiz.status = "PUBLISHED";
+  const user = mount();
+  await user.click(await screen.findByRole("tab", { name: "Câu hỏi (1)" }));
+  await user.click(screen.getByRole("button", { name: /^Câu 1/ }));
+  expect(
+    screen.getByRole("button", { name: "Thêm câu hỏi mới" }),
+  ).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Lưu câu hỏi" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Xóa câu hỏi 1" })).toBeDisabled();
+  expect(posts).toHaveLength(0);
+});
+
+it("validates answer relations and follows backend bounds without arbitrary UI caps", () => {
+  const body: CreateQuestionRequest = {
+    type: "SINGLE_CHOICE",
+    prompt: "Q",
+    choices: [
+      { id: choiceA, text: "A" },
+      { id: choiceB, text: "B" },
+    ],
+    correctChoiceIds: [choiceA],
+    points: 0.001,
+    skillIds: [],
+    explanation: null,
+  };
+  expect(quizQuestionSchema.safeParse(body).success).toBe(true);
+  expect(
+    quizQuestionSchema.safeParse({
+      ...body,
+      points: 1001,
+      prompt: "Q".repeat(10001),
+    }).success,
+  ).toBe(true);
+  for (const patch of [
+    { prompt: "  " },
+    { choices: [body.choices[0]] },
+    { choices: [body.choices[0], body.choices[0]] },
+    { points: 0 },
+    { correctChoiceIds: [] },
+    { correctChoiceIds: [questionId] },
+    { correctChoiceIds: [choiceA, choiceB] },
+  ])
+    expect(quizQuestionSchema.safeParse({ ...body, ...patch }).success).toBe(
+      false,
+    );
+  expect(
+    quizQuestionSchema.safeParse({
+      ...body,
+      type: "MULTIPLE_CHOICE",
+      correctChoiceIds: [choiceA, choiceB],
+    }).success,
+  ).toBe(true);
+});
