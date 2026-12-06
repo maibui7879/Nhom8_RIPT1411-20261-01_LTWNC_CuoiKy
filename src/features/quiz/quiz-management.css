@@ -605,7 +605,45 @@
   gap: 20px;
   color: #586b83;
   font-size: 13px;
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.quiz-publish-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.quiz-publish-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.quiz-publish-notice {
+  margin: 0;
+  padding: 12px 28px;
+  font-size: 13px;
+  color: #586b83;
+}
+.quiz-publish-summary {
+  margin: 16px 0 0;
+  font-size: 14px;
+}
+.quiz-publish-summary > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 6px 0;
+}
+.quiz-publish-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.quiz-publish-spinner {
+  animation: quiz-publish-spin 1s linear infinite;
+}
+@keyframes quiz-publish-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .quiz-edit-metrics span {
   display: inline-flex;

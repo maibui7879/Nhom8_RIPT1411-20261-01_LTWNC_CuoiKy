@@ -27,17 +27,39 @@ export function useChapterQuizzes(
     let cancelled = false;
     async function load() {
       const references = [
-        ...new Map(
-          chapters.flatMap((chapter) =>
-            chapter.endSectionQuiz
+        ...new Map<
+          string,
+          {
+            quizId: string;
+            assessmentVersion: number;
+            placement: "LESSON" | "SECTION_END";
+          }
+        >(
+          chapters.flatMap((chapter) => [
+            ...(chapter.endSectionQuiz
               ? [
                   [
                     chapter.endSectionQuiz.quizId,
-                    chapter.endSectionQuiz,
+                    {
+                      ...chapter.endSectionQuiz,
+                      placement: "SECTION_END" as const,
+                    },
                   ] as const,
                 ]
-              : [],
-          ),
+              : []),
+            ...chapter.lessons.flatMap((lesson) =>
+              lesson.items.flatMap((item) =>
+                item.type === "QUIZ"
+                  ? [
+                      [
+                        item.quizId,
+                        { ...item, placement: "LESSON" as const },
+                      ] as const,
+                    ]
+                  : [],
+              ),
+            ),
+          ]),
         ).values(),
       ];
       const results = await Promise.allSettled(
@@ -48,7 +70,7 @@ export function useChapterQuizzes(
           if (
             data.id !== reference.quizId ||
             data.courseId !== courseId ||
-            data.placement !== "SECTION_END" ||
+            data.placement !== reference.placement ||
             data.assessmentVersion !== reference.assessmentVersion
           )
             throw new Error("Quiz không khớp tham chiếu trong giáo trình.");

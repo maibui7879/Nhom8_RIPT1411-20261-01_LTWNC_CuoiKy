@@ -43,6 +43,7 @@ let chapters: UpdateChapterRequest[];
 let linkFailure: "none" | "reject" | "commit-then-disconnect";
 let questions: QuestionAuthoringDTO[];
 let questionWrites: Array<{ method: string; body: Record<string, unknown> }>;
+let publishRequests: Array<{ expectedVersion: number }>;
 const showModal = Object.getOwnPropertyDescriptor(
   HTMLDialogElement.prototype,
   "showModal",
@@ -60,6 +61,7 @@ const json = (body: unknown, status = 200) =>
 beforeEach(() => {
   questions = [];
   questionWrites = [];
+  publishRequests = [];
   sessionStorage.clear();
   quiz = null;
   posts = [];
@@ -128,6 +130,11 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (input: string | URL, init?: RequestInit) => {
       const url = new URL(String(input), "http://localhost:3000");
+      if (url.pathname === `/api/gateway/quizzes/${quizId}/publish`) {
+        publishRequests.push(JSON.parse(String(init?.body)));
+        quiz = { ...quiz!, status: "PUBLISHED", version: quiz!.version + 1 };
+        return json({ data: quiz });
+      }
       if (url.pathname === `/api/course-authoring/${courseId}`)
         return json(data);
       if (url.pathname === "/api/gateway/quizzes" && init?.method === "POST") {
@@ -374,6 +381,120 @@ it.each(["LESSON", "SECTION_END"] as const)(
         screen.getAllByRole("tablist", { name: "Chỉnh sửa Quiz" }),
       ).toHaveLength(1);
     }
+  },
+);
+
+it.each([
+  ["LESSON", false],
+  ["SECTION_END", false],
+  ["LESSON", true],
+  ["SECTION_END", true],
+] as const)(
+  "publishes %s in Course (revision: %s), synchronizes sidebar and preserves the assessment version",
+  async (placement, inRevision) => {
+    existingQuiz(placement);
+    if (inRevision) {
+      data.course.status = "PUBLISHED";
+      data.revision = {
+        id: revisionId,
+        courseId,
+        baseContentVersion: 1,
+        contentVersion: null,
+        status: "DRAFT",
+        createdBy: owner,
+        createdAt: now,
+        submittedAt: null,
+        publishedAt: null,
+        version: 1,
+        updateType: "NORMAL",
+        migrationPolicy: "KEEP_ENROLLED_VERSION",
+      };
+      data.outline.revisionId = revisionId;
+      data.outline.chapters[0].revisionId = revisionId;
+      data.outline.chapters[0].lessons[0].revisionId = revisionId;
+      quiz!.revisionId = revisionId;
+    }
+    if (placement === "SECTION_END") quiz!.policy.passingScorePercent = 80;
+    const a = "99999999-9999-4999-8999-999999999999";
+    const b = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    questions = [
+      {
+        id: "88888888-8888-4888-8888-888888888888",
+        type: "SINGLE_CHOICE",
+        prompt: "Câu đã lưu?",
+        choices: [
+          { id: a, text: "Đúng" },
+          { id: b, text: "Sai" },
+        ],
+        points: 5,
+        correctChoiceIds: [a],
+        skillIds: [],
+        explanation: null,
+        version: 1,
+      },
+    ];
+    const { user } = mount();
+    const tree = document.getElementById("editor-tree")!;
+    await user.click(
+      await within(tree).findByRole("button", {
+        name:
+          placement === "LESSON"
+            ? /Tên riêng trong bài học.*Quiz/
+            : /Quiz đã lưu.*Quiz cuối chương/,
+      }),
+    );
+    const publish = await screen.findByRole("button", {
+      name: "Xuất bản Quiz",
+    });
+    await waitFor(() => expect(publish).toBeEnabled());
+    await user.click(publish);
+    const modal = await screen.findByRole("alertdialog");
+    expect(modal).toHaveTextContent("Tổng điểm5");
+    if (placement === "SECTION_END")
+      expect(modal).toHaveTextContent(
+        "Điểm đạt của tham chiếu cuối chương sẽ được đồng bộ",
+      );
+    await user.click(
+      within(modal).getByRole("button", { name: "Xác nhận xuất bản" }),
+    );
+    await waitFor(() =>
+      expect(publishRequests).toEqual([{ expectedVersion: 2 }]),
+    );
+    const row = await within(tree).findByRole("button", {
+      name:
+        placement === "LESSON"
+          ? /Tên riêng trong bài học.*Đã xuất bản/
+          : /Quiz đã lưu.*Quiz cuối chương.*Đã xuất bản/,
+    });
+    expect(row).toBeInTheDocument();
+    expect(quiz!.assessmentVersion).toBe(1);
+    expect(
+      screen.queryByRole("button", { name: "Xuất bản Quiz" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lưu cấu hình" })).toBeDisabled();
+    await user.click(screen.getByRole("tab", { name: "Câu hỏi (1)" }));
+    expect(
+      screen.getByRole("button", { name: "Thêm câu hỏi mới" }),
+    ).toBeDisabled();
+    expect(data.course.status).toBe(inRevision ? "PUBLISHED" : "DRAFT");
+    expect(data.revision?.status ?? "DRAFT").toBe("DRAFT");
+    if (placement === "SECTION_END") {
+      expect(chapters).toHaveLength(1);
+      expect(chapters[0]).toMatchObject({
+        expectedVersion: 1,
+        endSectionQuiz: {
+          quizId,
+          assessmentVersion: 1,
+          passingScorePercent: 80,
+        },
+      });
+      if (inRevision) expect(chapters[0].revisionId).toBe(revisionId);
+    } else {
+      expect(chapters).toHaveLength(0);
+      expect(data.outline.chapters[0].lessons[0].items[0].required).toBe(false);
+    }
+    expect(posts).toHaveLength(0);
+    expect(items).toHaveLength(0);
   },
 );
 
@@ -725,7 +846,7 @@ it.each(["LESSON", "SECTION_END"] as const)(
       await within(tree).findByRole("button", {
         name:
           placement === "LESSON"
-            ? /^Quiz JSX\s*Quiz$/
+            ? /^Quiz JSX\s*Quiz/
             : /Quiz JSX.*Quiz cuối chương/,
       }),
     );
@@ -765,7 +886,7 @@ it.each(["LESSON", "SECTION_END"] as const)(
         {
           name:
             placement === "LESSON"
-              ? /^Quiz JSX\s*Quiz$/
+              ? /^Quiz JSX\s*Quiz/
               : /Quiz JSX.*Quiz cuối chương/,
         },
       ),

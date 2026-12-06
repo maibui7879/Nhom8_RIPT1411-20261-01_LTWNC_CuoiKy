@@ -41,6 +41,8 @@ let posts: CreateQuestionRequest[];
 let patches: Array<CreateQuestionRequest & { expectedVersion: number }>;
 let deletes: Array<{ expectedVersion: number }>;
 let failure: "none" | "400" | "409" | "disconnect";
+let publishes: Array<{ expectedVersion: number }>;
+let publishFailure: "none" | "422" | "disconnect";
 const modalDescriptors = ["showModal", "close"].map(
   (key) =>
     [
@@ -59,6 +61,8 @@ beforeEach(() => {
   patches = [];
   deletes = [];
   failure = "none";
+  publishes = [];
+  publishFailure = "none";
   quiz = {
     id: quizId,
     instructorId: owner,
@@ -115,6 +119,23 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (input: string | URL, init?: RequestInit) => {
       const url = new URL(String(input), "http://localhost:3000");
+      if (url.pathname === `/api/gateway/quizzes/${quizId}/publish`) {
+        publishes.push(JSON.parse(String(init?.body)));
+        if (publishFailure === "422")
+          return json(
+            {
+              error: {
+                code: "INVALID_QUIZ_POLICY",
+                message: "Backend từ chối xuất bản Quiz.",
+              },
+            },
+            422,
+          );
+        quiz = { ...quiz, status: "PUBLISHED", version: quiz.version + 1 };
+        if (publishFailure === "disconnect")
+          throw new TypeError("Failed to fetch");
+        return json({ data: quiz });
+      }
       if (url.pathname === `/api/gateway/quizzes/${quizId}`)
         return json({ data: quiz });
       if (url.pathname === `/api/course-authoring/${courseId}`)
@@ -132,7 +153,13 @@ beforeEach(() => {
               {
                 id: chapterId,
                 title: "Chương 1",
-                lessons: [{ id: lessonId, title: "Bài 1", items: [] }],
+                lessons: [
+                  {
+                    id: lessonId,
+                    title: "Bài 1",
+                    items: [{ type: "QUIZ", quizId, assessmentVersion: 1 }],
+                  },
+                ],
               },
             ],
           },
@@ -658,6 +685,239 @@ it("keeps published Quiz questions read-only", async () => {
   expect(screen.getByRole("button", { name: "Xóa câu hỏi 1" })).toBeDisabled();
   expect(posts).toHaveLength(0);
 });
+
+it("publishes through the shared editor with a complete saved-policy summary and locks editing", async () => {
+  const user = mount();
+  const button = await screen.findByRole("button", { name: "Xuất bản Quiz" });
+  await waitFor(() => expect(button).toBeEnabled());
+  await user.click(button);
+  let modal = await screen.findByRole("alertdialog");
+  for (const text of [
+    "Quiz React",
+    "Tổng điểm",
+    "900 giây",
+    "70%",
+    "Số lần làm tối đa",
+    "Trộn câu hỏi",
+    "Trộn đáp án",
+    "Sau khi nộp bài",
+    "không thể sửa",
+  ])
+    expect(modal).toHaveTextContent(text);
+  await user.click(within(modal).getByRole("button", { name: "Hủy" }));
+  expect(publishes).toHaveLength(0);
+  await user.click(button);
+  modal = await screen.findByRole("alertdialog");
+  await user.click(
+    within(modal).getByRole("button", { name: "Xác nhận xuất bản" }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "Xuất bản Quiz" }),
+    ).not.toBeInTheDocument(),
+  );
+  expect(publishes).toEqual([{ expectedVersion: 1 }]);
+  expect(quiz.assessmentVersion).toBe(1);
+  expect(screen.getByText("Đã xuất bản")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Lưu cấu hình" })).toBeDisabled();
+  await user.click(screen.getByRole("tab", { name: "Câu hỏi (1)" }));
+  expect(
+    screen.getByRole("button", { name: "Thêm câu hỏi mới" }),
+  ).toBeDisabled();
+  cleanup();
+  const transport = globalThis.fetch;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string | URL, init?: RequestInit) => {
+      const url = new URL(String(input), "http://localhost:3000");
+      if (url.pathname === "/api/gateway/quizzes/mine")
+        return json({
+          data: {
+            items: [{ ...quiz, questionCount: questions.length }],
+            page: 1,
+            limit: 20,
+            total: 1,
+          },
+        });
+      if (url.pathname === "/api/gateway/instructor/courses")
+        return json({ data: { items: [], page: 1, limit: 20, total: 0 } });
+      return transport(input, init);
+    }),
+  );
+  render(
+    <AlertModalProvider>
+      <QuizManagement />
+    </AlertModalProvider>,
+  );
+  expect(await screen.findByRole("link", { name: "Xem Quiz" })).toHaveAttribute(
+    "href",
+    `/dashboard/instructor/quizzes/${quizId}/edit`,
+  );
+  expect(screen.getByText("Đã xuất bản")).toBeInTheDocument();
+});
+
+it.each(["empty", "invalid-answer", "dirty-config", "dirty-question"] as const)(
+  "blocks publication of %s with a specific reason",
+  async (kind) => {
+    if (kind === "empty") questions = [];
+    if (kind === "invalid-answer") questions[0].correctChoiceIds = [];
+    const user = mount();
+    await screen.findByRole("tab", { name: `Câu hỏi (${questions.length})` });
+    if (kind === "dirty-config")
+      fireEvent.change(screen.getByRole("textbox", { name: "Tiêu đề Quiz" }), {
+        target: { value: "Chưa lưu" },
+      });
+    if (kind === "dirty-question") {
+      await openQuestions(user, 1);
+      await user.click(
+        screen.getByRole("button", { name: /Câu 1.*React là gì/ }),
+      );
+      fireEvent.change(screen.getByLabelText("Nội dung câu hỏi"), {
+        target: { value: "Chưa lưu" },
+      });
+    }
+    expect(
+      screen.getByRole("button", { name: "Xuất bản Quiz" }),
+    ).toBeDisabled();
+    expect(document.getElementById("quiz-publish-reason")).toHaveTextContent(
+      kind === "empty"
+        ? "ít nhất một câu hỏi"
+        : kind === "invalid-answer"
+          ? "Câu 1"
+          : "Lưu cấu hình",
+    );
+    expect(publishes).toHaveLength(0);
+  },
+);
+
+it("prevents duplicate publish requests while pending", async () => {
+  const transport = globalThis.fetch;
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string | URL, init?: RequestInit) => {
+      if (String(input).includes("/publish")) await hold;
+      return transport(input, init);
+    }),
+  );
+  const user = mount();
+  const button = await screen.findByRole("button", { name: "Xuất bản Quiz" });
+  await waitFor(() => expect(button).toBeEnabled());
+  await user.click(button);
+  await user.click(
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
+      name: "Xác nhận xuất bản",
+    }),
+  );
+  expect(button).toBeDisabled();
+  await user.click(button);
+  release();
+  await waitFor(() => expect(publishes).toHaveLength(1));
+});
+
+it.each(["missing-reference", "stale-version", "wrong-assessment"] as const)(
+  "blocks publish preflight for %s without changing Course references",
+  async (mode) => {
+    const user = mount();
+    const button = await screen.findByRole("button", { name: "Xuất bản Quiz" });
+    await waitFor(() => expect(button).toBeEnabled());
+    if (mode === "stale-version") quiz.version++;
+    else {
+      const transport = globalThis.fetch;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: string | URL, init?: RequestInit) => {
+          const response = await transport(input, init);
+          if (String(input).includes("/api/course-authoring/")) {
+            const data = await response.json();
+            data.outline.chapters[0].lessons[0].items =
+              mode === "missing-reference"
+                ? []
+                : [{ type: "QUIZ", quizId, assessmentVersion: 999 }];
+            return json(data);
+          }
+          return response;
+        }),
+      );
+    }
+    await user.click(button);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      mode === "stale-version" ? "Quiz đã thay đổi" : "assessmentVersion",
+    );
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(publishes).toHaveLength(0);
+  },
+);
+
+it("keeps published state after a refresh failure and retries only synchronization", async () => {
+  const transport = globalThis.fetch;
+  let failRefresh = true;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string | URL, init?: RequestInit) => {
+      if (
+        failRefresh &&
+        publishes.length &&
+        String(input).includes("/api/course-authoring/")
+      )
+        return json({}, 503);
+      return transport(input, init);
+    }),
+  );
+  const user = mount();
+  const button = await screen.findByRole("button", { name: "Xuất bản Quiz" });
+  await waitFor(() => expect(button).toBeEnabled());
+  await user.click(button);
+  await user.click(
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
+      name: "Xác nhận xuất bản",
+    }),
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Quiz đã xuất bản nhưng chưa đồng bộ",
+  );
+  expect(
+    screen.queryByRole("button", { name: "Xuất bản Quiz" }),
+  ).not.toBeInTheDocument();
+  failRefresh = false;
+  await user.click(screen.getByRole("button", { name: "Đồng bộ lại" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+  );
+  expect(publishes).toHaveLength(1);
+});
+
+it.each(["422", "disconnect"] as const)(
+  "reports publish %s and never automatically sends it again",
+  async (mode) => {
+    publishFailure = mode;
+    const user = mount();
+    const button = await screen.findByRole("button", { name: "Xuất bản Quiz" });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Xác nhận xuất bản",
+      }),
+    );
+    await waitFor(() => expect(publishes).toHaveLength(1));
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      mode === "422" ? "Backend từ chối" : "Failed to fetch",
+    );
+    if (mode === "disconnect") {
+      expect(button).toBeDisabled();
+      await user.click(screen.getByRole("button", { name: "Tải lại Quiz" }));
+      await screen.findByText("Đã xuất bản");
+      expect(publishes).toHaveLength(1);
+    }
+  },
+);
 
 it("keeps an inherited original Quiz read-only inside a different Course revision", async () => {
   render(

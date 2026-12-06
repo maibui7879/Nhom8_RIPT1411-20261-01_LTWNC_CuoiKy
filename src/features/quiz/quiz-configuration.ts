@@ -1,5 +1,10 @@
 import { z } from "zod";
-import type { CreateQuizRequest } from "@/lib/contracts/quiz";
+import type {
+  CreateQuizRequest,
+  QuestionAuthoringDTO,
+  QuizData,
+} from "@/lib/contracts/quiz";
+import { questionToFormData } from "./quiz-question-form.utils";
 
 export type SelectedQuizLocation = {
   courseId: string;
@@ -48,6 +53,32 @@ export const quizConfigurationSchema = z
   );
 
 export type QuizConfigurationValues = z.infer<typeof quizConfigurationSchema>;
+
+export function quizPublishIssue(
+  quiz: QuizData,
+  questions: QuestionAuthoringDTO[] | undefined,
+): string | null {
+  const policy = quizConfigurationSchema.safeParse({
+    title: quiz.title,
+    ...quiz.policy,
+  });
+  if (!policy.success) return policy.error.issues[0].message;
+  if (!questions)
+    return "Chưa tải được danh sách câu hỏi để kiểm tra xuất bản.";
+  if (!questions.length)
+    return "Quiz cần ít nhất một câu hỏi đã lưu để xuất bản.";
+  const total = questions.reduce((sum, question) => sum + question.points, 0);
+  if (!Number.isFinite(total) || total <= 0)
+    return "Tổng điểm phải hữu hạn và lớn hơn 0.";
+  for (const [index, question] of questions.entries()) {
+    try {
+      questionToFormData(question);
+    } catch (cause) {
+      return `Câu ${index + 1}: ${cause instanceof Error ? cause.message : "Dữ liệu chưa hợp lệ."}`;
+    }
+  }
+  return null;
+}
 
 // Initial form values, explicitly sent to the API rather than server defaults.
 export const quizConfigurationDefaults: QuizConfigurationValues = {

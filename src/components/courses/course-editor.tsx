@@ -511,6 +511,8 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
               disabled={!editable || pending || stale}
               onDirtyChange={setQuizDirty}
               onBusyChange={setUploading}
+              externalDirty={dirty}
+              onPublished={setData}
               onBack={() =>
                 void select({
                   type: selection.type === "item" ? "lesson" : "chapter",

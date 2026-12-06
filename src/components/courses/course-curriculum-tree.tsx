@@ -315,7 +315,7 @@ export function CourseCurriculumTree({
                                     ? "Video"
                                     : item.type === "READING"
                                       ? "Bài đọc"
-                                      : "Quiz"}
+                                      : `Quiz${chapterQuizzes.entries[item.quizId]?.quiz ? ` · ${{ DRAFT: "Bản nháp", PUBLISHED: "Đã xuất bản", ARCHIVED: "Đã lưu trữ" }[chapterQuizzes.entries[item.quizId].quiz!.status]}` : ""}`}
                                 </small>
                               </span>
                             </button>

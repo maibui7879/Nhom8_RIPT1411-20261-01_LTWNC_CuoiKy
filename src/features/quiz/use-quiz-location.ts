@@ -7,20 +7,20 @@ import { courseService } from "@/services/course.service";
 import type { QuizData } from "@/lib/contracts/quiz";
 import type { SelectedQuizLocation } from "./quiz-configuration";
 
+export async function loadQuizAuthoring(quiz: QuizData) {
+  const data = await loadAuthoring(quiz.courseId, quiz.revisionId);
+  if (!quiz.revisionId && data.revision) {
+    const outline = await courseService.getCourseOutline(quiz.courseId);
+    return { ...data, revision: null, outline };
+  }
+  return data;
+}
+
 export function useQuizLocation(quiz: QuizData | undefined) {
   const context = useQuery({
     queryKey: ["quiz-course", quiz?.courseId, quiz?.revisionId ?? "current"],
     enabled: !!quiz,
-    queryFn: async () => {
-      const data = await loadAuthoring(quiz!.courseId, quiz!.revisionId);
-      // The authoring endpoint automatically opens an active course revision.
-      // A Quiz without revisionId must use the published/original outline.
-      if (!quiz!.revisionId && data.revision) {
-        const outline = await courseService.getCourseOutline(quiz!.courseId);
-        return { ...data, revision: null, outline };
-      }
-      return data;
-    },
+    queryFn: () => loadQuizAuthoring(quiz!),
   });
   const authoring = context.data;
   const revisionMatches =

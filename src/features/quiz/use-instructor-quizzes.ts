@@ -27,6 +27,8 @@ export function useInstructorQuizzes() {
   });
   const quizzes = useQuery({
     queryKey: ["instructor-quizzes", query],
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: ({ signal }) =>
       quizService.listMine(
         {

@@ -4,7 +4,13 @@ import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Clock3, ListChecks } from "lucide-react";
+import {
+  ArrowLeft,
+  Clock3,
+  ListChecks,
+  Send,
+  LoaderCircle,
+} from "lucide-react";
 import { quizService } from "@/services/quiz.service";
 import { paths } from "@/route/paths";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
@@ -19,6 +25,8 @@ import { useQuizEditor } from "./use-quiz-editor";
 import { useQuizQuestions } from "./use-quiz-questions";
 import { quizStatusLabels } from "./quiz-display";
 import type { SelectedQuizLocation } from "./quiz-configuration";
+import { quizPublishIssue } from "./quiz-configuration";
+import type { AuthoringData } from "@/features/courses/authoring-types";
 import "./quiz-management.css";
 
 type WorkspaceProps = {
@@ -30,6 +38,8 @@ type WorkspaceProps = {
   onDirtyChange?: (dirty: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
   configurationExtra?: ReactNode;
+  externalDirty?: boolean;
+  onPublished?: (data: AuthoringData) => void;
 };
 
 function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
@@ -55,6 +65,16 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
   const pending = editor.pending || questions.pending;
   const dirty = editor.form.formState.isDirty || questions.dirty;
   const count = questions.query.data?.length;
+  const publishReason =
+    dirty || props.externalDirty
+      ? "Lưu cấu hình, câu hỏi và thông tin nội dung đang chỉnh sửa trước khi xuất bản."
+      : editor.requiresReload || questions.blocked
+        ? "Tải lại dữ liệu để kiểm tra kết quả thao tác trước khi xuất bản."
+        : !editable
+          ? "Quiz hoặc giáo trình hiện tại không cho phép xuất bản."
+          : questions.pending || questions.query.isFetching
+            ? "Đang tải hoặc lưu câu hỏi."
+            : quizPublishIssue(quiz, questions.query.data);
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -179,8 +199,57 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
                   ? "Chưa tải được số câu hỏi"
                   : "Đang tải câu hỏi…"}
             </span>
+            {quiz.status === "DRAFT" && (
+              <button
+                type="button"
+                className="course-action quiz-publish-button"
+                disabled={pending || !!publishReason}
+                aria-describedby={
+                  publishReason ? "quiz-publish-reason" : undefined
+                }
+                onClick={() =>
+                  void editor.publish({
+                    blockedReason: publishReason,
+                    onPublished: props.onPublished,
+                  })
+                }
+              >
+                {editor.pending ? (
+                  <LoaderCircle
+                    size={16}
+                    aria-hidden="true"
+                    className="quiz-publish-spinner"
+                  />
+                ) : (
+                  <Send size={16} aria-hidden="true" />
+                )}
+                Xuất bản Quiz
+              </button>
+            )}
           </div>
         </div>
+        {quiz.status === "DRAFT" && publishReason && (
+          <p
+            id="quiz-publish-reason"
+            className="quiz-publish-notice"
+            role="status"
+          >
+            {publishReason}
+          </p>
+        )}
+        {editor.publishError && (
+          <div className="quiz-publish-notice" role="alert">
+            <p>{editor.publishError}</p>
+            <button
+              type="button"
+              disabled={pending}
+              className="instructor-secondary-action"
+              onClick={() => void editor.syncPublished(props.onPublished)}
+            >
+              {quiz.status === "PUBLISHED" ? "Đồng bộ lại" : "Tải lại Quiz"}
+            </button>
+          </div>
+        )}
         <ContentTabs
           label="Chỉnh sửa Quiz"
           keepMounted
@@ -205,7 +274,8 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
                     onCreate={editor.save}
                     submitLabel="Lưu cấu hình"
                     actions={
-                      editor.requiresReload || editor.error ? (
+                      (editor.requiresReload || editor.error) &&
+                      !editor.publishError ? (
                         <button
                           type="button"
                           className="instructor-secondary-action"

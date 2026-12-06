@@ -19,6 +19,9 @@ export const quizService = {
   update(quizId: string, body: UpdateQuizRequest) {
     return unwrapApiResponse(quizApi.update(quizId, body));
   },
+  publish(quizId: string, expectedVersion: number) {
+    return unwrapApiResponse(quizApi.publish(quizId, { expectedVersion }));
+  },
   listQuestions(quizId: string, query: PageQuery) {
     return unwrapApiResponse(quizApi.listQuestions(quizId, query));
   },
