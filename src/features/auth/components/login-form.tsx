@@ -19,6 +19,7 @@ import { ApiClientError } from "@/lib/api-client";
 import { safeReturnPath } from "@/lib/auth-path";
 import { authService } from "@/services/auth.service";
 import { loginSchema, type LoginFormValues } from "../schemas/login.schema";
+import { useAuthStore } from "@/store/auth-store";
 
 function mapLoginError(error: unknown): string {
   if (error instanceof ApiClientError) {
@@ -88,6 +89,10 @@ export function LoginForm() {
         email: values.email.trim(),
         password: values.password,
       });
+      useAuthStore.setState({
+        activeViewRole: null,
+        rolePromptDismissed: false,
+      });
       redirectStarted.current = true;
       router.replace(nextPath);
       router.refresh();
@@ -109,7 +114,7 @@ export function LoginForm() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 rounded-xl bg-[#eef2ff] p-1 text-sm font-medium">
+      <div className="grid grid-cols-2 rounded-xl bg-[#f4f7f9] p-1 text-sm font-medium">
         <span
           aria-current="page"
           className="flex items-center justify-center gap-2 rounded-lg bg-white py-2.5 text-slate-900 shadow-xs"
@@ -127,9 +132,7 @@ export function LoginForm() {
       </div>
 
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-          Đăng nhập
-        </h1>
+        <h1 className="text-3xl font-semibold  text-slate-900">Đăng nhập</h1>
       </div>
 
       {oauthError && (
@@ -196,7 +199,7 @@ export function LoginForm() {
 
       <div className="relative flex items-center justify-center">
         <div className="w-full border-t border-slate-200" />
-        <span className="bg-white px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+        <span className="bg-white px-3 text-[11px] font-semibold uppercase  text-slate-500 whitespace-nowrap">
           Hoặc bằng email
         </span>
         <div className="w-full border-t border-slate-200" />
@@ -228,7 +231,7 @@ export function LoginForm() {
               placeholder="name@lumina.edu.vn"
               aria-invalid={Boolean(errors.email)}
               {...register("email")}
-              className="w-full rounded-lg border border-slate-200 bg-[#eef2ff]/70 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#38bdf8] focus:bg-white focus:ring-2 focus:ring-[#38bdf8]/20 aria-[invalid=true]:border-red-500"
+              className="w-full rounded-lg border border-slate-200 bg-[#f4f7f9]/70 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#00738c] focus:bg-white focus:ring-2 focus:ring-[#00738c]/20 aria-[invalid=true]:border-red-500"
             />
           </div>
           {errors.email && (
@@ -256,7 +259,7 @@ export function LoginForm() {
               autoComplete="current-password"
               aria-invalid={Boolean(errors.password)}
               {...register("password")}
-              className="w-full rounded-lg border border-slate-200 bg-[#eef2ff]/70 py-2.5 pl-10 pr-10 text-sm text-slate-900 outline-none transition focus:border-[#38bdf8] focus:bg-white focus:ring-2 focus:ring-[#38bdf8]/20 aria-[invalid=true]:border-red-500"
+              className="w-full rounded-lg border border-slate-200 bg-[#f4f7f9]/70 py-2.5 pl-10 pr-10 text-sm text-slate-900 outline-none transition focus:border-[#00738c] focus:bg-white focus:ring-2 focus:ring-[#00738c]/20 aria-[invalid=true]:border-red-500"
             />
             <button
               type="button"
@@ -281,7 +284,7 @@ export function LoginForm() {
         <div className="flex items-center justify-between pt-0.5 text-sm">
           <Link
             href="/forgot-password"
-            className="font-medium text-[#0284c7] hover:underline"
+            className="font-medium text-[#00738c] hover:underline"
           >
             Quên mật khẩu?
           </Link>
@@ -299,7 +302,7 @@ export function LoginForm() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-[#7cc4e4] px-4 py-3 text-sm font-semibold text-slate-900 shadow-xs transition hover:bg-[#5eb5dc] disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-[#00738c] px-4 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#005f74] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <span>{isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -310,7 +313,7 @@ export function LoginForm() {
         Chưa có tài khoản?{" "}
         <Link
           href="/register"
-          className="font-semibold text-[#0284c7] hover:underline"
+          className="font-semibold text-[#00738c] hover:underline"
         >
           Đăng ký ngay
         </Link>

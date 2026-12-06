@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { DashboardOverview } from "@/components/layout/dashboard-overview";
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
@@ -21,8 +22,17 @@ async function ProtectedOverview({
 }) {
   const user = await requireUser(paths.dashboard);
   const query = await searchParams;
+
+  const cookieStore = await cookies();
+  const viewCookie = cookieStore.get("lumina_view_role")?.value;
+  const effectiveRole =
+    (user.role === "INSTRUCTOR" || user.role === "ADMIN") &&
+    viewCookie === "STUDENT"
+      ? "STUDENT"
+      : user.role;
+
   const catalog =
-    user.role === "STUDENT" || typeof query.search === "string" ? (
+    effectiveRole === "STUDENT" || typeof query.search === "string" ? (
       <Suspense fallback={<p role="status">Đang tải khóa học…</p>}>
         <CourseCatalog
           searchParams={Promise.resolve(query)}
@@ -30,25 +40,26 @@ async function ProtectedOverview({
         />
       </Suspense>
     ) : undefined;
+
   return (
     <div className="dashboard-page">
-      {user.role !== "STUDENT" && (
+      {effectiveRole !== "STUDENT" && (
         <header
-          className={`dashboard-welcome ${user.role === "INSTRUCTOR" ? "instructor-welcome" : ""}`}
+          className={`dashboard-welcome ${effectiveRole === "INSTRUCTOR" ? "instructor-welcome" : ""}`}
         >
           <div>
-            <h1>{overviewTitles[user.role]}</h1>
+            <h1>{overviewTitles[effectiveRole]}</h1>
           </div>
           <Link
             className="reference-button"
             href={
-              user.role === "INSTRUCTOR"
+              effectiveRole === "INSTRUCTOR"
                 ? "/dashboard/instructor/courses"
                 : "/dashboard/admin/users"
             }
           >
             <BookOpen size={17} aria-hidden="true" />
-            {user.role === "INSTRUCTOR"
+            {effectiveRole === "INSTRUCTOR"
               ? "Quản lý khóa học"
               : "Quản lý người dùng"}
             <ArrowRight size={15} aria-hidden="true" />
@@ -57,7 +68,7 @@ async function ProtectedOverview({
       )}
       <Suspense
         fallback={
-          user.role === "STUDENT" ? (
+          effectiveRole === "STUDENT" ? (
             <>
               <DashboardHeader displayName={user.displayName} />
               <DashboardLoading />
@@ -68,7 +79,7 @@ async function ProtectedOverview({
         }
       >
         <DashboardOverview
-          role={user.role}
+          role={effectiveRole}
           catalog={catalog}
           displayName={user.displayName}
         />

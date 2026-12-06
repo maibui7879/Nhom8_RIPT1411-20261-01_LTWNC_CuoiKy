@@ -13,6 +13,7 @@ export interface AuthUser {
   displayName?: string;
   role: UserRole;
   status?: "ACTIVE" | "INACTIVE";
+  avatarUrl?: string | null;
 }
 
 export interface PageData<T> {

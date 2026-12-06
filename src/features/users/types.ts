@@ -3,6 +3,7 @@ export type {
   UserProfile,
   UpdateProfileRequest,
   PublicUserProfile,
+  UserGender,
   ChangePasswordRequest,
   AdminUserQuery,
   UpdateAccountStatusRequest,
@@ -10,7 +11,6 @@ export type {
   UserAuditData,
 } from "@/lib/contracts/identity";
 
-// These endpoints are implemented in Identity but not yet described in its contract.
 export type RoleRequestStatus = "PENDING" | "APPROVED" | "REJECTED";
 export interface CreateRoleRequest {
   reason: string;

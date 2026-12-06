@@ -1,233 +1,227 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  Bell,
-  CircleHelp,
-  Search,
-  GraduationCap,
-  LogIn,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  X,
-} from "lucide-react";
-import { useAuthStore } from "@/store/auth-store";
-import { AccountMenu } from "./account-menu";
+import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeftRight, ChevronDown, LogOut, UserRound } from "lucide-react";
 import type { AuthUser } from "@/lib/types";
-import { getDashboardNavigation, isNavigationActive, paths } from "@/route";
+import { isNavigationActive, paths, roleLabels } from "@/route";
+import { authService } from "@/services/auth.service";
+import { usersApi } from "@/features/users/api";
+import { useAuthStore } from "@/store/auth-store";
+import { toast } from "@/components/shared/toast";
+import { useAlertModal } from "@/components/modals/alert-modal";
 
-export function MainLayout({
-  children,
-  initialUser,
-}: {
-  children: ReactNode;
-  initialUser?: AuthUser;
-}) {
-  const storedSession = useAuthStore((state) => state.session);
-  const loading = useAuthStore((state) => state.loading);
-  const session =
-    storedSession ?? (loading && initialUser ? { user: initialUser } : null);
+export function AccountMenu({ user }: { user: AuthUser }) {
+  const router = useRouter();
+  const { confirm } = useAlertModal();
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
-  const mobileMenu = useRef<HTMLDialogElement>(null);
-  const searchInput = useRef<HTMLInputElement>(null);
-  const role = session?.user.role ?? null;
-  const navigation = getDashboardNavigation(role);
-  useEffect(() => {
-    const focusSearch = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        const input =
-          searchInput.current ?? document.getElementById("course-search");
-        input?.focus();
-      }
-    };
-    window.addEventListener("keydown", focusSearch);
-    return () => window.removeEventListener("keydown", focusSearch);
-  }, []);
+  const menu = useRef<HTMLDetailsElement>(null);
+  const trigger = useRef<HTMLElement>(null);
+  const lock = useRef(false);
+  const [pending, setPending] = useState(false);
 
-  function sidebar(compact: boolean, mobile = false) {
-    return (
-      <>
-        <div className="shell-brand-row">
-          <Link
-            href={paths.dashboard}
-            className="shell-brand"
-            aria-label={
-              session
-                ? "Lumina LMS — Tổng quan"
-                : "Lumina LMS — Khám phá khóa học"
-            }
-            onClick={() => mobileMenu.current?.close()}
-          >
-            <span className="shell-brand-icon">
-              <GraduationCap aria-hidden="true" size={23} />
-            </span>
-            <span className={compact ? "sr-only" : "shell-brand-name"}>
-              Lumina<span>LMS</span>
-            </span>
-          </Link>
-          {mobile ? (
-            <button
-              type="button"
-              className="shell-icon-button"
-              aria-label="Đóng menu"
-              onClick={() => mobileMenu.current?.close()}
-            >
-              <X size={19} aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="shell-icon-button shell-collapse"
-              aria-label={compact ? "Mở rộng sidebar" : "Thu gọn sidebar"}
-              aria-expanded={!compact}
-              aria-controls="desktop-navigation"
-              onClick={() => setCollapsed(!collapsed)}
-            >
-              {compact ? (
-                <PanelLeftOpen size={17} aria-hidden="true" />
-              ) : (
-                <PanelLeftClose size={17} aria-hidden="true" />
-              )}
-            </button>
-          )}
-        </div>
-        <nav
-          id={mobile ? "mobile-navigation" : "desktop-navigation"}
-          aria-label={
-            mobile ? "Điều hướng trên điện thoại" : "Điều hướng chính"
-          }
-          className="shell-navigation"
-        >
-          <ul>
-            {navigation.map(({ title, href, icon: Icon }) => (
-              <li key={href}>
-                <Link
-                  href={href}
-                  className={`shell-nav-link ${isNavigationActive(pathname, href) ? "is-active" : ""}`}
-                  aria-current={
-                    isNavigationActive(pathname, href) ? "page" : undefined
-                  }
-                  title={compact ? title : undefined}
-                  onClick={() => mobileMenu.current?.close()}
-                >
-                  <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
-                  <span className={compact ? "sr-only" : ""}>{title}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </>
-    );
+  const activeViewRole = useAuthStore((state) => state.activeViewRole);
+  const setActiveViewRole = useAuthStore((state) => state.setActiveViewRole);
+
+  const effectiveRole =
+    (user.role === "INSTRUCTOR" || user.role === "ADMIN") &&
+    activeViewRole === "STUDENT"
+      ? "STUDENT"
+      : user.role;
+
+  // Tự động đồng bộ ảnh đại diện & tên hiển thị từ hồ sơ cá nhân nếu session chưa có
+  useEffect(() => {
+    if (user.avatarUrl !== undefined) return;
+
+    let active = true;
+
+    usersApi
+      .getProfile()
+      .then((res) => {
+        if (!active || !res.data) return;
+
+        useAuthStore.setState((prev) =>
+          prev.session
+            ? {
+                session: {
+                  ...prev.session,
+                  user: {
+                    ...prev.session.user,
+                    displayName:
+                      res.data.displayName || prev.session.user.displayName,
+                    avatarUrl: res.data.avatarUrl,
+                  },
+                },
+              }
+            : prev,
+        );
+      })
+      .catch(() => {
+        // Bỏ qua nếu chưa tải được hồ sơ
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user.avatarUrl]);
+
+  const name = user.displayName || user.email;
+
+  function close() {
+    if (menu.current) menu.current.open = false;
   }
 
-  if (!session) return null;
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !menu.current?.contains(event.target))
+        close();
+    };
+
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, []);
+
+  function switchRole(targetRole: "STUDENT" | "INSTRUCTOR" | "ADMIN") {
+    close();
+    setActiveViewRole(targetRole);
+    router.push(paths.dashboard);
+    router.refresh();
+  }
+
+  async function logout() {
+    if (lock.current) return;
+
+    lock.current = true;
+    close();
+
+    const accepted = await confirm({
+      title: "Đăng xuất?",
+      message: "Bạn có muốn đăng xuất khỏi tài khoản hiện tại?",
+      confirmLabel: "Đăng xuất",
+      cancelLabel: "Hủy",
+    });
+
+    if (!accepted) {
+      lock.current = false;
+      trigger.current?.focus();
+      return;
+    }
+
+    setPending(true);
+
+    try {
+      await authService.logout();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Không thể thu hồi phiên ở máy chủ.",
+      );
+    } finally {
+      router.replace(paths.login);
+      router.refresh();
+    }
+  }
 
   return (
-    <div className={`dashboard-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
-      <a href="#dashboard-content" className="shell-skip-link">
-        Đến nội dung chính
-      </a>
-      <aside className="shell-sidebar">{sidebar(collapsed)}</aside>
-      <dialog
-        ref={mobileMenu}
-        className="shell-mobile-dialog"
-        aria-label="Menu điều hướng"
-        onCancel={(event) => {
+    <details
+      ref={menu}
+      className="shell-account-menu"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) close();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && menu.current?.open) {
           event.preventDefault();
-          mobileMenu.current?.close();
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") mobileMenu.current?.close();
-        }}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) mobileMenu.current?.close();
-        }}
+          close();
+          trigger.current?.focus();
+        }
+      }}
+    >
+      <summary
+        ref={trigger}
+        className="shell-account"
+        aria-label={`Menu tài khoản ${name}`}
       >
-        <div className="shell-mobile-sidebar">{sidebar(false, true)}</div>
-      </dialog>
-      <div className="shell-workspace">
-        <header className="shell-header">
-          <div className="shell-header-location">
-            <button
-              type="button"
-              className="shell-icon-button shell-mobile-trigger"
-              aria-label="Mở menu"
-              aria-haspopup="dialog"
-              onClick={() => mobileMenu.current?.showModal()}
-            >
-              <Menu size={21} aria-hidden="true" />
-            </button>
-            <form
-              role="search"
-              aria-label="Tìm kiếm khóa học"
-              className="shell-header-search"
-              action={paths.dashboard}
-              method="get"
-            >
-              <Search size={16} aria-hidden="true" />
-              <label htmlFor="header-course-search" className="sr-only">
-                Tìm khóa học
-              </label>
-              <input
-                ref={searchInput}
-                id="header-course-search"
-                name="search"
-                type="search"
-                placeholder="Tìm kiếm khóa học…"
-                maxLength={200}
-              />
-              <button type="submit" aria-label="Tìm khóa học">
-                <kbd>⌘ K</kbd>
-                <Search
-                  className="shell-search-submit-icon"
-                  size={15}
-                  aria-hidden="true"
-                />
-              </button>
-            </form>
-          </div>
-          <div className="shell-header-actions">
-            <details className="shell-help">
-              <summary aria-label="Trợ giúp">
-                <CircleHelp size={19} aria-hidden="true" />
-              </summary>
-              <div>
-                <strong>Trợ giúp</strong>
-                <p>
-                  Tìm kiếm khóa học từ thanh tìm kiếm. Đăng nhập bằng tài khoản
-                  học viên để ghi danh và theo dõi việc học.
-                </p>
-              </div>
-            </details>
-            {session ? (
-              <>
-                <Link
-                  href={paths.notifications}
-                  className="shell-icon-button"
-                  aria-label="Thông báo"
-                >
-                  <Bell size={19} aria-hidden="true" />
-                </Link>
-                <span className="shell-header-divider" />
-                <AccountMenu user={session.user} />
-              </>
-            ) : (
-              <Link href={paths.login} className="shell-sign-in">
-                Đăng nhập <LogIn size={15} aria-hidden="true" />
-              </Link>
-            )}
-          </div>
-        </header>
-        <main id="dashboard-content" tabIndex={-1} className="shell-content">
-          {children}
-        </main>
-      </div>
-    </div>
+        <span className="shell-account-copy">
+          <strong>{name}</strong>
+          <span>{roleLabels[user.role]}</span>
+        </span>
+
+        <span className="shell-avatar overflow-hidden" aria-hidden="true">
+          {user.avatarUrl ? (
+            <Image
+              src={user.avatarUrl}
+              alt={name}
+              width={40}
+              height={40}
+              unoptimized
+              className="shell-avatar object-cover"
+            />
+          ) : (
+            name.charAt(0).toUpperCase()
+          )}
+        </span>
+
+        <ChevronDown size={14} aria-hidden="true" />
+      </summary>
+
+      <nav className="shell-account-dropdown" aria-label="Tài khoản">
+        <Link
+          href={paths.profile}
+          aria-current={
+            isNavigationActive(pathname, paths.profile) ? "page" : undefined
+          }
+          onNavigate={close}
+        >
+          <UserRound size={17} aria-hidden="true" />
+          Hồ sơ tài khoản
+        </Link>
+
+        {/* Nút chuyển vai trò cho Giảng viên (Giảng viên <-> Học viên) */}
+        {user.role === "INSTRUCTOR" && (
+          <button
+            type="button"
+            onClick={() =>
+              switchRole(effectiveRole === "STUDENT" ? "INSTRUCTOR" : "STUDENT")
+            }
+          >
+            <ArrowLeftRight size={17} aria-hidden="true" />
+            {effectiveRole === "STUDENT"
+              ? "Chuyển sang Trang Giảng viên"
+              : "Chuyển sang Trang Học viên"}
+          </button>
+        )}
+
+        {/* Nút chuyển vai trò cho Admin (Quản trị <-> Học viên, không có quyền Giảng viên) */}
+        {user.role === "ADMIN" && (
+          <button
+            type="button"
+            onClick={() =>
+              switchRole(effectiveRole === "STUDENT" ? "ADMIN" : "STUDENT")
+            }
+          >
+            <ArrowLeftRight size={17} aria-hidden="true" />
+            {effectiveRole === "STUDENT"
+              ? "Quay lại Trang Quản trị"
+              : "Chuyển sang Trang Học viên"}
+          </button>
+        )}
+
+        <div className="shell-account-menu-divider" />
+
+        <button
+          type="button"
+          className="shell-account-logout"
+          disabled={pending}
+          onClick={() => void logout()}
+        >
+          <LogOut size={17} aria-hidden="true" />
+          {pending ? "Đang đăng xuất..." : "Đăng xuất"}
+        </button>
+      </nav>
+    </details>
   );
 }
