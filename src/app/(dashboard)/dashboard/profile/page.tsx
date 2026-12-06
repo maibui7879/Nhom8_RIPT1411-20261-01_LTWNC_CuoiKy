@@ -538,16 +538,12 @@ export default function ProfilePage() {
                   Thông tin cơ bản
                 </h3>
                 <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
-                  <div>
-                    <dt className="text-xs text-[#637381]">Họ và tên đệm</dt>
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs text-[#637381]">Họ và tên</dt>
                     <dd className="mt-1 font-medium text-[#192b3c]">
-                      {profile.firstName || "Chưa cập nhật"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-[#637381]">Tên chính</dt>
-                    <dd className="mt-1 font-medium text-[#192b3c]">
-                      {profile.lastName || "Chưa cập nhật"}
+                      {[profile.firstName, profile.lastName]
+                        .filter(Boolean)
+                        .join(" ") || "Chưa cập nhật"}
                     </dd>
                   </div>
                   <div>
