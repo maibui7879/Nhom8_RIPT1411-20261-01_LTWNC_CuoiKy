@@ -250,7 +250,8 @@ it("opens the shared configuration from Lesson's Quiz tab and creates exactly on
 });
 
 it("opens Chapter's button and saves endSectionQuiz without creating a learning item", async () => {
-  const { user } = mount();
+  const first = mount();
+  const { user } = first;
   await user.click(screen.getByRole("button", { name: "Thêm bài kiểm tra" }));
   await screen.findByRole("heading", { name: "Cấu hình Quiz" });
   await create(user);
@@ -270,6 +271,45 @@ it("opens Chapter's button and saves endSectionQuiz without creating a learning 
     ).toBeDisabled(),
   );
   expect(posts).toHaveLength(1);
+  const tree = document.getElementById("editor-tree")!;
+  const quizRow = await within(tree).findByRole("button", {
+    name: /Quiz JSX.*Quiz cuối chương/,
+  });
+  expect(quizRow).toHaveTextContent("Bản nháp");
+  expect(tree).toHaveTextContent("1 bài kiểm tra cuối chương");
+  expect(
+    within(tree).queryByRole("button", { name: "Thêm bài kiểm tra" }),
+  ).not.toBeInTheDocument();
+  expect(
+    within(tree).getByRole("button", { name: "Thêm bài học" }),
+  ).toBeInTheDocument();
+  await user.click(quizRow);
+  expect(screen.getByRole("textbox", { name: "Tiêu đề Quiz" })).toHaveValue(
+    "Quiz JSX",
+  );
+
+  // Simulate a fresh page without the in-memory recovery or session marker.
+  first.unmount();
+  sessionStorage.clear();
+  const reloaded = mount();
+  const reloadedTree = document.getElementById("editor-tree")!;
+  await reloaded.user.click(
+    await within(reloadedTree).findByRole("button", {
+      name: /Quiz JSX.*Quiz cuối chương/,
+    }),
+  );
+  await screen.findByRole("heading", { name: "Cấu hình Quiz" });
+  expect(screen.getByRole("textbox", { name: "Tiêu đề Quiz" })).toHaveValue(
+    "Quiz JSX",
+  );
+  expect(screen.getByRole("spinbutton", { name: "Điểm đạt (%)" })).toHaveValue(
+    70,
+  );
+  expect(
+    screen.getByRole("spinbutton", { name: "Thời lượng (giây)" }),
+  ).toHaveValue(900);
+  expect(posts).toHaveLength(1);
+  expect(chapters).toHaveLength(1);
 });
 
 it("retains the created Quiz after attachment rejection, including reopening the editor", async () => {

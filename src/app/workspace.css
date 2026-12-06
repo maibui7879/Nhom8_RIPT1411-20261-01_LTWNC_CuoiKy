@@ -5574,6 +5574,22 @@ details[open] > summary > .admin-review-chevron {
   gap: 4px;
   padding: 6px 10px;
 }
+.curriculum-chapter-quiz {
+  margin: 10px 8px;
+  border-radius: 5px;
+}
+.curriculum-chapter-quiz.is-active {
+  background: #e0f1f5;
+}
+.curriculum-chapter-quiz .curriculum-item {
+  min-width: 0;
+}
+.curriculum-chapter-footer.has-chapter-quiz {
+  grid-template-columns: 1fr;
+}
+.curriculum-chapter-footer.has-chapter-quiz > .curriculum-add {
+  justify-content: center;
+}
 .course-editor .editor-tree .curriculum-chapter-footer > .curriculum-add {
   min-width: 0;
   padding-inline: 4px;

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { ChapterOutline } from "@/features/courses/learning-types";
 import type { ContentOrderTarget } from "@/features/courses/authoring-api";
+import { useChapterQuizzes } from "@/features/courses/use-chapter-quizzes";
 
 export type CurriculumSelection =
   | { type: "course" | "review" | "new-chapter" | "completion" }
@@ -70,6 +71,7 @@ export function CourseCurriculumTree({
 }) {
   const [expanded, setExpanded] = useState(true);
   const curriculumId = useId();
+  const chapterQuizzes = useChapterQuizzes(courseId, chapters);
   const inCurriculum = !["course", "completion", "review"].includes(
     selection.type,
   );
@@ -169,6 +171,7 @@ export function CourseCurriculumTree({
                   <strong>{chapter.title}</strong>
                   <span className="curriculum-count">
                     {chapter.lessons.length} bài học
+                    {chapter.endSectionQuiz && " · 1 bài kiểm tra cuối chương"}
                   </span>
                 </span>
               </summary>
@@ -263,7 +266,71 @@ export function CourseCurriculumTree({
                   </li>
                 ))}
               </ol>
-              <div className="curriculum-chapter-footer">
+              {chapter.endSectionQuiz &&
+                (() => {
+                  const entry =
+                    chapterQuizzes.entries[chapter.endSectionQuiz.quizId];
+                  const quiz = entry?.quiz;
+                  const title = quiz?.title ?? "Quiz cuối chương";
+                  const status = quiz
+                    ? {
+                        DRAFT: "Bản nháp",
+                        PUBLISHED: "Đã xuất bản",
+                        ARCHIVED: "Đã lưu trữ",
+                      }[quiz.status]
+                    : (entry?.error ?? "Đang tải thông tin…");
+                  return (
+                    <div
+                      className={`curriculum-row curriculum-chapter-quiz ${active("chapter-quiz", chapter.id) ? "is-active" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        className={`curriculum-item ${active("chapter-quiz", chapter.id) ? "is-active" : ""}`}
+                        aria-current={
+                          active("chapter-quiz", chapter.id)
+                            ? "page"
+                            : undefined
+                        }
+                        disabled={navigationBusy}
+                        onClick={() =>
+                          onSelect({ type: "chapter-quiz", id: chapter.id })
+                        }
+                      >
+                        <ClipboardCheck size={16} aria-hidden="true" />
+                        <span>
+                          <span>{title}</span>
+                          <small>Quiz cuối chương · {status}</small>
+                        </span>
+                      </button>
+                      <Tools title={`Quiz ${title}`}>
+                        <button
+                          type="button"
+                          disabled={navigationBusy}
+                          onClick={(event) => {
+                            event.currentTarget
+                              .closest("details")
+                              ?.removeAttribute("open");
+                            onSelect({ type: "chapter-quiz", id: chapter.id });
+                          }}
+                        >
+                          Xem cấu hình Quiz
+                        </button>
+                        {entry?.error && (
+                          <button
+                            type="button"
+                            disabled={navigationBusy}
+                            onClick={() => chapterQuizzes.retry()}
+                          >
+                            Tải lại thông tin Quiz
+                          </button>
+                        )}
+                      </Tools>
+                    </div>
+                  );
+                })()}
+              <div
+                className={`curriculum-chapter-footer ${chapter.endSectionQuiz ? "has-chapter-quiz" : ""}`}
+              >
                 <button
                   type="button"
                   className={`curriculum-add ${active("new-lesson", chapter.id) ? "is-active" : ""}`}
@@ -275,20 +342,20 @@ export function CourseCurriculumTree({
                   <Plus size={16} aria-hidden="true" />
                   Thêm bài học
                 </button>
-                <button
-                  type="button"
-                  className={`curriculum-add ${active("chapter-quiz", chapter.id) ? "is-active" : ""}`}
-                  disabled={navigationBusy}
-                  onClick={() =>
-                    onSelect({ type: "chapter-quiz", id: chapter.id })
-                  }
-                  title="Cấu hình Quiz của chương"
-                >
-                  <ClipboardCheck size={16} aria-hidden="true" />
-                  {chapter.endSectionQuiz
-                    ? "Bài kiểm tra"
-                    : "Thêm bài kiểm tra"}
-                </button>
+                {!chapter.endSectionQuiz && (
+                  <button
+                    type="button"
+                    className={`curriculum-add ${active("chapter-quiz", chapter.id) ? "is-active" : ""}`}
+                    disabled={navigationBusy}
+                    onClick={() =>
+                      onSelect({ type: "chapter-quiz", id: chapter.id })
+                    }
+                    title="Cấu hình Quiz của chương"
+                  >
+                    <ClipboardCheck size={16} aria-hidden="true" />
+                    Thêm bài kiểm tra
+                  </button>
+                )}
               </div>
             </details>
           </div>
