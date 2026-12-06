@@ -9,7 +9,6 @@ import {
   Cake,
   Calendar,
   ExternalLink,
-  Layers,
   Loader2,
   Mail,
   Pencil,
@@ -28,13 +27,7 @@ import { ApiClientError } from "@/lib/api-client";
 import type { Course } from "@/lib/types";
 import { roleLabels } from "@/route/dashboard";
 import { paths } from "@/route/paths";
-
-const LEVEL_LABELS: Record<string, string> = {
-  BEGINNER: "Cơ bản",
-  INTERMEDIATE: "Trung cấp",
-  ADVANCED: "Nâng cao",
-  ALL_LEVELS: "Mọi trình độ",
-};
+import { CourseHorizontalCard } from "@/components/courses/course-horizontal-card";
 
 const GENDER_LABELS: Record<UserGender, string> = {
   MALE: "Nam",
@@ -385,49 +378,10 @@ export default function PublicUserProfilePage() {
                 Giảng viên hiện chưa xuất bản khóa học công khai nào.
               </p>
             ) : (
-              <ul className="divide-y divide-[#eef2f5]">
+              <ul className="course-horizontal-card-list">
                 {courses.map((course) => (
-                  <li
-                    key={course.id}
-                    className="flex flex-col justify-between gap-4 py-4 sm:flex-row sm:items-center"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#637381]">
-                        {course.category && (
-                          <span className="inline-flex items-center gap-1 rounded bg-[#eef8fb] px-2 py-0.5 font-medium text-[#006b84]">
-                            <Layers className="h-3 w-3" />
-                            {course.category}
-                          </span>
-                        )}
-                        {course.level && (
-                          <span>
-                            {LEVEL_LABELS[course.level] ?? course.level}
-                          </span>
-                        )}
-                      </div>
-
-                      <h3 className="text-base font-semibold text-[#192b3c]">
-                        <Link
-                          href={paths.course(course.id)}
-                          className="hover:text-[#006b84] hover:underline"
-                        >
-                          {course.title}
-                        </Link>
-                      </h3>
-
-                      {course.description && (
-                        <p className="line-clamp-2 text-xs leading-relaxed text-[#637381]">
-                          {course.description}
-                        </p>
-                      )}
-                    </div>
-
-                    <Link
-                      href={paths.course(course.id)}
-                      className="shrink-0 rounded-md bg-[#e1f4f7] px-3.5 py-2 text-xs font-semibold text-[#00657d] hover:bg-[#cdecf2]"
-                    >
-                      Xem khóa học
-                    </Link>
+                  <li key={course.id}>
+                    <CourseHorizontalCard course={course} />
                   </li>
                 ))}
               </ul>

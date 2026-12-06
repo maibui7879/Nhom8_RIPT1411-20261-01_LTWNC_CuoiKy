@@ -160,7 +160,7 @@ async function CourseList({
                     </time>
                     {suspended && (
                       <p className="instructor-status-note">
-                        Không hiển thị công khai và không nhận ghi danh mới.
+                        Không hiển thị công khai và không nhận nhập học mới.
                       </p>
                     )}
                     {course.status === "IN_REVIEW" && (

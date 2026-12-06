@@ -204,7 +204,7 @@ it("PRG-03 never shows chapters from a different enrollment content version", as
     contentVersion: 2,
   });
   render(<ProgressWorkspace viewerId="user-1" initialData={data()} />);
-  await screen.findByText(/Phiên bản ghi danh đã thay đổi/);
+  await screen.findByText(/Phiên bản nhập học đã thay đổi/);
   expect(
     screen.queryByRole("heading", { name: "Tiến độ chương 0/1 hoàn thành" }),
   ).not.toBeInTheDocument();

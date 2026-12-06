@@ -7,7 +7,13 @@ import { usersApi } from "@/features/users/api";
 import type { PublicUserProfile } from "@/lib/contracts/identity";
 
 const requests = new Map<string, Promise<PublicUserProfile>>();
-export function DiscussionAuthor({ userId }: { userId: string }) {
+export function DiscussionAuthor({
+  userId,
+  courseInstructorId,
+}: {
+  userId: string;
+  courseInstructorId?: string;
+}) {
   const [profile, setProfile] = useState<PublicUserProfile | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -56,7 +62,10 @@ export function DiscussionAuthor({ userId }: { userId: string }) {
         )}
       </span>
       <strong>{name}</strong>
-      {profile?.role === "INSTRUCTOR" && <small>Giảng viên</small>}
+      {profile?.role === "INSTRUCTOR" &&
+        courseInstructorId?.toLowerCase() === userId.toLowerCase() && (
+          <small>Giảng viên</small>
+        )}
     </span>
   );
 }

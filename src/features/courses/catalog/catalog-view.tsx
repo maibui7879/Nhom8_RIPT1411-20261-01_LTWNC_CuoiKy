@@ -1,6 +1,6 @@
 "use client";
 
-import type { MouseEvent } from "react";
+import { useRef, type MouseEvent } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -22,6 +22,7 @@ import "./catalog.css";
 
 export function CatalogView({
   courses: loaded,
+  recommendations = [],
   query,
   resultsQuery = query,
   basePath,
@@ -32,8 +33,10 @@ export function CatalogView({
   error = false,
   onNavigate,
   onRetry,
+  courseHref = paths.course,
 }: {
   courses?: PageData<Course>;
+  recommendations?: Course[];
   query: CourseQuery;
   resultsQuery?: CourseQuery;
   basePath: string;
@@ -44,6 +47,7 @@ export function CatalogView({
   error?: boolean;
   onNavigate?: (href: string) => void;
   onRetry?: () => void;
+  courseHref?: (courseId: string) => string;
 }) {
   const courses = loaded ?? {
     items: [],
@@ -66,6 +70,7 @@ export function CatalogView({
   }
   const pages = Math.max(1, Math.ceil(courses.total / courses.limit));
   const Heading = headingLevel === 1 ? "h1" : "h2";
+  const recommendationTrack = useRef<HTMLUListElement>(null);
   const filtered = Boolean(
     resultsQuery.search || resultsQuery.category || resultsQuery.level,
   );
@@ -85,6 +90,101 @@ export function CatalogView({
           <Heading id="catalog-title">{title}</Heading>
         </div>
       </div>
+      {recommendations.length > 0 && (
+        <section
+          className="catalog-recommendations"
+          aria-labelledby="catalog-recommendations-title"
+        >
+          <div className="catalog-recommendations-heading">
+            <div>
+              <h2 id="catalog-recommendations-title">Gợi ý cho bạn</h2>
+              <p>8 khóa học mới và phù hợp để bạn bắt đầu.</p>
+            </div>
+            <div className="catalog-recommendations-controls">
+              <button
+                type="button"
+                aria-label="Xem gợi ý trước"
+                onClick={() =>
+                  recommendationTrack.current?.scrollBy({
+                    left: -320,
+                    behavior: "smooth",
+                  })
+                }
+              >
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Xem gợi ý tiếp theo"
+                onClick={() =>
+                  recommendationTrack.current?.scrollBy({
+                    left: 320,
+                    behavior: "smooth",
+                  })
+                }
+              >
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          <div className="catalog-recommendations-viewport">
+            <button
+              type="button"
+              className="catalog-recommendations-arrow is-previous"
+              aria-label="Xem gợi ý trước"
+              onClick={() =>
+                recommendationTrack.current?.scrollBy({
+                  left: -320,
+                  behavior: "smooth",
+                })
+              }
+            >
+              <ChevronLeft size={20} aria-hidden="true" />
+            </button>
+            <ul
+              className="catalog-recommendation-track"
+              ref={recommendationTrack}
+            >
+              {recommendations.slice(0, 8).map((course) => (
+                <li key={course.id}>
+                  <article className="catalog-recommendation-card">
+                    <Link href={courseHref(course.id)}>
+                      <CourseCover
+                        src={course.thumbnailUrl}
+                        title={course.title}
+                      />
+                    </Link>
+                    <span className="catalog-recommendation-copy">
+                      <strong>
+                        <Link href={courseHref(course.id)}>{course.title}</Link>
+                      </strong>
+                      <CourseInstructor instructorId={course.instructorId} />
+                      <span>
+                        {course.subtitle ||
+                          course.description.replace(/<[^>]*>/g, " ")}
+                      </span>
+                    </span>
+                    <ArrowUpRight size={16} aria-hidden="true" />
+                  </article>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className="catalog-recommendations-arrow is-next"
+              aria-label="Xem gợi ý tiếp theo"
+              onClick={() =>
+                recommendationTrack.current?.scrollBy({
+                  left: 320,
+                  behavior: "smooth",
+                })
+              }
+            >
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      )}
       {showSearch && basePath === paths.dashboard ? (
         <CatalogSearch
           key={JSON.stringify(query)}
@@ -250,11 +350,15 @@ export function CatalogView({
               )}
             </div>
           ) : (
-            <ul className="course-card-grid">
+            <ul className="catalog-result-list">
               {courses.items.map((course) => (
-                <li key={course.id}>
-                  <Link className="catalog-card" href={paths.course(course.id)}>
-                    <div className="course-card-cover-link">
+                <li key={course.id} className="catalog-result-item">
+                  <article className="catalog-card">
+                    <Link
+                      className="course-card-cover-link"
+                      href={courseHref(course.id)}
+                      aria-label={`${course.title} - Xem khóa học`}
+                    >
                       <CourseCover
                         src={course.thumbnailUrl}
                         title={course.title}
@@ -266,22 +370,39 @@ export function CatalogView({
                             : course.category}
                         </span>
                       )}
-                    </div>
+                    </Link>
                     <div className="catalog-course-copy">
-                      <h3>{course.title}</h3>
+                      <h3>
+                        <Link href={courseHref(course.id)}>{course.title}</Link>
+                      </h3>
                       <CourseInstructor instructorId={course.instructorId} />
-                      {course.level && (
-                        <span className="catalog-course-level">
-                          {
+                      <div className="catalog-course-meta">
+                        {course.level && (
+                          <span className="catalog-course-level">
                             {
-                              BEGINNER: "Cơ bản",
-                              INTERMEDIATE: "Trung cấp",
-                              ADVANCED: "Nâng cao",
-                              ALL_LEVELS: "Mọi trình độ",
-                            }[course.level]
-                          }
-                        </span>
-                      )}
+                              {
+                                BEGINNER: "Cơ bản",
+                                INTERMEDIATE: "Trung cấp",
+                                ADVANCED: "Nâng cao",
+                                ALL_LEVELS: "Mọi trình độ",
+                              }[course.level]
+                            }
+                          </span>
+                        )}
+                        {course.language && (
+                          <span className="catalog-course-language">
+                            <Globe2 size={13} aria-hidden="true" />
+                            {(
+                              {
+                                vi: "Tiếng Việt",
+                                en: "Tiếng Anh",
+                                "vi-VN": "Tiếng Việt",
+                                "en-US": "Tiếng Anh",
+                              } as Record<string, string>
+                            )[course.language] ?? course.language}
+                          </span>
+                        )}
+                      </div>
                       <p>
                         {course.subtitle ||
                           course.description.replace(/<[^>]*>/g, " ")}
@@ -295,27 +416,15 @@ export function CatalogView({
                       )}
                     </div>
                     <div className="course-card-footer">
-                      {course.language && (
-                        <span>
-                          <>
-                            <Globe2 size={13} aria-hidden="true" />
-                            {(
-                              {
-                                vi: "Tiếng Việt",
-                                en: "Tiếng Anh",
-                                "vi-VN": "Tiếng Việt",
-                                "en-US": "Tiếng Anh",
-                              } as Record<string, string>
-                            )[course.language] ?? course.language}
-                          </>
-                        </span>
-                      )}
-                      <span className="catalog-course-link">
-                        Xem khóa học{" "}
+                      <Link
+                        className="catalog-course-link"
+                        href={courseHref(course.id)}
+                      >
+                        Xem chi tiết{" "}
                         <ArrowUpRight size={16} aria-hidden="true" />
-                      </span>
+                      </Link>
                     </div>
-                  </Link>
+                  </article>
                 </li>
               ))}
             </ul>

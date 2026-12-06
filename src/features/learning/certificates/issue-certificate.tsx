@@ -152,10 +152,10 @@ export function IssueCertificate({
               retry={() => void enrollments.refetch()}
             />
           ) : !enrollments.data.length ? (
-            <p>Bạn chưa có lượt ghi danh hợp lệ để yêu cầu cấp chứng chỉ.</p>
+            <p>Bạn chưa có lượt nhập học hợp lệ để yêu cầu cấp chứng chỉ.</p>
           ) : (
             <>
-              <label htmlFor="certificate-course">Khóa học đã ghi danh</label>
+              <label htmlFor="certificate-course">Khóa học đã nhập học</label>
               <select
                 id="certificate-course"
                 disabled={issue.isPending || confirming}
@@ -180,7 +180,7 @@ export function IssueCertificate({
                 ))}
               </select>
               {!current && (
-                <p>Khóa được chọn không có trong danh sách ghi danh của bạn.</p>
+                <p>Khóa được chọn không có trong danh sách nhập học của bạn.</p>
               )}
               {current &&
                 (progress.isPending ? (

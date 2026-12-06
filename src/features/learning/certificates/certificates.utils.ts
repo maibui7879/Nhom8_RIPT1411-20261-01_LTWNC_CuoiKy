@@ -49,7 +49,7 @@ export function certificateError(error: unknown): string {
     if (error.code === "CERTIFICATE_REVOKED")
       return "Chứng chỉ đã bị thu hồi. Không thể tải hoặc yêu cầu cấp lại cùng phiên bản.";
     if (error.code === "ENROLLMENT_REQUIRED")
-      return "Bạn cần có lượt ghi danh hợp lệ vào khóa học này.";
+      return "Bạn cần có lượt nhập học hợp lệ vào khóa học này.";
     if (error.status === 401)
       return "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
     if (error.status === 403)

@@ -78,7 +78,7 @@ export function ProgressChapters({
       <section className="personal-progress-chapters" role="status">
         <h3>Tiến độ chương</h3>
         <p>
-          Phiên bản ghi danh đã thay đổi. Làm mới để xem tiến độ cùng phiên bản.
+          Phiên bản nhập học đã thay đổi. Làm mới để xem tiến độ cùng phiên bản.
         </p>
         <button type="button" onClick={() => void onRefresh()}>
           Làm mới dữ liệu khóa học

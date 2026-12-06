@@ -40,7 +40,7 @@ export function DashboardActivity({ data }: { data: StudentDashboardData }) {
           <p>
             {data.dashboard.courses.length
               ? "Chưa có bước học tiếp theo. Bạn có thể xem lại các khóa đã học hoặc chọn khóa mới."
-              : "Chọn và ghi danh một khóa học để bắt đầu."}
+              : "Chọn và nhập học một khóa học để bắt đầu."}
           </p>
         )}
       </section>

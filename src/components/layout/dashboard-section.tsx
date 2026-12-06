@@ -17,7 +17,8 @@ export function DashboardSection({
   href?: string;
 }) {
   const session = useAuthStore((state) => state.session);
-  const role = session?.user.role ?? null;
+  const activeViewRole = useAuthStore((state) => state.activeViewRole);
+  const role = session ? (activeViewRole ?? session.user.role) : null;
   const navigation = getDashboardNavigation(role);
   const item = getDashboardRoute(href);
   const allowed = !!item && canAccessDashboardRoute(item, role);

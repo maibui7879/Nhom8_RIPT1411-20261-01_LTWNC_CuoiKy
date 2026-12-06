@@ -20,6 +20,7 @@ export function CourseCover({
       ) : (
         <>
           <BookOpen size={34} strokeWidth={1.3} aria-hidden="true" />
+          <span>Khóa học</span>
         </>
       )}
     </div>

@@ -1693,3 +1693,252 @@ liên quan và mục báo cáo này. Không đưa env, AI agent hoặc các thay
 khác đang giữ local vào commit; không push main. Kiểm tra định dạng CSS,
 WORK và diff đạt; không thêm/chạy test tự động trong lượt này. Chưa xác
 nhận cuộn trực tiếp vì công cụ trình duyệt Codex hiện không kết nối được.
+
+## INS-03/INS-09 - Thu gọn bộ lọc và bố cục Báo cáo giảng viên (05/12/2026)
+
+**Vị trí:** `src/features/learning/reports/`; trang mở tại
+`src/app/(dashboard)/dashboard/instructor/reports/page.tsx`.
+
+**Đồng bộ trước khi sửa:** đã fetch main và nhánh Learning. Main ở
+`830ef0b`, Learning ở `223587f` đã chứa đầy đủ main; merge báo Already up
+to date. Không kéo BE hoặc đổi nhánh. Bản local trước khi sửa được sao lưu
+tại `D:/lms/learning-fe-checks/2026-12-05/reports-compact/local-backup/`.
+
+**Thiết kế đối chiếu:** trang Báo cáo có frame Figma `100-1006`. Không mở
+được bản live trong lượt này; dùng ảnh frame lưu ngày 03/12 và ảnh tham
+chiếu gọn do chủ dự án cung cấp. Giữ giao diện chung, dữ liệu API và các
+khu vực nghiệp vụ hiện có; không tuyên bố giống Figma từng pixel.
+
+**File và công dụng:**
+
+- `report-course-picker.tsx`: một nút chọn khóa học, bấm mới mở ô tìm và
+  danh sách có phân trang. Tìm trên API Course, không giới hạn vào trang
+  đang tải; hỗ trợ phím lên/xuống, Escape, Tab và đóng khi bấm bên ngoài.
+- `reports-workspace.tsx`: ghép thanh tiêu đề, chọn khóa và Làm mới. Chờ
+  300ms sau khi nhập để tìm, dùng cache và hủy request cũ như API hiện có.
+  Tìm hoặc chuyển trang trong picker giữ nguyên báo cáo đang đọc; chỉ đổi
+  báo cáo khi chọn một khóa. Lỗi tìm kiếm có thông báo và thử lại.
+- `report-filters.tsx`: giữ 7/30/90 ngày, gom hai ô Từ/Đến và Áp dụng vào
+  bảng mở từ nút lịch. Khoảng đang áp dụng hiển thị ngay trên nút. Chọn
+  nháp rồi đóng không áp dụng; Escape hoặc bấm ngoài đóng bảng. Kiểm tra
+  ngày thật, thứ tự ngày và giới hạn 366 ngày vẫn giữ nguyên.
+- `report-refresh.tsx`: dùng lại query cache để đọc mới báo cáo đang mở,
+  hiển thị trạng thái đang làm mới, khóa bấm lặp và dùng toast chung để báo
+  thành công/thất bại. Không báo thành công khi một request refetch lỗi.
+- `course-report.tsx`: ba số liệu thật gồm học viên, đã hoàn thành và tiến
+  độ bài trung bình nằm chung một khối. Bộ lọc ngày nằm ở khu Hoạt động học
+  tập; danh sách học viên đặt ngay sau khu biểu đồ. Vẫn giữ quiz và kỹ năng.
+- `report-charts.tsx`: cho phép hai biểu đồ nằm trong cùng khối Hoạt động,
+  giữ cách tính, dữ liệu bảng và tiêu đề cố định khi cuộn đã làm trước đó.
+- `learner-table.tsx`: xuất CSV dùng `useAlertModal` của nhóm trước khi bắt
+  đầu, xác nhận rõ toàn khóa và không lọc ngày; dùng toast chung sau khi
+  thành công/thất bại. Giữ đủ trang, hủy xuất và xem chi tiết học viên.
+- `reports.css`: bố cục, picker và lịch mở nổi chỉ áp dụng trong Reports;
+  có trạng thái focus, tải và giảm chuyển động. Màn nhỏ xếp lại các khối.
+
+**API giữ nguyên:** Course
+`GET /api/v1/instructor/courses?page=...&limit=20&search=...`; Learning
+`GET /api/v1/learning/courses/{id}/statistics`, `/analytics`, `/weak-skills`,
+`/learners` và `/learners/{userId}`. Chỉ analytics/quiz chịu bộ lọc ngày;
+thống kê tổng quan, kỹ năng và tiến độ học viên tính toàn khóa như trước.
+
+**Ví dụ:** đang đọc khóa A, mở nút chọn và nhập React: danh sách gợi ý thay
+đổi, báo cáo A vẫn giữ nguyên. Chọn khóa B mới chuyển báo cáo sang B. Bấm
+7 ngày chỉ đổi hoạt động theo thời gian; ba số liệu toàn khóa và danh sách
+học viên không bị hiểu thành số liệu của 7 ngày. Bấm lịch mới xuất hiện hai
+ô nhập ngày. Bấm Xuất CSV rồi Hủy ở modal sẽ không bắt đầu tải; xác nhận
+mới đọc đủ các trang để xuất và báo kết quả.
+
+**Giới hạn từ API:** danh sách học viên chưa cung cấp điểm quiz từng người
+hoặc tham số tìm tên học viên; không thêm cột điểm giả hoặc ô tìm chỉ lọc
+âm thầm một trang. Không thêm doanh thu, tăng trưởng hoặc mục tiêu mẫu.
+
+**Kiểm tra và trạng thái:** TypeScript noEmit, ESLint file sửa, định dạng và
+diff đã kiểm tra. Đăng nhập BFF local bằng tài khoản giảng viên thử trả 200;
+trang Reports trả 200, có heading/picker mới, không có server error. Lượt
+gọi đầu thiếu header Origin nên bị BFF chặn 403 đúng; gửi cùng Origin như
+form thật thì thành công. Trình duyệt Codex và truy cập cửa sổ native không
+kết nối được; chưa xác nhận trực tiếp picker/lịch/modal/toast trên browser.
+Không thêm/chạy test tự động trong lượt này. Code còn local trên
+`feat/learning/progress`, chưa commit/push; không sửa env hoặc AI agent.
+
+## INS-03/INS-09 - Kiểm thử bộ lọc, Làm mới và CSV sau thu gọn (05/12/2026)
+
+**Vị trí:** `src/features/learning/reports/`; kiểm thử tại
+`test/reports-compact.test.tsx`, `test/reports-ui.test.tsx`,
+`test/reports-export.test.ts`, `test/reports-export.live.test.ts` cùng nhóm.
+Các component picker/lịch/Làm mới và luồng CSV được mô tả ngay phía trên.
+
+**Kết quả:** test thao tác bằng React Testing Library/jsdom xác nhận:
+chọn khóa B mới đổi báo cáo; gõ tìm hoặc Escape vẫn giữ khóa A; preset ngày
+chỉ gọi lại analytics, không gọi lại thống kê toàn khóa/danh sách học viên;
+ngày đảo thứ tự không đi tới API; khoảng đúng dùng mốc cuối ngày loại trừ.
+Làm mới chờ đủ request mới báo thành công, lỗi có toast và không báo thành
+công giả. Modal CSV có Hủy/Xuất; Hủy không gọi hàm xuất, xác nhận mới xuất,
+lỗi xuất có toast. Cập nhật wrapper test cũ để có provider modal như app.
+
+**API thật:** đăng nhập BFF local với tài khoản giảng viên thử, gọi Course
+và Learning đang deploy qua BFF. 11 request đều 200: danh sách khóa, tìm
+đúng/không có kết quả, statistics hai lần, analytics 7/30/90 ngày và hai
+trang learners. Khóa thử `4addd740-be6c-460a-896b-b3c37c62d83a` có 105 học
+viên, 2 người hoàn thành, tiến độ bài trung bình khoảng 41,9%. Các API dữ
+liệu trong lượt đo mất khoảng 0,6-5,8 giây; đây là lượt đo riêng, không phải
+cam kết độ trễ khi nhiều người dùng đồng thời.
+
+**CSV thật:** chính hàm xuất của sản phẩm xử lý hai trang API vừa capture
+và tạo `learners-105.csv`: 105 dòng, 105 mã học viên khác nhau, 12 cột,
+BOM UTF-8. Bộ test xuất còn kiểm tra phân trang, trùng/thiếu/lệch khóa,
+thay đổi tổng, ký tự tiếng Việt, dấu nháy/xuống dòng và công thức CSV.
+
+**Bằng chứng:** `D:/lms/learning-fe-checks/2026-12-05/reports-compact/`
+chứa `live-api.json`, `live-pages.json`, `learners-105.csv`,
+`csv-verification.json`, `learning-check-final.json`, `issue-final.json` và
+`build.log`. Dữ liệu capture/CSV nằm ngoài repo; không đưa tài khoản/token
+vào kết quả hoặc Git. Trình duyệt Codex vẫn không kết nối được nên không
+nhận các ca jsdom này là thao tác/screenshot trên browser thật.
+
+**Bàn giao:** commit riêng INS trên `feat/learning/progress`, chỉ source
+Reports, test liên quan và các mục WORK INS mới; không push main/env/AI.
+
+## PRG-05 - Toast kết quả Làm mới Dashboard và Tiến độ (05/12/2026)
+
+**Vị trí:** `src/features/learning/dashboard/dashboard-refresh.tsx`,
+`dashboard-states.tsx`, `progress/progress-workspace.tsx`. Test ở
+`dashboard-refresh.test.tsx` và `progress/test/progress-performance.test.tsx`.
+
+**Thay đổi:** Làm mới là thao tác đọc nên không mở modal xác nhận. Dashboard
+chỉ toast thành công sau khi nhận payload server có mốc mới; kết quả lỗi
+có toast lỗi, kể cả khi nhánh lỗi thay thế component cũ. Không dùng timer
+để giả thành công. Tiến độ chờ tải lại dashboard/chương, giữ dữ liệu đã tải
+khi lỗi và thông báo đúng khi chỉ phần chương chưa đọc lại được.
+
+**Ví dụ:** bấm Làm mới thấy icon xoay và nút khóa. Khi server còn trả mốc
+cũ chưa có toast thành công. Mốc mới về thì báo Đã làm mới dữ liệu học tập;
+nếu server trả lỗi sẽ báo chưa làm mới được. Bấm bộ lọc vẫn cập nhật cục bộ,
+không có modal/toast gây cản trở cho việc xem dữ liệu.
+
+**Kết quả:** các ca thành công, lỗi, thay nhánh component và giữ cache đã
+qua kiểm thử. Chỉ đưa phần bổ sung feedback trong `dashboard-states.tsx`
+vào commit; các sửa xử lý lỗi My Learning đã giữ local trước đó không đi
+kèm. API và logic hoàn thành/mở khóa bài học giữ nguyên.
+
+## CERT-01/CERT-05 - Xác nhận cấp chứng chỉ và phản hồi thao tác (05/12/2026)
+
+**Vị trí:** `src/features/learning/certificates/issue-certificate.tsx`,
+`certificates-page.tsx`, `certificate-detail.tsx`,
+`certificate-verification.tsx`, `certificate-downloads.tsx`; test trong
+`test/issue-certificate.test.tsx`, `test/certificate-feedback.test.tsx` và
+`test/certificates-page.test.tsx` cùng nhóm.
+
+**Thay đổi:** yêu cầu cấp chứng chỉ dùng `useAlertModal` chung của nhóm,
+hiện đúng tên khóa/phiên bản trước khi gửi POST. Hủy không gửi API. Trong
+lúc hỏi xác nhận không cho đổi khóa hoặc bấm lặp. Khi rời màn hoặc điều
+kiện học thay đổi trong lúc modal mở, xác nhận cũ không gửi yêu cầu. Giữ
+Idempotency-Key cũ khi thử lại kết quả mạng chưa chắc chắn; không thay luật
+chống trùng hoặc cấp lại của backend.
+
+**Toast:** cấp chứng chỉ thành công/thất bại, làm mới danh sách, kiểm tra
+lại trạng thái QR và sao chép liên kết đều có phản hồi chung. Kiểm tra QR
+đã thu hồi chỉ báo đã kiểm tra trạng thái, vẫn hiện không hợp lệ. Nút tải
+PDF báo Đã bắt đầu tải, không khẳng định trình duyệt đã lưu file xong.
+Đây là hành động đọc/tải nên không có modal thay đổi dữ liệu.
+
+**Ví dụ:** bấm Yêu cầu cấp chứng chỉ, modal ghi khóa A v2. Bấm Hủy không
+phát sinh chứng chỉ. Bấm Gửi yêu cầu mới gọi API, đủ điều kiện thì nhận
+chứng chỉ và toast; lỗi chính sách thì báo lỗi, không báo đã cấp. Nếu tiến
+độ chuyển về đang học khi modal mở, xác nhận đó bị bỏ qua.
+
+**Kết quả và phạm vi:** đã kiểm thử hủy, xác nhận, bấm lặp, thay điều kiện,
+rời màn, lỗi mạng/Idempotency-Key và phản hồi QR/sao chép. Dùng provider giả
+cho các ca CERT để kiểm soát lỗi/thành công; không tạo hoặc thu hồi dữ liệu
+chứng chỉ thật trong lượt rà UX. Toàn nhóm Learning có 132 ca qua trong
+lượt chung, thêm một ca đổi điều kiện trong lúc xác nhận qua ở lượt CERT
+cuối: 133 ca khác nhau, không cộng trùng các ca chạy lại. TypeScript,
+ESLint và định dạng qua. Bàn giao theo commit CERT riêng trên Learning.
+
+## INS-03 - Ẩn dòng mã dưới tên học viên (05/12/2026)
+
+**Vị trí:** `src/features/learning/reports/learner-table.tsx`.
+Đã bỏ dòng Mã dưới tên ở bảng tiến độ học viên theo yêu cầu giao diện.
+Ví dụ: hàng Học viên thử Learning chỉ hiển thị tên ở ô học viên.
+Phần này thuộc đợt bàn giao INS-03 trên `feat/learning/progress` theo yêu cầu.
+
+## INS-03 - Phân biệt màu trạng thái khóa trong báo cáo (05/12/2026)
+
+**Vị trí:** `src/features/learning/reports/learner-table.tsx` và `reports.css`.
+Nhãn chưa bắt đầu dùng xám, đang học dùng xanh dương, đã hoàn thành dùng
+xanh lá; có nội dung cần học lại/cần học lại dùng cam. Màu lấy từ
+`progress.status` do API trả về, không suy trạng thái hoàn thành từ phần
+trăm bài học. Nhãn chữ vẫn hiển thị để nhận biết mà không phụ thuộc màu.
+Ví dụ: hai hàng 0% chưa bắt đầu và 100% đã hoàn thành có nhãn xám và xanh
+lá tương ứng. Hai thay đổi INS-03 này được bàn giao cùng nhau trong đợt
+push ngày 05/12/2026.
+
+## INS-09 - Biểu đồ hoàn thành bài dạng đường theo mẫu (05/12/2026)
+
+**Vị trí:** `src/features/learning/reports/report-charts.tsx`, component
+`LessonTrend`. Chuyển cột thành đường nối thẳng màu xanh và các điểm dữ
+liệu như ảnh tham chiếu Báo cáo do chủ dự án cung cấp. Mỗi điểm có tooltip
+ngày và số bài. Trục ngày có tối đa năm nhãn, luôn có ngày đầu và ngày cuối.
+Giữ dữ liệu API, cách bổ sung ngày 0, gộp khoảng dài và bảng số liệu dưới
+biểu đồ; tiêu đề bảng vẫn cố định khi cuộn.
+
+**Ví dụ:** nếu toàn khoảng chỉ có một lượt hoàn thành, đường nằm ở 0 vào
+các ngày còn lại và nhô lên đúng ngày có lượt đó; không tạo thêm dữ liệu
+để giống số liệu mẫu. Khoảng một ngày hiển thị một điểm ở giữa biểu đồ.
+
+Phần biểu đồ được đưa vào đợt bàn giao INS-09 ngày 05/12/2026 theo yêu cầu;
+giữ đúng nhánh `feat/learning/progress`, loại env và file AI agent.
+
+**Đối chiếu lại mẫu sau phản hồi:** bản đầu chỉ đổi cột sang đường, còn
+thừa tiêu đề và mô tả ở khu Hoạt động. Bản điều chỉnh dùng nhãn nhỏ Lượt
+hoàn thành ở trái, Phân bố tiến độ/Toàn khóa ở phải; số liệu mô tả vẫn có
+cho trình đọc màn hình. Dùng ResizeObserver đo vùng biểu đồ để giữ chiều
+cao khoảng 184px và chữ trục ổn định khi màn hình rộng, bỏ min-width gây
+cuộn ngang. Trục tung dùng các mốc nguyên phù hợp dữ liệu; đường/điểm xanh
+ngọc, phân bố dùng các sắc cùng màu như mẫu. Nút preset được chọn có nền
+xanh đậm/chữ trắng. Không tạo số liệu giả để sao chép dáng đường mẫu.
+
+Đã xem trực tiếp ảnh mẫu chủ dự án đính kèm để đối chiếu. Sau đó đã chụp
+biểu đồ web thật bằng Chrome và đặt cạnh mẫu trong bản đối chiếu bên dưới.
+
+## INS-06/09 - Dữ liệu thử hoạt động trải đều 30 ngày (05/12/2026)
+
+**Phạm vi:** thêm một khóa thử riêng trên backend đã deploy, không thay đổi
+khóa học thật hoặc dữ liệu tiến độ có sẵn. Khóa có tên Kiểm thử biểu đồ học
+tập · 30 ngày, mã `70b85d8a-fe92-4aeb-a4e3-bdd5ea30133a`, trạng thái DRAFT,
+thuộc giảng viên thử; dùng lại 105 tài khoản học viên giả lập có sẵn.
+
+**Vị trí dữ liệu và bằng chứng:** ngoài repository, trong
+`D:/lms/learning-fe-checks/2026-12-05/chart-data/`: `fixture.json`,
+`course-seed.cjs`, `learning-seed.cjs`, các kết quả seed và
+`api-verification.json`. Ảnh web `chart-comparison/web-chart.png`, ảnh mẫu
+gốc `chart-comparison/reference.png` và bản đối chiếu
+`chart-comparison/comparison.html` nằm cùng thư mục ngày kiểm tra.
+
+**Dữ liệu:** 8 bài đọc bắt buộc, 105 lượt ghi danh. Nhóm học viên lần lượt
+hoàn thành 1/8, 3/8, 5/8 và 8/8 bài; số người là 15, 22, 26 và 42.
+Tổng 547 lượt hoàn thành phân bổ trên đủ 30 ngày từ 06/11 đến 05/12/2026
+(UTC), mỗi ngày 10–28 lượt, vẫn giữ thứ tự học bài của từng học viên.
+Không thêm lượt quiz hoặc cấp chứng chỉ trong bộ này.
+
+**API và luồng:** mở trang Báo cáo với query `courseId` của khóa thử. FE
+gọi `GET /api/v1/learning/courses/{courseId}/statistics`,
+`GET /api/v1/learning/courses/{courseId}/analytics?fromAt=2026-11-06T00:00:00Z&toAt=2026-12-06T00:00:00Z`
+và `GET /api/v1/learning/courses/{courseId}/learners?page=1&limit=20`.
+Ví dụ: điểm ngày 08/11 hiện 17 lượt hoàn thành; đường biểu đồ nối số lượt
+thực tế của các ngày, còn phân bố bên phải đếm số học viên theo tiến độ.
+Đây là hai đại lượng khác nhau, không phải số học viên mới từng ngày.
+
+**Đối chiếu kết quả:** cả ba API trả 200; chuỗi số từng ngày khớp fixture,
+đủ 30 ngày, tổng 547 lượt. Thống kê trả 105 học viên, 42 hoàn thành (40%),
+tiến độ bài học trung bình 65,119%; phân bố khớp 15/22/26/42. Đã nhìn thấy
+biểu đồ lên xuống trên web và chụp lại; không dựng đường biểu đồ giả ở FE.
+
+**Đối chiếu hình ảnh:** web và mẫu có đường/điểm xanh, trục ngày, bộ chọn
+khoảng ngày và phân bố bên phải. Khi đặt cùng chiều rộng, khung web vẫn
+cao hơn mẫu và có thêm mục mở bảng số liệu; chưa khẳng định giống từng
+pixel. Dữ liệu thử không cần trùng số liệu của ảnh mẫu. Không chạy thêm
+test suite trong lượt tạo dữ liệu này. Source biểu đồ và tài liệu thuộc
+đợt bàn giao INS-09 trên `feat/learning/progress`; dữ liệu thử đã nằm trong
+database của khóa thử, các script seed và ảnh bằng chứng giữ ngoài Git.

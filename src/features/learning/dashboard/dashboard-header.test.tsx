@@ -107,7 +107,7 @@ it("PRG-05 no enrolments or remaining next step means no resume link", () => {
   data.dashboard.courses = [];
   data.nextCourse = null;
   const { rerender } = render(<DashboardHeader data={data} />);
-  expect(screen.getByText("Bạn chưa ghi danh khóa học nào.")).toBeVisible();
+  expect(screen.getByText("Bạn chưa nhập học khóa học nào.")).toBeVisible();
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
   data.dashboard.courses = [
     { ...dashboardFixture().courses[0], status: "COMPLETED", nextStep: null },

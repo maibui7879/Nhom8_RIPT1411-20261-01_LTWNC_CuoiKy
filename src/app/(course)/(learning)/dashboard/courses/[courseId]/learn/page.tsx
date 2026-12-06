@@ -51,7 +51,7 @@ async function LearningPage({
       <main className="page-status">
         <h1>Phiên bản nội dung chưa đồng bộ</h1>
         <p>
-          Giáo trình hiện tại khác phiên bản ghi danh. Vui lòng liên hệ giảng
+          Giáo trình hiện tại khác phiên bản nhập học. Vui lòng liên hệ giảng
           viên trước khi tiếp tục.
         </p>
         <Link href={paths.course(courseId)} className="page-status-action">
@@ -110,6 +110,7 @@ async function LearningPage({
     <CoursePlayer
       key={`${selected?.item.id ?? "empty"}:${progress.updatedAt}:${resume?.revision ?? 0}`}
       courseId={courseId}
+      courseInstructorId={course.instructorId}
       title={course.title}
       chapters={tree}
       progress={progress}

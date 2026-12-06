@@ -52,6 +52,7 @@ const icons = { VIDEO: PlayCircle, READING: FileText, QUIZ: ClipboardCheck };
 
 export function CoursePlayer({
   courseId,
+  courseInstructorId,
   title,
   chapters,
   progress,
@@ -62,6 +63,7 @@ export function CoursePlayer({
   instructor = false,
 }: {
   courseId: string;
+  courseInstructorId: string;
   title: string;
   chapters: ChapterTree[];
   progress: CourseProgress | null;
@@ -169,7 +171,7 @@ export function CoursePlayer({
   const singleVideo =
     currentLesson?.items.filter((entry) => entry.type === "VIDEO").length === 1;
   const lockMessages: Record<ChapterAccessReason, string> = {
-    ENROLLMENT_REQUIRED: "Bạn cần ghi danh để học chương này.",
+    ENROLLMENT_REQUIRED: "Bạn cần nhập học để học chương này.",
     COURSE_NOT_PUBLISHED: "Khóa học chưa được xuất bản.",
     PREVIOUS_CHAPTER_NOT_COMPLETED:
       "Hoàn thành các bài học và điều kiện kiểm tra của chương trước để mở chương này.",
@@ -658,6 +660,7 @@ export function CoursePlayer({
                       );
                     }}
                     courseId={courseId}
+                    courseInstructorId={courseInstructorId}
                     view={instructor ? "MANAGEMENT" : "LEARNING"}
                     lessonId={item!.lessonId}
                     title="Hỏi đáp bài học"

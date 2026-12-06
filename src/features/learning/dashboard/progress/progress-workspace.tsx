@@ -169,7 +169,7 @@ function Workspace({ viewerId, initialData }: Props) {
             aria-label="Tóm tắt tiến độ cá nhân"
           >
             <div>
-              <dt>Khóa đã ghi danh</dt>
+              <dt>Khóa đã nhập học</dt>
               <dd>{data.courses.length}</dd>
             </div>
             <div>
@@ -183,8 +183,8 @@ function Workspace({ viewerId, initialData }: Props) {
           </dl>
           {!data.courses.length ? (
             <section className="personal-progress-empty">
-              <h2>Bạn chưa ghi danh khóa học nào</h2>
-              <p>Tiến độ sẽ xuất hiện sau khi bạn ghi danh và bắt đầu học.</p>
+              <h2>Bạn chưa nhập học khóa học nào</h2>
+              <p>Tiến độ sẽ xuất hiện sau khi bạn nhập học và bắt đầu học.</p>
               <Link href={paths.courses}>Khám phá khóa học</Link>
             </section>
           ) : (

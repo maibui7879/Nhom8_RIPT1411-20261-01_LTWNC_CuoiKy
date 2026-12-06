@@ -3,17 +3,54 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeftRight, ChevronDown, LogOut, UserRound } from "lucide-react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import {
+  ArrowLeftRight,
+  Bell,
+  CircleHelp,
+  ChevronDown,
+  GraduationCap,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  UserRound,
+  X,
+} from "lucide-react";
 import type { AuthUser } from "@/lib/types";
-import { isNavigationActive, paths, roleLabels } from "@/route";
+import {
+  getDashboardHeaderNavigation,
+  getDashboardNavigation,
+  getDashboardRoute,
+  isNavigationActive,
+  paths,
+  roleLabels,
+} from "@/route";
 import { authService } from "@/services/auth.service";
 import { usersApi } from "@/features/users/api";
 import { useAuthStore } from "@/store/auth-store";
 import { toast } from "@/components/shared/toast";
 import { useAlertModal } from "@/components/modals/alert-modal";
 
-export function AccountMenu({ user }: { user: AuthUser }) {
+type RouteClickHandler = (
+  event: MouseEvent<HTMLAnchorElement>,
+  href: string,
+) => void;
+
+export function AccountMenu({
+  user,
+  onRouteClick,
+}: {
+  user: AuthUser;
+  onRouteClick?: RouteClickHandler;
+}) {
   const router = useRouter();
   const { confirm } = useAlertModal();
   const pathname = usePathname();
@@ -180,6 +217,25 @@ export function AccountMenu({ user }: { user: AuthUser }) {
           Hồ sơ tài khoản
         </Link>
 
+        {getDashboardHeaderNavigation(effectiveRole).map(
+          ({ title, href, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={
+                isNavigationActive(pathname, href) ? "page" : undefined
+              }
+              onClick={(event) => onRouteClick?.(event, href)}
+              onNavigate={close}
+            >
+              <Icon size={17} aria-hidden="true" />
+              {title}
+            </Link>
+          ),
+        )}
+
+        <div className="shell-account-menu-divider" />
+
         {/* Nút chuyển vai trò cho Giảng viên (Giảng viên <-> Học viên) */}
         {user.role === "INSTRUCTOR" && (
           <button
@@ -197,17 +253,32 @@ export function AccountMenu({ user }: { user: AuthUser }) {
 
         {/* Nút chuyển vai trò cho Admin (Quản trị <-> Học viên, không có quyền Giảng viên) */}
         {user.role === "ADMIN" && (
-          <button
-            type="button"
-            onClick={() =>
-              switchRole(effectiveRole === "STUDENT" ? "ADMIN" : "STUDENT")
-            }
-          >
-            <ArrowLeftRight size={17} aria-hidden="true" />
-            {effectiveRole === "STUDENT"
-              ? "Quay lại Trang Quản trị"
-              : "Chuyển sang Trang Học viên"}
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                switchRole(effectiveRole === "STUDENT" ? "ADMIN" : "STUDENT")
+              }
+            >
+              <ArrowLeftRight size={17} aria-hidden="true" />
+              {effectiveRole === "STUDENT"
+                ? "Quay lại Trang Quản trị"
+                : "Chuyển sang Trang Học viên"}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                switchRole(
+                  effectiveRole === "INSTRUCTOR" ? "ADMIN" : "INSTRUCTOR",
+                )
+              }
+            >
+              <ArrowLeftRight size={17} aria-hidden="true" />
+              {effectiveRole === "INSTRUCTOR"
+                ? "Quay lại Trang Quản trị"
+                : "Chuyển sang Trang Giảng viên"}
+            </button>
+          </>
         )}
 
         <div className="shell-account-menu-divider" />
@@ -223,5 +294,271 @@ export function AccountMenu({ user }: { user: AuthUser }) {
         </button>
       </nav>
     </details>
+  );
+}
+
+export function MainLayout({
+  children,
+  initialUser,
+}: {
+  children: ReactNode;
+  initialUser?: AuthUser;
+}) {
+  const router = useRouter();
+  const storedSession = useAuthStore((state) => state.session);
+  const loading = useAuthStore((state) => state.loading);
+  const session =
+    storedSession ?? (loading && initialUser ? { user: initialUser } : null);
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+  const mobileMenu = useRef<HTMLDialogElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const activeViewRole = useAuthStore((state) => state.activeViewRole);
+  const setActiveViewRole = useAuthStore((state) => state.setActiveViewRole);
+  const { confirm } = useAlertModal();
+  const role = session ? (activeViewRole ?? session.user.role) : null;
+  const navigation = getDashboardNavigation(role);
+
+  async function handleRouteClick(
+    event: MouseEvent<HTMLAnchorElement>,
+    href: string,
+  ) {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+
+    const requiredRoles = getDashboardRoute(href)?.roles;
+    const targetRole =
+      requiredRoles?.length === 1 ? requiredRoles[0] : undefined;
+    if (!session || !targetRole || targetRole === role) return;
+
+    event.preventDefault();
+    const accepted = await confirm({
+      title: "Bạn không có quyền truy cập",
+      message: `Bạn có muốn đổi sang vai trò ${roleLabels[targetRole]} không?`,
+      confirmLabel: "Đổi vai trò",
+      cancelLabel: "Ở lại",
+      variant: "warning",
+    });
+    if (!accepted) return;
+
+    const actualRole = session.user.role;
+    const canSwitch =
+      actualRole === "ADMIN" ||
+      (actualRole === "INSTRUCTOR" && targetRole === "STUDENT");
+    if (!canSwitch) {
+      await confirm({
+        title: "Không thể đổi vai trò",
+        message: `Tài khoản của bạn chưa phải ${roleLabels[targetRole]}.`,
+        confirmLabel: "Đã hiểu",
+        hideCancel: true,
+        variant: "danger",
+      });
+      return;
+    }
+
+    setActiveViewRole(targetRole);
+    router.push(href);
+    router.refresh();
+  }
+
+  useEffect(() => {
+    const focusSearch = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        const input =
+          searchInput.current ?? document.getElementById("course-search");
+        input?.focus();
+      }
+    };
+    window.addEventListener("keydown", focusSearch);
+    return () => window.removeEventListener("keydown", focusSearch);
+  }, []);
+
+  function sidebar(compact: boolean, mobile = false) {
+    return (
+      <>
+        <div className="shell-brand-row">
+          <Link
+            href={paths.dashboard}
+            className="shell-brand"
+            aria-label={
+              session
+                ? "Lumina LMS — Tổng quan"
+                : "Lumina LMS — Khám phá khóa học"
+            }
+            onClick={() => mobileMenu.current?.close()}
+          >
+            <span className="shell-brand-icon">
+              <GraduationCap aria-hidden="true" size={23} />
+            </span>
+            <span className={compact ? "sr-only" : "shell-brand-name"}>
+              Lumina<span>LMS</span>
+            </span>
+          </Link>
+          {mobile ? (
+            <button
+              type="button"
+              className="shell-icon-button"
+              aria-label="Đóng menu"
+              onClick={() => mobileMenu.current?.close()}
+            >
+              <X size={19} aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="shell-icon-button shell-collapse"
+              aria-label={compact ? "Mở rộng sidebar" : "Thu gọn sidebar"}
+              aria-expanded={!compact}
+              aria-controls="desktop-navigation"
+              onClick={() => setCollapsed(!collapsed)}
+            >
+              {compact ? (
+                <PanelLeftOpen size={17} aria-hidden="true" />
+              ) : (
+                <PanelLeftClose size={17} aria-hidden="true" />
+              )}
+            </button>
+          )}
+        </div>
+        <nav
+          id={mobile ? "mobile-navigation" : "desktop-navigation"}
+          aria-label={
+            mobile ? "Điều hướng trên điện thoại" : "Điều hướng chính"
+          }
+          className="shell-navigation"
+        >
+          <ul>
+            {navigation.map(({ title, href, icon: Icon }) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  className={`shell-nav-link ${isNavigationActive(pathname, href) ? "is-active" : ""}`}
+                  aria-current={
+                    isNavigationActive(pathname, href) ? "page" : undefined
+                  }
+                  title={compact ? title : undefined}
+                  onClick={(event) => {
+                    void handleRouteClick(event, href);
+                    if (!event.defaultPrevented) mobileMenu.current?.close();
+                  }}
+                >
+                  <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
+                  <span className={compact ? "sr-only" : ""}>{title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </>
+    );
+  }
+
+  if (!session) return null;
+
+  return (
+    <div className={`dashboard-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
+      <a href="#dashboard-content" className="shell-skip-link">
+        Đến nội dung chính
+      </a>
+      <aside className="shell-sidebar">{sidebar(collapsed)}</aside>
+      <dialog
+        ref={mobileMenu}
+        className="shell-mobile-dialog"
+        aria-label="Menu điều hướng"
+        onCancel={(event) => {
+          event.preventDefault();
+          mobileMenu.current?.close();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") mobileMenu.current?.close();
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) mobileMenu.current?.close();
+        }}
+      >
+        <div className="shell-mobile-sidebar">{sidebar(false, true)}</div>
+      </dialog>
+      <div className="shell-workspace">
+        <header className="shell-header">
+          <div className="shell-header-location">
+            <button
+              type="button"
+              className="shell-icon-button shell-mobile-trigger"
+              aria-label="Mở menu"
+              aria-haspopup="dialog"
+              onClick={() => mobileMenu.current?.showModal()}
+            >
+              <Menu size={21} aria-hidden="true" />
+            </button>
+            <form
+              role="search"
+              aria-label="Tìm kiếm khóa học"
+              className="shell-header-search"
+              action={paths.dashboard}
+              method="get"
+            >
+              <Search size={16} aria-hidden="true" />
+              <label htmlFor="header-course-search" className="sr-only">
+                Tìm khóa học
+              </label>
+              <input
+                ref={searchInput}
+                id="header-course-search"
+                name="search"
+                type="search"
+                placeholder="Tìm kiếm khóa học…"
+                maxLength={200}
+              />
+              <button type="submit" aria-label="Tìm khóa học">
+                <kbd>⌘ K</kbd>
+                <Search
+                  className="shell-search-submit-icon"
+                  size={15}
+                  aria-hidden="true"
+                />
+              </button>
+            </form>
+          </div>
+          <div className="shell-header-actions">
+            <details className="shell-help">
+              <summary aria-label="Trợ giúp">
+                <CircleHelp size={19} aria-hidden="true" />
+              </summary>
+              <div>
+                <strong>Trợ giúp</strong>
+                <p>
+                  Tìm kiếm khóa học từ thanh tìm kiếm. Đăng nhập bằng tài khoản
+                  học viên để nhập học và theo dõi việc học.
+                </p>
+              </div>
+            </details>
+            <>
+              <Link
+                href={paths.notifications}
+                className="shell-icon-button"
+                aria-label="Thông báo"
+              >
+                <Bell size={19} aria-hidden="true" />
+              </Link>
+              <span className="shell-header-divider" />
+              <AccountMenu
+                user={session.user}
+                onRouteClick={handleRouteClick}
+              />
+            </>
+          </div>
+        </header>
+        <main id="dashboard-content" tabIndex={-1} className="shell-content">
+          {children}
+        </main>
+      </div>
+    </div>
   );
 }

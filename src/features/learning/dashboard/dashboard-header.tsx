@@ -56,7 +56,7 @@ export function DashboardHeader({
                 <strong>{lessons} bài học bắt buộc</strong>.
               </>
             ) : (
-              "Bạn chưa ghi danh khóa học nào."
+              "Bạn chưa nhập học khóa học nào."
             )}
           </p>
         )}

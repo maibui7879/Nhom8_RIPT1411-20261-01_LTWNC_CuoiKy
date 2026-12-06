@@ -44,6 +44,7 @@ async function Management({
     <CoursePlayer
       key={`${course.id}:${selected?.item.id ?? "empty"}`}
       courseId={course.id}
+      courseInstructorId={course.instructorId}
       title={course.title}
       chapters={outline.chapters.map((chapter) => ({
         id: chapter.id,

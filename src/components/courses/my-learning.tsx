@@ -109,7 +109,7 @@ export function MyLearning({ courses }: { courses: MyCourse[] }) {
           <h2>
             {courses.length
               ? "Không tìm thấy khóa học phù hợp"
-              : "Bạn chưa ghi danh khóa học nào"}
+              : "Bạn chưa nhập học khóa học nào"}
           </h2>
           {courses.length ? (
             <button

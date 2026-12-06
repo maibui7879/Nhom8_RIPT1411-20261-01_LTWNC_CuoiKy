@@ -20,6 +20,7 @@ export interface NavigationItem {
   href: string;
   description: string;
   icon: LucideIcon;
+  isOnHeader?: boolean;
 }
 
 export interface DashboardRoute extends NavigationItem {
@@ -40,6 +41,7 @@ const overview: NavigationItem = {
   href: paths.dashboard,
   description: "Không gian làm việc của bạn.",
   icon: LayoutDashboard,
+  isOnHeader: true,
 };
 
 const navigationByRole: Record<UserRole, NavigationItem[]> = {
@@ -54,8 +56,9 @@ const navigationByRole: Record<UserRole, NavigationItem[]> = {
     {
       title: "Khóa học của tôi",
       href: "/dashboard/my-learning",
-      description: "Các khóa học bạn đã ghi danh.",
+      description: "Các khóa học bạn đã nhập học.",
       icon: BookOpen,
+      isOnHeader: true,
     },
     {
       title: "Bài kiểm tra",
@@ -89,6 +92,7 @@ const navigationByRole: Record<UserRole, NavigationItem[]> = {
       href: "/dashboard/instructor/courses",
       description: "Soạn giáo trình và theo dõi trạng thái duyệt khóa học.",
       icon: BookOpen,
+      isOnHeader: true,
     },
     {
       title: "Quản lý quiz",
@@ -116,6 +120,7 @@ const navigationByRole: Record<UserRole, NavigationItem[]> = {
       href: "/dashboard/admin/users",
       description: "Quản lý tài khoản và vai trò người dùng.",
       icon: Users,
+      isOnHeader: true,
     },
     {
       title: "Yêu cầu giảng viên",
@@ -130,9 +135,9 @@ const navigationByRole: Record<UserRole, NavigationItem[]> = {
       icon: ShieldCheck,
     },
     {
-      title: "Thống kê ghi danh",
+      title: "Thống kê nhập học",
       href: "/dashboard/admin/enrollments",
-      description: "Theo dõi lượt ghi danh khóa học.",
+      description: "Theo dõi lượt nhập học của khóa học.",
       icon: ChartNoAxesCombined,
     },
   ],
@@ -221,6 +226,16 @@ export function getDashboardNavigation(
 ): readonly DashboardRoute[] {
   return dashboardRoutes.filter((route) =>
     role ? route.sidebarRoles?.includes(role) : route.guestSidebar,
+  );
+}
+
+export function getDashboardHeaderNavigation(
+  role: UserRole | null,
+): readonly DashboardRoute[] {
+  if (!role) return [];
+
+  return getDashboardNavigation(role).filter(
+    (route) => route.isOnHeader === true,
   );
 }
 

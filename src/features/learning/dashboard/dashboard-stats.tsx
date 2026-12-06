@@ -21,7 +21,7 @@ export function DashboardStats({ data }: { data: LearningDashboardData }) {
       label: "Đang học",
       value: data.courses.filter((course) => course.status === "IN_PROGRESS")
         .length,
-      note: `${data.courses.length} khóa đã ghi danh`,
+      note: `${data.courses.length} khóa đã nhập học`,
       icon: BookOpen,
     },
     {
@@ -36,7 +36,7 @@ export function DashboardStats({ data }: { data: LearningDashboardData }) {
         (sum, course) => sum + course.completedRequiredLessons,
         0,
       ),
-      note: "Bài bắt buộc trong các khóa đã ghi danh",
+      note: "Bài bắt buộc trong các khóa đã nhập học",
       icon: LibraryBig,
     },
     {

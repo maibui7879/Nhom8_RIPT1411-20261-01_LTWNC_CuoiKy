@@ -19,7 +19,7 @@ const chapterLabels: Record<ChapterAccessStatus, string> = {
   COMPLETED: "Đã hoàn thành",
 };
 const chapterReasons: Record<ChapterAccessReason, string> = {
-  ENROLLMENT_REQUIRED: "Bạn cần ghi danh để học chương này.",
+  ENROLLMENT_REQUIRED: "Bạn cần nhập học để học chương này.",
   COURSE_NOT_PUBLISHED: "Khóa học chưa được xuất bản.",
   PREVIOUS_CHAPTER_NOT_COMPLETED: "Cần hoàn thành điều kiện của chương trước.",
   PREREQUISITE_NOT_COMPLETED: "Cần hoàn thành điều kiện tiên quyết.",
@@ -80,7 +80,7 @@ export function ProgressDetail({
       </dl>
       <p className="personal-progress-condition">
         {needsReview
-          ? "Nội dung khóa học đã thay đổi. Bạn cần học lại những phần được yêu cầu theo phiên bản ghi danh."
+          ? "Nội dung khóa học đã thay đổi. Bạn cần học lại những phần được yêu cầu theo phiên bản nhập học."
           : course.status === "COMPLETED"
             ? "Bạn đã đáp ứng điều kiện hoàn thành khóa học."
             : course.lessonProgressPercent === 100 && pending > 0

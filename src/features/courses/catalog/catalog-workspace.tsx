@@ -17,10 +17,12 @@ import "./catalog.css";
 
 type Props = {
   initialData?: PageData<Course>;
+  initialRecommendations?: Course[];
   initialQuery: CourseQuery;
   initialError?: boolean;
   basePath: string;
   headingLevel?: 1 | 2;
+  courseHref?: (courseId: string) => string;
 };
 
 const key = (basePath: string, query: CourseQuery) =>
@@ -49,10 +51,12 @@ export function CatalogWorkspace(props: Props) {
 
 function Workspace({
   initialData,
+  initialRecommendations,
   initialQuery,
   initialError,
   basePath,
   headingLevel,
+  courseHref,
 }: Props) {
   const search = useSearchParams();
   const query = getCatalogQuery(Object.fromEntries(search.entries()));
@@ -98,6 +102,7 @@ function Workspace({
   return (
     <CatalogView
       courses={result.data?.courses}
+      recommendations={initialRecommendations}
       query={query}
       resultsQuery={result.data?.query}
       basePath={basePath}
@@ -108,6 +113,7 @@ function Workspace({
       }
       onNavigate={navigate}
       onRetry={() => void result.refetch()}
+      courseHref={courseHref}
     />
   );
 }

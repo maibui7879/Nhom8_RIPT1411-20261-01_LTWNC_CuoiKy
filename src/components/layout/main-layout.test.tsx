@@ -2,6 +2,7 @@ import {
   cleanup,
   render as renderUI,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -25,6 +26,7 @@ vi.mock("next/navigation", () => ({
 function signIn(role: UserRole) {
   useAuthStore.setState({
     loading: false,
+    activeViewRole: role,
     session: {
       user: {
         id: "user-1",
@@ -36,10 +38,20 @@ function signIn(role: UserRole) {
   });
 }
 
-beforeEach(() => useAuthStore.setState({ session: null, loading: false }));
+beforeEach(() =>
+  useAuthStore.setState({
+    session: null,
+    loading: false,
+    activeViewRole: null,
+  }),
+);
 afterEach(() => {
   cleanup();
-  useAuthStore.setState({ session: null, loading: false });
+  useAuthStore.setState({
+    session: null,
+    loading: false,
+    activeViewRole: null,
+  });
   vi.restoreAllMocks();
 });
 
@@ -109,6 +121,25 @@ describe("Dashboard role navigation", () => {
     expect(
       nav.queryByRole("link", { name: "Quản lý người dùng" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("updates the sidebar when an instructor switches to the student view", async () => {
+    signIn("INSTRUCTOR");
+    render(<MainLayout>Trang học viên</MainLayout>);
+    const nav = within(
+      screen.getByRole("navigation", { name: "Điều hướng chính" }),
+    );
+
+    useAuthStore.getState().setActiveViewRole("STUDENT");
+
+    await waitFor(() => {
+      expect(
+        nav.getByRole("link", { name: "Khóa học của tôi" }),
+      ).toBeInTheDocument();
+      expect(
+        nav.queryByRole("link", { name: "Quản lý khóa học" }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("shows administration without student and instructor menus", () => {

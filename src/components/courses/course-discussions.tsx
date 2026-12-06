@@ -46,6 +46,7 @@ type DiscussionChapter = {
 const emptyChapters: DiscussionChapter[] = [];
 export function CourseDiscussions({
   courseId,
+  courseInstructorId,
   lessonId,
   title = "Thảo luận khóa học",
   moderator = false,
@@ -56,6 +57,7 @@ export function CourseDiscussions({
   chapters = emptyChapters,
 }: {
   courseId: string;
+  courseInstructorId?: string;
   lessonId?: string;
   title?: string;
   moderator?: boolean;
@@ -634,6 +636,7 @@ export function CourseDiscussions({
                     <DiscussionAuthor
                       key={row.authorId}
                       userId={row.authorId}
+                      courseInstructorId={courseInstructorId}
                     />
                     <time dateTime={row.createdAt}>
                       <Clock3 size={12} aria-hidden="true" />

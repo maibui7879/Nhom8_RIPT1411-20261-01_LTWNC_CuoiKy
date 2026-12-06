@@ -35,7 +35,7 @@ it("asks guests to log in with a return URL without attempting enrollment", () =
   session(null);
   render(<EnrollButton courseId="course-1" />);
   expect(
-    screen.getByRole("link", { name: "Đăng nhập để ghi danh" }),
+    screen.getByRole("link", { name: "Đăng nhập để nhập học" }),
   ).toHaveAttribute("href", loginForCourse("course-1"));
   expect(courseService.enrollInCourse).not.toHaveBeenCalled();
 });
@@ -55,16 +55,16 @@ it("enrolls only after a signed-in student confirms", async () => {
   expect(courseService.enrollInCourse).not.toHaveBeenCalled();
   await userEvent
     .setup()
-    .click(screen.getByRole("button", { name: "Ghi danh khóa học" }));
+    .click(screen.getByRole("button", { name: "Nhập học khóa học" }));
   expect(await screen.findByRole("status")).toHaveTextContent(
-    "Bạn đã ghi danh khóa học này.",
+    "Bạn đã nhập học khóa học này.",
   );
   expect(courseService.enrollInCourse).toHaveBeenCalledExactlyOnceWith(
     "course-1",
   );
   expect(confirm).toHaveBeenNthCalledWith(
     1,
-    expect.objectContaining({ title: "Xác nhận ghi danh" }),
+    expect.objectContaining({ title: "Xác nhận nhập học" }),
   );
   expect(confirm).toHaveBeenNthCalledWith(
     2,
@@ -78,7 +78,7 @@ it("does not enroll when the confirmation is cancelled", async () => {
   render(<EnrollButton courseId="course-1" />);
   await userEvent
     .setup()
-    .click(screen.getByRole("button", { name: "Ghi danh khóa học" }));
+    .click(screen.getByRole("button", { name: "Nhập học khóa học" }));
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(courseService.enrollInCourse).not.toHaveBeenCalled();
   expect(push).not.toHaveBeenCalled();
@@ -98,7 +98,7 @@ it("navigates to learning only when the student chooses to start", async () => {
   render(<EnrollButton courseId="course-1" />);
   await userEvent
     .setup()
-    .click(screen.getByRole("button", { name: "Ghi danh khóa học" }));
+    .click(screen.getByRole("button", { name: "Nhập học khóa học" }));
   await waitFor(() =>
     expect(push).toHaveBeenCalledExactlyOnceWith(
       "/dashboard/courses/course-1/learn",
@@ -110,14 +110,14 @@ it("shows enrollment errors without opening a success confirmation", async () =>
   session("STUDENT");
   confirm.mockResolvedValueOnce(true);
   vi.mocked(courseService.enrollInCourse).mockRejectedValueOnce(
-    new Error("Không thể ghi danh"),
+    new Error("Không thể nhập học"),
   );
   render(<EnrollButton courseId="course-1" />);
   await userEvent
     .setup()
-    .click(screen.getByRole("button", { name: "Ghi danh khóa học" }));
+    .click(screen.getByRole("button", { name: "Nhập học khóa học" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Không thể ghi danh",
+    "Không thể nhập học",
   );
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(push).not.toHaveBeenCalled();
@@ -129,7 +129,7 @@ it.each(["INSTRUCTOR", "ADMIN"] as const)(
     session(role);
     render(<EnrollButton courseId="course-1" instructorId="another-user" />);
     expect(
-      screen.getByRole("button", { name: "Ghi danh khóa học" }),
+      screen.getByRole("button", { name: "Nhập học khóa học" }),
     ).toBeEnabled();
     expect(courseService.enrollInCourse).not.toHaveBeenCalled();
   },

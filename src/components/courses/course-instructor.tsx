@@ -1,10 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { UserRound } from "lucide-react";
 import { usersApi } from "@/features/users/api";
 import type { PublicUserProfile } from "@/lib/contracts/identity";
+import { paths } from "@/route/paths";
 
 // Share only in-flight requests: cards by the same author make one request.
 const requests = new Map<string, Promise<PublicUserProfile>>();
@@ -62,29 +64,37 @@ export function CourseInstructor({ instructorId }: { instructorId: string }) {
         name ? `Giảng viên: ${name}` : "Thông tin giảng viên chưa khả dụng"
       }
     >
-      <span className="course-instructor-avatar" aria-hidden="true">
-        {validAvatar ? (
-          <Image
-            src={avatar}
-            alt=""
-            width={32}
-            height={32}
-            unoptimized
-            onError={() => setFailedImage(avatar)}
-          />
-        ) : (
-          initials || <UserRound size={17} />
-        )}
-      </span>
-      <span className="course-instructor-copy">
-        <small>Giảng viên</small>
-        <span>
-          {name ||
-            (result?.id === instructorId
-              ? "Chưa tải được thông tin"
-              : "Đang tải…")}
+      <Link
+        className="course-instructor-link"
+        href={paths.userProfile(instructorId)}
+        aria-label={
+          name ? `Xem hồ sơ giảng viên ${name}` : "Xem hồ sơ giảng viên"
+        }
+      >
+        <span className="course-instructor-avatar" aria-hidden="true">
+          {validAvatar ? (
+            <Image
+              src={avatar}
+              alt=""
+              width={32}
+              height={32}
+              unoptimized
+              onError={() => setFailedImage(avatar)}
+            />
+          ) : (
+            initials || <UserRound size={17} />
+          )}
         </span>
-      </span>
+        <span className="course-instructor-copy">
+          <small>Giảng viên</small>
+          <span>
+            {name ||
+              (result?.id === instructorId
+                ? "Chưa tải được thông tin"
+                : "Đang tải…")}
+          </span>
+        </span>
+      </Link>
     </div>
   );
 }

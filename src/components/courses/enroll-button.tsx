@@ -28,17 +28,17 @@ export function EnrollButton({
   if (!user)
     return (
       <Link href={loginForCourse(courseId)} className="shell-sign-in">
-        Đăng nhập để ghi danh
+        Đăng nhập để nhập học
       </Link>
     );
   if (instructorId?.toLowerCase() === user.id.toLowerCase())
-    return <p>Bạn không thể ghi danh khóa học do mình tạo.</p>;
+    return <p>Bạn không thể nhập học khóa học do mình tạo.</p>;
   if (user.status === "INACTIVE")
-    return <p>Tài khoản chưa hoạt động không thể ghi danh.</p>;
+    return <p>Tài khoản chưa hoạt động không thể nhập học.</p>;
   if (enrolledUserId === user.id)
     return (
       <div>
-        <p role="status">Bạn đã ghi danh khóa học này.</p>
+        <p role="status">Bạn đã nhập học khóa học này.</p>
         <Link className="course-action" href={paths.learn(courseId)}>
           Vào học
         </Link>
@@ -58,9 +58,9 @@ export function EnrollButton({
           lock.current = true;
           try {
             const accepted = await confirm({
-              title: "Xác nhận ghi danh",
-              message: "Bạn muốn ghi danh khóa học này?",
-              confirmLabel: "Ghi danh",
+              title: "Xác nhận nhập học",
+              message: "Bạn muốn nhập học khóa học này?",
+              confirmLabel: "Nhập học",
               cancelLabel: "Hủy",
             });
             if (!accepted) return;
@@ -81,8 +81,8 @@ export function EnrollButton({
             setPending(false);
             const startLearning = await confirm({
               title: alreadyEnrolled
-                ? "Bạn đã ghi danh khóa học này"
-                : "Ghi danh thành công",
+                ? "Bạn đã nhập học khóa học này"
+                : "Nhập học thành công",
               message: "Bạn muốn vào học ngay?",
               variant: "success",
               confirmLabel: "Học ngay",
@@ -96,7 +96,7 @@ export function EnrollButton({
               setError(
                 cause instanceof Error
                   ? cause.message
-                  : "Không thể ghi danh. Vui lòng thử lại.",
+                  : "Không thể nhập học. Vui lòng thử lại.",
               );
           } finally {
             lock.current = false;
@@ -111,7 +111,7 @@ export function EnrollButton({
             aria-hidden="true"
           />
         )}
-        {pending ? "Đang ghi danh…" : "Ghi danh khóa học"}
+        {pending ? "Đang nhập học…" : "Nhập học khóa học"}
       </button>
       {error && (
         <p role="alert" className="auth-error mt-3">

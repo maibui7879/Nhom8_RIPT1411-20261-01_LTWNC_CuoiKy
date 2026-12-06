@@ -243,8 +243,8 @@ async function Overview({ params }: { params: Promise<{ courseId: string }> }) {
               {outline &&
               (user.role === "STUDENT" || staffEnrolled) &&
               !ownCourse
-                ? "Bạn đã ghi danh"
-                : "Ghi danh khóa học"}
+                ? "Bạn đã nhập học"
+                : "Nhập học khóa học"}
             </h2>
             {outline &&
             (user.role === "STUDENT" || staffEnrolled) &&

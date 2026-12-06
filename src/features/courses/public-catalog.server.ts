@@ -1,0 +1,25 @@
+import "server-only";
+
+import { cacheLife } from "next/cache";
+import { apiRequest } from "@/lib/api-client";
+import type { ApiResponse, Course, CourseQuery, PageData } from "@/lib/types";
+
+export async function loadPublicCourses(query: CourseQuery) {
+  "use cache";
+  cacheLife({ revalidate: 300, expire: 3600 });
+  const response = await apiRequest<ApiResponse<PageData<Course>>>(
+    "/api/v1/courses",
+    { query, cache: "force-cache" },
+  );
+  return response.data;
+}
+
+export async function loadPublicCourse(courseId: string) {
+  "use cache";
+  cacheLife({ revalidate: 300, expire: 3600 });
+  const response = await apiRequest<ApiResponse<Course>>(
+    `/api/v1/courses/${encodeURIComponent(courseId)}`,
+    { cache: "force-cache" },
+  );
+  return response.data;
+}

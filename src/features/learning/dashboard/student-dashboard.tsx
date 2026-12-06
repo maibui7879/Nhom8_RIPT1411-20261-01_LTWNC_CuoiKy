@@ -102,7 +102,7 @@ export async function StudentDashboard({
               <p>
                 {allCompleted
                   ? "Bạn có thể xem lại nội dung đã học hoặc chọn một khóa học mới."
-                  : "Ghi danh một khóa học để lưu tiến độ và tiếp tục học tại đây."}
+                  : "Nhập học một khóa học để lưu tiến độ và tiếp tục học tại đây."}
               </p>
               <Link
                 className="learning-dashboard-textAction"

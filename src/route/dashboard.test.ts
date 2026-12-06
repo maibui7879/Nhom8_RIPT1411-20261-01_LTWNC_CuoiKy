@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canAccessDashboardRoute,
+  getDashboardHeaderNavigation,
   getDashboardNavigation,
   getDashboardRoute,
   isNavigationActive,
@@ -67,5 +68,18 @@ describe("Shared route access configuration", () => {
       ),
     ).toBe(false);
     expect(isNavigationActive(paths.profile, paths.dashboard)).toBe(false);
+  });
+
+  it("exposes only important role routes in the header dropdown", () => {
+    expect(getDashboardHeaderNavigation(null)).toEqual([]);
+    expect(
+      getDashboardHeaderNavigation("STUDENT").map((route) => route.href),
+    ).toEqual([paths.dashboard, paths.myLearning]);
+    expect(
+      getDashboardHeaderNavigation("INSTRUCTOR").map((route) => route.href),
+    ).toEqual([paths.dashboard, "/dashboard/instructor/courses"]);
+    expect(
+      getDashboardHeaderNavigation("ADMIN").map((route) => route.href),
+    ).toEqual([paths.dashboard, "/dashboard/admin/users"]);
   });
 });
