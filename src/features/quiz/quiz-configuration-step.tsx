@@ -18,7 +18,8 @@ type Props = {
   error: string | null;
   onBack: () => void;
   onCreate: (values: QuizConfigurationValues) => Promise<unknown>;
-  variant?: "standalone" | "course";
+  variant?: "standalone" | "course" | "edit";
+  submitLabel?: string;
   disabled?: boolean;
   onDirty?: () => void;
   status?: ReactNode;
@@ -39,6 +40,7 @@ export function QuizConfigurationStep({
   onDirty,
   status,
   actions,
+  submitLabel,
 }: Props) {
   const {
     register,
@@ -72,7 +74,7 @@ export function QuizConfigurationStep({
       aria-labelledby="quiz-config-title"
     >
       <h2 id="quiz-config-title">
-        {variant === "course" ? "Cấu hình Quiz" : "Tạo quiz"}
+        {variant !== "standalone" ? "Cấu hình Quiz" : "Tạo quiz"}
       </h2>
       {variant === "standalone" && <QuizStepper step={2} />}
       <div
@@ -85,7 +87,7 @@ export function QuizConfigurationStep({
         </p>
         {location.revisionId && (
           <p>
-            {variant === "course"
+            {variant !== "standalone"
               ? "Đang sử dụng bản sửa giáo trình hiện tại."
               : "Đang sử dụng bản sửa giáo trình đã chọn ở bước 1."}
           </p>
@@ -220,9 +222,8 @@ export function QuizConfigurationStep({
           <button type="submit" className="course-action" disabled={locked}>
             {pending
               ? "Đang xử lý…"
-              : createdQuizId
-                ? "Đã tạo Quiz nháp"
-                : "Tạo Quiz nháp"}
+              : (submitLabel ??
+                (createdQuizId ? "Đã tạo Quiz nháp" : "Tạo Quiz nháp"))}
           </button>
         </div>
       </form>

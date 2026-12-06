@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { requireUser } from "@/lib/require-user";
 import { QuizManagement } from "@/features/quiz/quiz-management";
+import { paths } from "@/route/paths";
 
 export const metadata = { title: "Quản lý quiz" };
 
 async function Content() {
-  await requireUser("/dashboard/instructor/quizzes", ["INSTRUCTOR"]);
+  await requireUser(paths.instructorQuizzes, ["INSTRUCTOR"]);
   return <QuizManagement />;
 }
 

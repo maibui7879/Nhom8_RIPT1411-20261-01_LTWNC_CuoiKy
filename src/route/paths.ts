@@ -13,6 +13,8 @@ export const paths = {
   instructorCourses: "/dashboard/instructor/courses",
   instructorQuizzes: "/dashboard/instructor/quizzes",
   newQuiz: "/dashboard/instructor/quizzes/new",
+  editQuiz: (quizId: string) =>
+    `/dashboard/instructor/quizzes/${encodeURIComponent(quizId)}/edit`,
   manageCourse: (courseId: string, itemId?: string) =>
     `/dashboard/instructor/courses/${encodeURIComponent(courseId)}${itemId ? `?item=${encodeURIComponent(itemId)}` : ""}`,
   courseApprovals: "/dashboard/admin/course-approvals",

@@ -39,6 +39,21 @@ export type QuizData = CreateQuizRequest & {
   assessmentVersion: number;
   version: number;
 };
+export interface InstructorQuizListItemData {
+  id: Uuid;
+  title: string;
+  courseId: Uuid;
+  chapterId: Uuid;
+  lessonId: Uuid | null;
+  questionCount: number;
+  status: QuizStatus;
+  createdAt: string;
+  policy: QuizPolicy;
+}
+export interface InstructorQuizQuery extends PageQuery {
+  search?: string;
+  courseId?: Uuid;
+}
 export interface ChoiceData {
   id: Uuid;
   text: string;
