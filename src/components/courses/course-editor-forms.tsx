@@ -370,6 +370,8 @@ export function LearningItemForm({
   onDirty,
   onBusy,
   onCancel,
+  onCreateQuiz,
+  initialType = "VIDEO",
 }: {
   courseId: string;
   revisionId?: string;
@@ -379,8 +381,12 @@ export function LearningItemForm({
   onDirty: () => void;
   onBusy: (busy: boolean) => void;
   onCancel: () => void;
+  onCreateQuiz?: () => void;
+  initialType?: "VIDEO" | "READING";
 }) {
-  const [type, setType] = useState<LearningItem["type"]>(item?.type ?? "VIDEO");
+  const [type, setType] = useState<LearningItem["type"]>(
+    item?.type ?? initialType,
+  );
   const [videoUrl, setVideoUrl] = useState(
     item?.type === "VIDEO" ? item.videoUrl : "",
   );
@@ -488,14 +494,20 @@ export function LearningItemForm({
             <button
               type="button"
               key={value}
-              disabled={value === "QUIZ" && item?.type !== "QUIZ"}
+              disabled={
+                value === "QUIZ" && item?.type !== "QUIZ" && !onCreateQuiz
+              }
               title={
-                value === "QUIZ" && item?.type !== "QUIZ"
+                value === "QUIZ" && item?.type !== "QUIZ" && !onCreateQuiz
                   ? "Trình soạn quiz chưa được tích hợp."
                   : undefined
               }
               aria-pressed={type === value}
               onClick={() => {
+                if (value === "QUIZ" && !item && onCreateQuiz) {
+                  onCreateQuiz();
+                  return;
+                }
                 setType(value);
                 onDirty();
               }}
@@ -505,7 +517,7 @@ export function LearningItemForm({
             </button>
           ))}
         </div>
-        {item?.type !== "QUIZ" && type !== "READING" && (
+        {!onCreateQuiz && item?.type !== "QUIZ" && type !== "READING" && (
           <p className="editor-field-help">
             Thêm quiz sẽ khả dụng khi trình soạn quiz được tích hợp vào bài học.
           </p>

@@ -22,8 +22,11 @@ export type CurriculumSelection =
         | "item"
         | "new-item"
         | "new-lesson"
-        | "chapter-policy";
+        | "chapter-policy"
+        | "chapter-quiz"
+        | "lesson-quiz";
       id: string;
+      contentType?: "VIDEO" | "READING";
     };
 
 function Tools({ title, children }: { title: string; children: ReactNode }) {
@@ -274,12 +277,12 @@ export function CourseCurriculumTree({
                 </button>
                 <button
                   type="button"
-                  className={`curriculum-add ${active("chapter-policy", chapter.id) ? "is-active" : ""}`}
+                  className={`curriculum-add ${active("chapter-quiz", chapter.id) ? "is-active" : ""}`}
                   disabled={navigationBusy}
                   onClick={() =>
-                    onSelect({ type: "chapter-policy", id: chapter.id })
+                    onSelect({ type: "chapter-quiz", id: chapter.id })
                   }
-                  title="Cấu hình bài kiểm tra và điều kiện hoàn thành chương"
+                  title="Cấu hình Quiz của chương"
                 >
                   <ClipboardCheck size={16} aria-hidden="true" />
                   {chapter.endSectionQuiz

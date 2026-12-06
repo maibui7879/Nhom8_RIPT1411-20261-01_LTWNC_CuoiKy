@@ -1,6 +1,8 @@
 "use client";
 
 import { useWatch, type UseFormReturn } from "react-hook-form";
+import type { ReactNode } from "react";
+import "./quiz-management.css";
 import { QuizStepper } from "./quiz-stepper";
 import type {
   QuizConfigurationValues,
@@ -15,7 +17,12 @@ type Props = {
   creationUncertain: boolean;
   error: string | null;
   onBack: () => void;
-  onCreate: (values: QuizConfigurationValues) => Promise<void>;
+  onCreate: (values: QuizConfigurationValues) => Promise<unknown>;
+  variant?: "standalone" | "course";
+  disabled?: boolean;
+  onDirty?: () => void;
+  status?: ReactNode;
+  actions?: ReactNode;
 };
 
 export function QuizConfigurationStep({
@@ -27,6 +34,11 @@ export function QuizConfigurationStep({
   error,
   onBack,
   onCreate,
+  variant = "standalone",
+  disabled = false,
+  onDirty,
+  status,
+  actions,
 }: Props) {
   const {
     register,
@@ -36,7 +48,7 @@ export function QuizConfigurationStep({
     formState: { errors },
   } = form;
   const quizType = useWatch({ control, name: "quizType" });
-  const locked = pending || !!createdQuizId || creationUncertain;
+  const locked = disabled || pending || !!createdQuizId || creationUncertain;
   const fieldError = (name: keyof QuizConfigurationValues) =>
     errors[name] ? (
       <span
@@ -53,9 +65,16 @@ export function QuizConfigurationStep({
   });
 
   return (
-    <section className="quiz-create-panel" aria-labelledby="quiz-config-title">
-      <h2 id="quiz-config-title">Tạo quiz</h2>
-      <QuizStepper step={2} />
+    <section
+      className={
+        variant === "course" ? "course-quiz-panel" : "quiz-create-panel"
+      }
+      aria-labelledby="quiz-config-title"
+    >
+      <h2 id="quiz-config-title">
+        {variant === "course" ? "Cấu hình Quiz" : "Tạo quiz"}
+      </h2>
+      {variant === "standalone" && <QuizStepper step={2} />}
       <div
         className="quiz-configuration-location"
         aria-label="Vị trí Quiz đã chọn"
@@ -65,16 +84,25 @@ export function QuizConfigurationStep({
           {location.lessonTitle ?? "Cuối chương"}
         </p>
         {location.revisionId && (
-          <p>Đang sử dụng bản sửa giáo trình đã chọn ở bước 1.</p>
+          <p>
+            {variant === "course"
+              ? "Đang sử dụng bản sửa giáo trình hiện tại."
+              : "Đang sử dụng bản sửa giáo trình đã chọn ở bước 1."}
+          </p>
         )}
       </div>
       <form
-        className="quiz-location-form"
+        className={
+          variant === "course"
+            ? "editor-form course-quiz-configuration"
+            : "quiz-location-form"
+        }
         onSubmit={handleSubmit(onCreate)}
+        onChange={onDirty}
         noValidate
         aria-busy={pending}
       >
-        <h3>Bước 2: Cấu hình Quiz</h3>
+        {variant === "standalone" && <h3>Bước 2: Cấu hình Quiz</h3>}
         <fieldset className="quiz-configuration-fields" disabled={locked}>
           <label className="quiz-field">
             Tiêu đề Quiz
@@ -175,10 +203,12 @@ export function QuizConfigurationStep({
             {error}
           </p>
         )}
-        {createdQuizId && (
+        {status}
+        {variant === "standalone" && createdQuizId && (
           <p role="status">Đã tạo Quiz nháp. Cấu hình và vị trí đã được lưu.</p>
         )}
         <div className="quiz-form-actions">
+          {actions}
           <button
             type="button"
             className="instructor-secondary-action"

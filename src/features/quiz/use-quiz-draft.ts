@@ -12,14 +12,25 @@ import {
   type SelectedQuizLocation,
 } from "./quiz-configuration";
 
-export function useQuizDraft() {
+type DraftState = { createdQuiz: QuizData | null; creationUncertain: boolean };
+type Options = {
+  initialQuiz?: QuizData | null;
+  initialUncertain?: boolean;
+  onStateChange?: (state: DraftState) => void;
+};
+
+export function useQuizDraft(options: Options = {}) {
   const { confirm } = useAlertModal();
   const busy = useRef(false);
-  const created = useRef<QuizData | null>(null);
-  const uncertain = useRef(false);
+  const created = useRef<QuizData | null>(options.initialQuiz ?? null);
+  const uncertain = useRef(options.initialUncertain ?? false);
   const [pending, setPending] = useState(false);
-  const [createdQuiz, setCreatedQuiz] = useState<QuizData | null>(null);
-  const [creationUncertain, setCreationUncertain] = useState(false);
+  const [createdQuiz, setCreatedQuiz] = useState<QuizData | null>(
+    options.initialQuiz ?? null,
+  );
+  const [creationUncertain, setCreationUncertain] = useState(
+    options.initialUncertain ?? false,
+  );
   const [error, setError] = useState<string | null>(null);
 
   async function createDraft(
@@ -40,14 +51,26 @@ export function useQuizDraft() {
         cancelLabel: "Hủy",
       });
       if (!accepted) return;
+      // Persist an uncertain marker before dispatch when used inside Course.
+      options.onStateChange?.({ createdQuiz: null, creationUncertain: true });
       sent = true;
       const { data } = await quizApi.create(payload);
-      if (!data?.id || data.status !== "DRAFT")
+      if (
+        !data?.id ||
+        data.status !== "DRAFT" ||
+        data.courseId !== payload.courseId ||
+        data.chapterId !== payload.chapterId ||
+        data.lessonId !== payload.lessonId ||
+        data.placement !== payload.placement ||
+        (data.revisionId ?? null) !== (payload.revisionId ?? null)
+      )
         throw new Error("Phản hồi tạo Quiz không hợp lệ.");
       // Preserve the server's ID and versions unchanged for question authoring.
       created.current = data;
       setCreatedQuiz(data);
+      options.onStateChange?.({ createdQuiz: data, creationUncertain: false });
       toast.success("Đã tạo Quiz nháp.");
+      return data;
     } catch (cause) {
       const definiteRejection =
         cause instanceof ApiClientError &&
@@ -55,6 +78,11 @@ export function useQuizDraft() {
         cause.status < 500 &&
         cause.status !== 408;
       const unknownOutcome = sent && !definiteRejection;
+      if (sent)
+        options.onStateChange?.({
+          createdQuiz: null,
+          creationUncertain: unknownOutcome,
+        });
       if (unknownOutcome) {
         // POST create has no backend idempotency. Never automatically resend
         // after an ambiguous network/server failure that may have committed.

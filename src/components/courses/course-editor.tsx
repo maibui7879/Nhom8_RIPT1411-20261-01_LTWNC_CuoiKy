@@ -8,6 +8,7 @@ import { ApiClientError } from "@/lib/api-client";
 import { paths } from "@/route/paths";
 import { toast } from "@/components/shared/toast";
 import { CourseCompletionForm } from "./course-completion-form";
+import { CourseQuizDraft, type CourseQuizRecovery } from "./course-quiz-draft";
 import {
   CourseCurriculumTree,
   type CurriculumSelection,
@@ -54,6 +55,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const busy = useRef(false);
+  const [quizRecovery] = useState<CourseQuizRecovery>(() => new Map());
   const { course, outline, revision } = data;
   const status = revision?.status ?? course.status;
   const editable = ["DRAFT", "REJECTED"].includes(status);
@@ -476,8 +478,65 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
               </button>
             </div>
           )}
+          {(selection.type === "chapter-quiz" ||
+            selection.type === "lesson-quiz") &&
+            contextChapter && (
+              <CourseQuizDraft
+                key={`${revision?.id ?? course.id}:${selection.type}:${selectedId}`}
+                location={{
+                  courseId: course.id,
+                  courseTitle: course.title,
+                  chapterId: contextChapter.id,
+                  chapterTitle: contextChapter.title,
+                  placement:
+                    selection.type === "lesson-quiz" ? "LESSON" : "SECTION_END",
+                  lessonId:
+                    selection.type === "lesson-quiz"
+                      ? (contextLesson?.id ?? null)
+                      : null,
+                  lessonTitle:
+                    selection.type === "lesson-quiz"
+                      ? (contextLesson?.title ?? null)
+                      : null,
+                  revisionId: revision?.id ?? null,
+                }}
+                instructorId={course.instructorId}
+                linkedQuizId={
+                  selection.type === "chapter-quiz"
+                    ? contextChapter.endSectionQuiz?.quizId
+                    : undefined
+                }
+                recovery={quizRecovery}
+                disabled={disabled}
+                onBusy={setUploading}
+                onDirty={() => setDirty(true)}
+                onBack={() =>
+                  void select({
+                    type:
+                      selection.type === "lesson-quiz" ? "lesson" : "chapter",
+                    id: selectedId,
+                  })
+                }
+                onContentType={
+                  selection.type === "lesson-quiz"
+                    ? (contentType) =>
+                        void select({
+                          type: "new-item",
+                          id: selectedId,
+                          contentType,
+                        })
+                    : undefined
+                }
+                onLinked={({ authoring, itemId }) => {
+                  setData(authoring);
+                  setDirty(false);
+                  setStale(false);
+                  if (itemId) setSelection({ type: "item", id: itemId });
+                }}
+              />
+            )}
           <div
-            key={`${revision?.id ?? course.id}:${selection.type}:${selectedId}:${editVersion}`}
+            key={`${revision?.id ?? course.id}:${selection.type}:${selectedId}:${"contentType" in selection ? (selection.contentType ?? "") : ""}:${editVersion}`}
           >
             {(selection.type === "completion" ||
               selection.type === "chapter-policy") &&
@@ -638,6 +697,10 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
               <LearningItemForm
                 courseId={course.id}
                 revisionId={revision?.id}
+                initialType={selection.contentType}
+                onCreateQuiz={() =>
+                  void select({ type: "lesson-quiz", id: lesson.id })
+                }
                 onCancel={() => select({ type: "lesson", id: lesson.id })}
                 disabled={disabled}
                 onDirty={() => setDirty(true)}

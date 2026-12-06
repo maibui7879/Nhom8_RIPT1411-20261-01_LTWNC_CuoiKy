@@ -1,0 +1,383 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { AlertModalProvider } from "@/components/modals/alert-modal";
+import type { AuthoringData } from "@/features/courses/authoring-types";
+import type { CreateQuizRequest, QuizData } from "@/lib/contracts/quiz";
+import type {
+  CreateLearningItemRequest,
+  UpdateChapterRequest,
+} from "@/lib/contracts/course";
+import { CourseEditor } from "./course-editor";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}));
+
+const owner = "11111111-1111-4111-8111-111111111111";
+const courseId = "22222222-2222-4222-8222-222222222222";
+const chapterId = "33333333-3333-4333-8333-333333333333";
+const lessonId = "44444444-4444-4444-8444-444444444444";
+const revisionId = "55555555-5555-4555-8555-555555555555";
+const quizId = "66666666-6666-4666-8666-666666666666";
+const itemId = "77777777-7777-4777-8777-777777777777";
+const now = "2026-12-06T00:00:00.000Z";
+let data: AuthoringData;
+let quiz: QuizData | null;
+let posts: CreateQuizRequest[];
+let items: CreateLearningItemRequest[];
+let chapters: UpdateChapterRequest[];
+let linkFailure: "none" | "reject" | "commit-then-disconnect";
+const showModal = Object.getOwnPropertyDescriptor(
+  HTMLDialogElement.prototype,
+  "showModal",
+);
+const closeDialog = Object.getOwnPropertyDescriptor(
+  HTMLDialogElement.prototype,
+  "close",
+);
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+
+beforeEach(() => {
+  sessionStorage.clear();
+  quiz = null;
+  posts = [];
+  items = [];
+  chapters = [];
+  linkFailure = "none";
+  data = {
+    course: {
+      id: courseId,
+      instructorId: owner,
+      title: "Khóa React",
+      description: "Nội dung",
+      thumbnailUrl: null,
+      status: "DRAFT",
+      moderationStatus: "ACTIVE",
+      version: 1,
+      contentVersion: 1,
+      createdAt: now,
+      updatedAt: now,
+    },
+    revision: null,
+    outline: {
+      courseId,
+      revisionId: courseId,
+      contentVersion: 1,
+      chapters: [
+        {
+          id: chapterId,
+          courseId,
+          revisionId: courseId,
+          title: "Chương React",
+          order: 1,
+          version: 1,
+          endSectionQuiz: null,
+          lessons: [
+            {
+              id: lessonId,
+              chapterId,
+              courseId,
+              revisionId: courseId,
+              title: "Bài JSX",
+              order: 1,
+              version: 1,
+              items: [],
+            },
+          ],
+        },
+      ],
+    },
+  };
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: {
+      configurable: true,
+      value: function (this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+    },
+    close: {
+      configurable: true,
+      value: function (this: HTMLDialogElement) {
+        this.removeAttribute("open");
+      },
+    },
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string | URL, init?: RequestInit) => {
+      const url = new URL(String(input), "http://localhost:3000");
+      if (url.pathname === `/api/course-authoring/${courseId}`)
+        return json(data);
+      if (url.pathname === "/api/gateway/quizzes" && init?.method === "POST") {
+        const body = JSON.parse(String(init.body)) as CreateQuizRequest;
+        posts.push(body);
+        quiz = {
+          ...body,
+          id: quizId,
+          instructorId: owner,
+          status: "DRAFT",
+          version: 1,
+          assessmentVersion: 1,
+        };
+        return json({ data: quiz }, 201);
+      }
+      if (url.pathname === `/api/gateway/quizzes/${quizId}`)
+        return json({ data: quiz });
+      if (url.pathname === `/api/gateway/lessons/${lessonId}/items`) {
+        if (linkFailure === "reject")
+          return json({ error: { message: "Không lưu được nội dung." } }, 400);
+        const body = JSON.parse(
+          String(init?.body),
+        ) as CreateLearningItemRequest;
+        items.push(body);
+        data.outline.chapters[0].lessons[0].items.push({
+          ...body,
+          id: itemId,
+          courseId,
+          lessonId,
+          revisionId: data.revision?.id ?? courseId,
+          order: 1,
+          version: 1,
+          contentVersion: 2,
+        });
+        data.course.version++;
+        if (linkFailure === "commit-then-disconnect")
+          throw new TypeError("Failed to fetch");
+        return json(
+          { data: data.outline.chapters[0].lessons[0].items[0] },
+          201,
+        );
+      }
+      if (
+        url.pathname === `/api/gateway/chapters/${chapterId}` &&
+        init?.method === "PATCH"
+      ) {
+        const body = JSON.parse(String(init.body)) as UpdateChapterRequest;
+        chapters.push(body);
+        data.outline.chapters[0].endSectionQuiz = body.endSectionQuiz ?? null;
+        data.outline.chapters[0].version++;
+        data.course.version++;
+        return json({ data: data.outline.chapters[0] });
+      }
+      throw new Error(
+        `Unexpected request ${init?.method ?? "GET"} ${url.pathname}`,
+      );
+    }),
+  );
+});
+afterEach(() => {
+  cleanup();
+  sessionStorage.clear();
+  vi.unstubAllGlobals();
+  for (const [key, descriptor] of [
+    ["showModal", showModal],
+    ["close", closeDialog],
+  ] as const) {
+    if (descriptor)
+      Object.defineProperty(HTMLDialogElement.prototype, key, descriptor);
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, key);
+  }
+});
+function mount() {
+  const view = render(
+    <AlertModalProvider>
+      <CourseEditor initial={structuredClone(data)} />
+    </AlertModalProvider>,
+  );
+  return { ...view, user: userEvent.setup() };
+}
+async function openLessonQuiz(user: ReturnType<typeof userEvent.setup>) {
+  const tree = document.getElementById("editor-tree")!;
+  await user.click(within(tree).getByRole("button", { name: "Thêm nội dung" }));
+  await user.click(screen.getByRole("button", { name: "Quiz" }));
+  await screen.findByRole("heading", { name: "Cấu hình Quiz" });
+}
+async function create(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(
+    screen.getByRole("textbox", { name: "Tiêu đề Quiz" }),
+    "Quiz JSX",
+  );
+  await user.click(screen.getByRole("button", { name: "Tạo Quiz nháp" }));
+  const modal = await screen.findByRole("alertdialog");
+  expect(posts).toHaveLength(0);
+  await user.click(
+    within(modal).getByRole("button", { name: "Tạo Quiz nháp" }),
+  );
+}
+
+it("opens the shared configuration from Lesson's Quiz tab and creates exactly one draft learning item", async () => {
+  const { user } = mount();
+  await openLessonQuiz(user);
+  expect(
+    screen.queryByRole("combobox", { name: "Khóa học" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("navigation", { name: "Vị trí trong giáo trình" }),
+  ).toHaveTextContent("Chương React / Bài JSX");
+  await create(user);
+  await screen.findByText(/Quiz đã được gắn với bài học này/);
+  expect(posts).toHaveLength(1);
+  expect(posts[0]).toMatchObject({
+    courseId,
+    chapterId,
+    lessonId,
+    placement: "LESSON",
+  });
+  expect(posts[0]).not.toHaveProperty("revisionId");
+  expect(items).toEqual([
+    {
+      type: "QUIZ",
+      title: "Quiz JSX",
+      quizId,
+      assessmentVersion: 1,
+      required: true,
+    },
+  ]);
+  expect(chapters).toHaveLength(0);
+  expect(document.getElementById("editor-tree")).toHaveTextContent("Quiz JSX");
+});
+
+it("opens Chapter's button and saves endSectionQuiz without creating a learning item", async () => {
+  const { user } = mount();
+  await user.click(screen.getByRole("button", { name: "Thêm bài kiểm tra" }));
+  await screen.findByRole("heading", { name: "Cấu hình Quiz" });
+  await create(user);
+  await screen.findByText("Quiz đã được gắn vào giáo trình.");
+  expect(posts[0]).toMatchObject({ placement: "SECTION_END", lessonId: null });
+  expect(chapters).toEqual([
+    {
+      title: "Chương React",
+      expectedVersion: 1,
+      endSectionQuiz: { quizId, assessmentVersion: 1, passingScorePercent: 70 },
+    },
+  ]);
+  expect(items).toHaveLength(0);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Đã tạo Quiz nháp" }),
+    ).toBeDisabled(),
+  );
+  expect(posts).toHaveLength(1);
+});
+
+it("retains the created Quiz after attachment rejection, including reopening the editor", async () => {
+  linkFailure = "reject";
+  const first = mount();
+  await openLessonQuiz(first.user);
+  await create(first.user);
+  await screen.findByRole("button", { name: "Thử gắn lại Quiz" });
+  expect(posts).toHaveLength(1);
+  first.unmount();
+  const { user } = mount();
+  await openLessonQuiz(user);
+  await screen.findByRole("button", { name: "Thử gắn lại Quiz" });
+  linkFailure = "none";
+  await user.click(screen.getByRole("button", { name: "Thử gắn lại Quiz" }));
+  await screen.findByText(/Quiz đã được gắn với bài học này/);
+  expect(posts).toHaveLength(1);
+  expect(items).toHaveLength(1);
+});
+
+it("checks a committed attachment after network loss instead of posting another learning item", async () => {
+  linkFailure = "commit-then-disconnect";
+  const { user } = mount();
+  await openLessonQuiz(user);
+  await create(user);
+  await screen.findByRole("button", { name: "Kiểm tra liên kết" });
+  await user.click(screen.getByRole("button", { name: "Kiểm tra liên kết" }));
+  await screen.findByText(/Quiz đã được gắn với bài học này/);
+  expect(posts).toHaveLength(1);
+  expect(items).toHaveLength(1);
+});
+
+it.each(["LESSON", "SECTION_END"] as const)(
+  "keeps the active revision in Quiz and %s attachment payloads",
+  async (placement) => {
+    data.course.status = "PUBLISHED";
+    data.revision = {
+      id: revisionId,
+      courseId,
+      baseContentVersion: 1,
+      contentVersion: null,
+      status: "REJECTED",
+      createdBy: owner,
+      createdAt: now,
+      submittedAt: null,
+      publishedAt: null,
+      version: 1,
+      updateType: "NORMAL",
+      migrationPolicy: "KEEP_ENROLLED_VERSION",
+    };
+    data.outline.revisionId = revisionId;
+    data.outline.chapters[0].revisionId = revisionId;
+    data.outline.chapters[0].lessons[0].revisionId = revisionId;
+    const { user } = mount();
+    if (placement === "LESSON") await openLessonQuiz(user);
+    else {
+      await user.click(
+        screen.getByRole("button", { name: "Thêm bài kiểm tra" }),
+      );
+      await screen.findByRole("heading", { name: "Cấu hình Quiz" });
+    }
+    await create(user);
+    await waitFor(() => expect(items.length + chapters.length).toBe(1));
+    expect(posts[0].revisionId).toBe(revisionId);
+    expect((items[0] ?? chapters[0]).revisionId).toBe(revisionId);
+  },
+);
+
+it("keeps creating blocked when Course is in review", async () => {
+  data.course.status = "IN_REVIEW";
+  const { user } = mount();
+  await user.click(screen.getByRole("button", { name: "Thêm bài kiểm tra" }));
+  await screen.findByRole("heading", { name: "Cấu hình Quiz" });
+  expect(screen.getByRole("button", { name: "Tạo Quiz nháp" })).toBeDisabled();
+  expect(posts).toHaveLength(0);
+});
+
+it("keeps the Video upload and Reading editor reachable from the content tabs", async () => {
+  const { user } = mount();
+  const tree = document.getElementById("editor-tree")!;
+  await user.click(within(tree).getByRole("button", { name: "Thêm nội dung" }));
+  expect(screen.getByLabelText("Tải video")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Quiz" }));
+  await screen.findByRole("heading", { name: "Cấu hình Quiz" });
+  await user.click(screen.getByRole("button", { name: "Bài đọc" }));
+  expect(
+    await screen.findByRole("button", { name: "Thêm bài đọc" }),
+  ).toBeInTheDocument();
+  expect(posts).toHaveLength(0);
+});
+
+it("validates before posting and leaves a canceled confirmation without a Quiz or reference", async () => {
+  const { user } = mount();
+  await openLessonQuiz(user);
+  await user.click(screen.getByRole("button", { name: "Tạo Quiz nháp" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Nhập tiêu đề Quiz",
+  );
+  fireEvent.change(screen.getByRole("textbox", { name: /^Tiêu đề Quiz/ }), {
+    target: { value: "Quiz JSX" },
+  });
+  await user.click(screen.getByRole("button", { name: "Tạo Quiz nháp" }));
+  await user.click(
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
+      name: "Hủy",
+    }),
+  );
+  expect(posts).toHaveLength(0);
+  expect(items).toHaveLength(0);
+  expect(chapters).toHaveLength(0);
+});
