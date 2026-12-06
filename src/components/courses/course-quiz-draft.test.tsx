@@ -10,12 +10,18 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AlertModalProvider } from "@/components/modals/alert-modal";
 import type { AuthoringData } from "@/features/courses/authoring-types";
-import type { CreateQuizRequest, QuizData } from "@/lib/contracts/quiz";
+import type {
+  CreateQuizRequest,
+  QuizData,
+  QuestionAuthoringDTO,
+  CreateQuestionRequest,
+} from "@/lib/contracts/quiz";
 import type {
   CreateLearningItemRequest,
   UpdateChapterRequest,
 } from "@/lib/contracts/course";
 import { CourseEditor } from "./course-editor";
+import { quizConfigurationDefaults } from "@/features/quiz/quiz-configuration";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -35,6 +41,8 @@ let posts: CreateQuizRequest[];
 let items: CreateLearningItemRequest[];
 let chapters: UpdateChapterRequest[];
 let linkFailure: "none" | "reject" | "commit-then-disconnect";
+let questions: QuestionAuthoringDTO[];
+let questionWrites: Array<{ method: string; body: Record<string, unknown> }>;
 const showModal = Object.getOwnPropertyDescriptor(
   HTMLDialogElement.prototype,
   "showModal",
@@ -50,6 +58,8 @@ const json = (body: unknown, status = 200) =>
   });
 
 beforeEach(() => {
+  questions = [];
+  questionWrites = [];
   sessionStorage.clear();
   quiz = null;
   posts = [];
@@ -133,8 +143,74 @@ beforeEach(() => {
         };
         return json({ data: quiz }, 201);
       }
+      if (
+        url.pathname === `/api/gateway/quizzes/${quizId}` &&
+        init?.method === "PATCH"
+      ) {
+        const body = JSON.parse(String(init.body));
+        quiz = {
+          ...quiz!,
+          title: body.title,
+          policy: body.policy,
+          version: quiz!.version + 1,
+        };
+        return json({ data: quiz });
+      }
+      if (url.pathname === `/api/gateway/learning/courses/${courseId}/skills`)
+        return json({ data: { skills: [] } });
+      if (url.pathname === `/api/gateway/quizzes/${quizId}/questions`) {
+        if (init?.method === "POST") {
+          const body = JSON.parse(String(init.body)) as CreateQuestionRequest;
+          questionWrites.push({ method: "POST", body: { ...body } });
+          const saved = {
+            ...body,
+            id: "88888888-8888-4888-8888-888888888888",
+            version: 1,
+          };
+          questions.push(saved);
+          return json({ data: saved }, 201);
+        }
+        return json({
+          data: {
+            items: questions,
+            page: 1,
+            limit: 100,
+            total: questions.length,
+          },
+        });
+      }
+      if (url.pathname.startsWith("/api/gateway/questions/")) {
+        const body = JSON.parse(String(init?.body));
+        questionWrites.push({ method: init!.method!, body });
+        if (init?.method === "DELETE") {
+          questions = [];
+          return new Response(null, { status: 204 });
+        }
+        const { expectedVersion, ...values } = body;
+        const saved = {
+          ...values,
+          id: questions[0].id,
+          version: expectedVersion + 1,
+        } as QuestionAuthoringDTO;
+        questions = [saved];
+        return json({ data: saved });
+      }
       if (url.pathname === `/api/gateway/quizzes/${quizId}`)
         return json({ data: quiz });
+      if (
+        url.pathname === `/api/gateway/learning-items/${itemId}` &&
+        init?.method === "PATCH"
+      ) {
+        const body = JSON.parse(String(init.body));
+        const current = data.outline.chapters[0].lessons[0].items[0];
+        data.outline.chapters[0].lessons[0].items[0] = {
+          ...current,
+          ...body,
+          version: current.version + 1,
+        };
+        data.course.version++;
+        return json({ data: data.outline.chapters[0].lessons[0].items[0] });
+      }
       if (url.pathname === `/api/gateway/lessons/${lessonId}/items`) {
         if (linkFailure === "reject")
           return json({ error: { message: "Không lưu được nội dung." } }, 400);
@@ -198,6 +274,155 @@ function mount() {
   );
   return { ...view, user: userEvent.setup() };
 }
+function existingQuiz(placement: "LESSON" | "SECTION_END") {
+  const { title, ...policy } = quizConfigurationDefaults;
+  quiz = {
+    id: quizId,
+    title: title || "Quiz đã lưu",
+    instructorId: owner,
+    courseId,
+    chapterId,
+    ...(placement === "LESSON"
+      ? { placement, lessonId }
+      : { placement, lessonId: null }),
+    status: "DRAFT",
+    version: 2,
+    assessmentVersion: 1,
+    policy,
+  };
+  if (placement === "SECTION_END")
+    data.outline.chapters[0].endSectionQuiz = {
+      quizId,
+      assessmentVersion: 1,
+      passingScorePercent: policy.passingScorePercent,
+    };
+  else
+    data.outline.chapters[0].lessons[0].items.push({
+      id: itemId,
+      type: "QUIZ",
+      courseId,
+      lessonId,
+      revisionId: courseId,
+      title: "Tên riêng trong bài học",
+      required: false,
+      quizId,
+      assessmentVersion: 1,
+      version: 3,
+      order: 1,
+      contentVersion: 1,
+    });
+}
+
+it.each(["LESSON", "SECTION_END"] as const)(
+  "opens an existing %s directly in exactly one shared two-tab editor",
+  async (placement) => {
+    existingQuiz(placement);
+    const { user } = mount();
+    const tree = document.getElementById("editor-tree")!;
+    const name =
+      placement === "LESSON"
+        ? /Tên riêng trong bài học.*Quiz/
+        : /Quiz đã lưu.*Quiz cuối chương/;
+    await user.click(await within(tree).findByRole("button", { name }));
+    expect(
+      await screen.findByRole("tab", { name: "Cấu hình Quiz" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("tablist", { name: "Chỉnh sửa Quiz" }),
+    ).toHaveLength(1);
+    expect(screen.getByRole("textbox", { name: "Tiêu đề Quiz" })).toHaveValue(
+      "Quiz đã lưu",
+    );
+    if (placement === "LESSON")
+      expect(
+        screen
+          .getByRole("textbox", { name: "Tên nội dung" })
+          .closest("details"),
+      ).not.toHaveAttribute("open");
+    else
+      expect(
+        screen.queryByRole("textbox", { name: "Tên nội dung" }),
+      ).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("tab", { name: "Câu hỏi (0)" }));
+    expect(
+      screen.getByRole("button", { name: "Thêm câu hỏi mới" }),
+    ).toBeEnabled();
+    await user.click(screen.getByRole("tab", { name: "Cấu hình Quiz" }));
+    expect(screen.getByRole("button", { name: "Lưu cấu hình" })).toBeEnabled();
+    expect(posts).toHaveLength(0);
+    expect(items).toHaveLength(0);
+    expect(chapters).toHaveLength(0);
+    if (placement === "SECTION_END") {
+      const trigger = within(tree).getByLabelText("Tùy chọn Quiz Quiz đã lưu");
+      await user.click(trigger);
+      const action = await screen.findByRole("button", {
+        name: "Chỉnh sửa Quiz",
+      });
+      expect(action.parentElement).toHaveClass("curriculum-text-menu");
+      expect(action.parentElement!.parentElement).toBe(document.body);
+      await user.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("button", { name: "Chỉnh sửa Quiz" }),
+        ).not.toBeInTheDocument(),
+      );
+      await user.click(trigger);
+      await user.click(
+        await screen.findByRole("button", { name: "Chỉnh sửa Quiz" }),
+      );
+      expect(
+        screen.getAllByRole("tablist", { name: "Chỉnh sửa Quiz" }),
+      ).toHaveLength(1);
+    }
+  },
+);
+
+it("saves Learning Item metadata independently and preserves an unsaved question while doing so", async () => {
+  existingQuiz("LESSON");
+  const { user } = mount();
+  await user.click(
+    within(document.getElementById("editor-tree")!).getByRole("button", {
+      name: /Tên riêng trong bài học.*Quiz/,
+    }),
+  );
+  await user.click(await screen.findByRole("tab", { name: "Câu hỏi (0)" }));
+  await user.click(screen.getByRole("button", { name: "Thêm câu hỏi mới" }));
+  fireEvent.change(screen.getByLabelText("Nội dung câu hỏi"), {
+    target: { value: "Chưa lưu câu này" },
+  });
+  await user.click(screen.getByRole("tab", { name: "Cấu hình Quiz" }));
+  await user.click(screen.getByText("Thông tin nội dung trong bài học"));
+  expect(screen.getByRole("textbox", { name: "Tên nội dung" })).toHaveValue(
+    "Tên riêng trong bài học",
+  );
+  expect(
+    screen.getByRole("checkbox", { name: "Nội dung bắt buộc" }),
+  ).not.toBeChecked();
+  fireEvent.change(screen.getByRole("textbox", { name: "Tên nội dung" }), {
+    target: { value: "Tên hiển thị mới" },
+  });
+  await user.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+  await waitFor(() =>
+    expect(data.outline.chapters[0].lessons[0].items[0].title).toBe(
+      "Tên hiển thị mới",
+    ),
+  );
+  expect(quiz!.title).toBe("Quiz đã lưu");
+  expect(quiz!.policy.requiredForCompletion).toBe(true);
+  expect(data.outline.chapters[0].lessons[0].items[0].required).toBe(false);
+  await user.click(screen.getByRole("tab", { name: "Câu hỏi (0)" }));
+  expect(screen.getByLabelText("Nội dung câu hỏi")).toHaveValue(
+    "Chưa lưu câu này",
+  );
+  await user.click(
+    within(document.getElementById("editor-tree")!).getByRole("button", {
+      name: "Thông tin khóa học",
+    }),
+  );
+  expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+    "Bỏ thay đổi chưa lưu?",
+  );
+});
 async function openLessonQuiz(user: ReturnType<typeof userEvent.setup>) {
   const tree = document.getElementById("editor-tree")!;
   await user.click(within(tree).getByRole("button", { name: "Thêm nội dung" }));
@@ -227,7 +452,7 @@ it("opens the shared configuration from Lesson's Quiz tab and creates exactly on
     screen.getByRole("navigation", { name: "Vị trí trong giáo trình" }),
   ).toHaveTextContent(/Chương React\s*\/\s*Bài JSX/);
   await create(user);
-  await screen.findByText(/Quiz đã được gắn với bài học này/);
+  await screen.findByRole("tab", { name: "Cấu hình Quiz" });
   expect(posts).toHaveLength(1);
   expect(posts[0]).toMatchObject({
     courseId,
@@ -255,7 +480,7 @@ it("opens Chapter's button and saves endSectionQuiz without creating a learning 
   await user.click(screen.getByRole("button", { name: "Thêm bài kiểm tra" }));
   await screen.findByRole("heading", { name: "Cấu hình Quiz" });
   await create(user);
-  await screen.findByText("Quiz đã được gắn vào giáo trình.");
+  await screen.findByRole("tab", { name: "Cấu hình Quiz" });
   expect(posts[0]).toMatchObject({ placement: "SECTION_END", lessonId: null });
   expect(chapters).toEqual([
     {
@@ -265,11 +490,9 @@ it("opens Chapter's button and saves endSectionQuiz without creating a learning 
     },
   ]);
   expect(items).toHaveLength(0);
-  await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Đã tạo Quiz nháp" }),
-    ).toBeDisabled(),
-  );
+  expect(
+    screen.queryByRole("button", { name: "Tạo Quiz nháp" }),
+  ).not.toBeInTheDocument();
   expect(posts).toHaveLength(1);
   const tree = document.getElementById("editor-tree")!;
   const quizRow = await within(tree).findByRole("button", {
@@ -298,7 +521,7 @@ it("opens Chapter's button and saves endSectionQuiz without creating a learning 
       name: /Quiz JSX.*Quiz cuối chương/,
     }),
   );
-  await screen.findByRole("heading", { name: "Cấu hình Quiz" });
+  await screen.findByRole("tab", { name: "Cấu hình Quiz" });
   expect(screen.getByRole("textbox", { name: "Tiêu đề Quiz" })).toHaveValue(
     "Quiz JSX",
   );
@@ -325,7 +548,7 @@ it("retains the created Quiz after attachment rejection, including reopening the
   await screen.findByRole("button", { name: "Thử gắn lại Quiz" });
   linkFailure = "none";
   await user.click(screen.getByRole("button", { name: "Thử gắn lại Quiz" }));
-  await screen.findByText(/Quiz đã được gắn với bài học này/);
+  await screen.findByRole("tab", { name: "Cấu hình Quiz" });
   expect(posts).toHaveLength(1);
   expect(items).toHaveLength(1);
 });
@@ -337,7 +560,7 @@ it("checks a committed attachment after network loss instead of posting another 
   await create(user);
   await screen.findByRole("button", { name: "Kiểm tra liên kết" });
   await user.click(screen.getByRole("button", { name: "Kiểm tra liên kết" }));
-  await screen.findByText(/Quiz đã được gắn với bài học này/);
+  await screen.findByRole("tab", { name: "Cấu hình Quiz" });
   expect(posts).toHaveLength(1);
   expect(items).toHaveLength(1);
 });
@@ -421,3 +644,137 @@ it("validates before posting and leaves a canceled confirmation without a Quiz o
   expect(items).toHaveLength(0);
   expect(chapters).toHaveLength(0);
 });
+
+it.each(["LESSON", "SECTION_END"] as const)(
+  "edits policy and question CRUD in Course at %s, reopens persisted answers and respects read-only status",
+  async (placement) => {
+    const first = mount();
+    const { user } = first;
+    if (placement === "LESSON") await openLessonQuiz(user);
+    else {
+      await user.click(
+        screen.getByRole("button", { name: "Thêm bài kiểm tra" }),
+      );
+      await screen.findByRole("heading", { name: "Cấu hình Quiz" });
+    }
+    await create(user);
+    await screen.findByRole("tab", { name: "Câu hỏi (0)" });
+    const duration = screen.getByRole("spinbutton", {
+      name: "Thời lượng (giây)",
+    });
+    fireEvent.change(duration, { target: { value: "1200" } });
+    await user.click(screen.getByRole("button", { name: "Lưu cấu hình" }));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Lưu cấu hình",
+      }),
+    );
+    await waitFor(() => expect(quiz!.policy.durationSeconds).toBe(1200));
+    await user.click(screen.getByRole("tab", { name: "Câu hỏi (0)" }));
+    await user.click(screen.getByRole("button", { name: "Thêm câu hỏi mới" }));
+    fireEvent.change(screen.getByLabelText("Nội dung câu hỏi"), {
+      target: { value: "JSX là gì?" },
+    });
+    fireEvent.change(screen.getByLabelText("Nội dung lựa chọn 1"), {
+      target: { value: "Cú pháp giao diện" },
+    });
+    fireEvent.change(screen.getByLabelText("Nội dung lựa chọn 2"), {
+      target: { value: "Cơ sở dữ liệu" },
+    });
+    await user.click(
+      screen.getByRole("radio", { name: "Lựa chọn 1 là đáp án đúng" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Lưu câu hỏi" }));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Lưu câu hỏi",
+      }),
+    );
+    await screen.findByRole("tab", { name: "Câu hỏi (1)" });
+    expect(questionWrites[0].method).toBe("POST");
+    fireEvent.change(screen.getByLabelText("Giải thích đáp án"), {
+      target: { value: "JSX dùng để mô tả giao diện." },
+    });
+    await user.click(
+      within(document.getElementById("editor-tree")!).getByRole("button", {
+        name: "Thông tin khóa học",
+      }),
+    );
+    const discard = await screen.findByRole("alertdialog");
+    expect(discard).toHaveTextContent("Bỏ thay đổi chưa lưu?");
+    await user.click(within(discard).getByRole("button", { name: "Hủy" }));
+    expect(screen.getByLabelText("Giải thích đáp án")).toHaveValue(
+      "JSX dùng để mô tả giao diện.",
+    );
+    await user.click(screen.getByRole("button", { name: "Lưu câu hỏi" }));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Lưu câu hỏi",
+      }),
+    );
+    await waitFor(() => expect(questions[0].version).toBe(2));
+    expect(questionWrites[1]).toMatchObject({
+      method: "PATCH",
+      body: { expectedVersion: 1 },
+    });
+    first.unmount();
+    sessionStorage.clear();
+    const fresh = mount();
+    const tree = document.getElementById("editor-tree")!;
+    await fresh.user.click(
+      await within(tree).findByRole("button", {
+        name:
+          placement === "LESSON"
+            ? /^Quiz JSX\s*Quiz$/
+            : /Quiz JSX.*Quiz cuối chương/,
+      }),
+    );
+    await fresh.user.click(
+      await screen.findByRole("tab", { name: "Câu hỏi (1)" }),
+    );
+    await fresh.user.click(
+      screen.getByRole("button", { name: /Câu 1.*JSX là gì/ }),
+    );
+    expect(
+      screen.getByRole("radio", { name: "Lựa chọn 1 là đáp án đúng" }),
+    ).toBeChecked();
+    expect(screen.getByLabelText("Giải thích đáp án")).toHaveValue(
+      "JSX dùng để mô tả giao diện.",
+    );
+    await fresh.user.click(
+      screen.getByRole("button", { name: "Xóa câu hỏi 1" }),
+    );
+    await fresh.user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Xóa câu hỏi",
+      }),
+    );
+    await screen.findByRole("tab", { name: "Câu hỏi (0)" });
+    expect(questionWrites[2]).toEqual({
+      method: "DELETE",
+      body: { expectedVersion: 2 },
+    });
+    expect(posts).toHaveLength(1);
+    expect(items.length + chapters.length).toBe(1);
+    fresh.unmount();
+    data.course.status = "IN_REVIEW";
+    const locked = mount();
+    await locked.user.click(
+      await within(document.getElementById("editor-tree")!).findByRole(
+        "button",
+        {
+          name:
+            placement === "LESSON"
+              ? /^Quiz JSX\s*Quiz$/
+              : /Quiz JSX.*Quiz cuối chương/,
+        },
+      ),
+    );
+    await locked.user.click(
+      await screen.findByRole("tab", { name: "Câu hỏi (0)" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Thêm câu hỏi mới" }),
+    ).toBeDisabled();
+  },
+);

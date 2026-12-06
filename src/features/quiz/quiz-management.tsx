@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ClipboardCheck, Plus } from "lucide-react";
+import {
+  ClipboardCheck,
+  Clock3,
+  ListChecks,
+  Pencil,
+  Plus,
+  Search,
+} from "lucide-react";
 import { paths } from "@/route/paths";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { QuizCourseSelect } from "./quiz-course-select";
@@ -12,24 +19,24 @@ import type { InstructorQuizListItemData } from "@/lib/contracts/quiz";
 import { quizStatusLabels } from "./quiz-display";
 import "./quiz-management.css";
 
-function QuizLocationCells({ quiz }: { quiz: InstructorQuizListItemData }) {
+function QuizLocation({ quiz }: { quiz: InstructorQuizListItemData }) {
   const { detail, context } = useQuizListLocation(quiz.id);
   const loading = detail.isPending || (detail.isSuccess && context.isPending);
   const error = detail.isError || context.isError;
   return (
     <>
-      <td>
+      <span>
         {loading
           ? "Đang tải khóa học…"
           : (context.location?.courseTitle ?? "Không tải được tên khóa học")}
-      </td>
-      <td>
+      </span>
+      <div className="quiz-card-position">
         {loading ? (
           <span>Đang tải vị trí…</span>
         ) : context.location ? (
           <>
             <span>{context.location.chapterTitle}</span>
-            <small>{context.location.lessonTitle ?? "Cuối chương"}</small>
+            <span> · {context.location.lessonTitle ?? "Cuối chương"}</span>
             {context.location.revisionId && <small>Bản sửa giáo trình</small>}
           </>
         ) : (
@@ -54,7 +61,7 @@ function QuizLocationCells({ quiz }: { quiz: InstructorQuizListItemData }) {
             </button>
           </div>
         )}
-      </td>
+      </div>
     </>
   );
 }
@@ -83,12 +90,15 @@ function QuizList() {
           >
             <label className="quiz-field">
               Tìm kiếm Quiz
-              <input
-                type="search"
-                placeholder="Nhập tên Quiz"
-                value={state.searchInput}
-                onChange={(event) => state.setSearchInput(event.target.value)}
-              />
+              <span className="quiz-list-search">
+                <Search size={18} aria-hidden="true" />
+                <input
+                  type="search"
+                  placeholder="Nhập tên Quiz"
+                  value={state.searchInput}
+                  onChange={(event) => state.setSearchInput(event.target.value)}
+                />
+              </span>
             </label>
             <button type="submit" className="instructor-secondary-action">
               Tìm kiếm
@@ -128,6 +138,7 @@ function QuizList() {
         ) : (
           page && (
             <>
+              <p className="quiz-list-count">{page.total} bài kiểm tra</p>
               {quizzes.isFetching && (
                 <p role="status">Đang cập nhật danh sách…</p>
               )}
@@ -138,47 +149,49 @@ function QuizList() {
                     : "Bạn chưa có Quiz."}
                 </p>
               ) : (
-                <div className="quiz-table-scroll">
-                  <table className="quiz-data-table">
-                    <caption className="sr-only">
-                      Danh sách Quiz của bạn
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th>Quiz</th>
-                        <th>Khóa học</th>
-                        <th>Vị trí</th>
-                        <th>Số câu hỏi</th>
-                        <th>Thời lượng</th>
-                        <th>Trạng thái</th>
-                        <th>Thao tác</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {page.items.map((quiz) => (
-                        <tr key={quiz.id}>
-                          <td>
-                            <span className="quiz-list-name">
-                              <ClipboardCheck size={18} aria-hidden="true" />
-                              {quiz.title}
-                            </span>
-                          </td>
-                          <QuizLocationCells quiz={quiz} />
-                          <td>{quiz.questionCount}</td>
-                          <td>{quiz.policy.durationSeconds} giây</td>
-                          <td>{quizStatusLabels[quiz.status]}</td>
-                          <td>
-                            <Link href={paths.editQuiz(quiz.id)}>
-                              {quiz.status === "DRAFT"
-                                ? "Chỉnh sửa Quiz"
-                                : "Xem Quiz"}
-                            </Link>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ul className="quiz-management-cards" aria-label="Quiz của bạn">
+                  {page.items.map((quiz) => (
+                    <li key={quiz.id} className="quiz-management-card">
+                      <div className="quiz-card-main">
+                        <span className="quiz-card-icon">
+                          <ClipboardCheck size={24} aria-hidden="true" />
+                        </span>
+                        <div>
+                          <h2>{quiz.title}</h2>
+                          <div className="quiz-card-location">
+                            <QuizLocation quiz={quiz} />
+                          </div>
+                        </div>
+                      </div>
+                      <span className="quiz-edit-status">
+                        {quizStatusLabels[quiz.status]}
+                      </span>
+                      <div className="quiz-card-metrics">
+                        <span>
+                          <ListChecks size={16} aria-hidden="true" />
+                          {quiz.questionCount} câu hỏi
+                        </span>
+                        <span>
+                          <Clock3 size={16} aria-hidden="true" />
+                          {quiz.policy.durationSeconds % 60 === 0
+                            ? `${quiz.policy.durationSeconds / 60} phút`
+                            : `${quiz.policy.durationSeconds} giây`}
+                        </span>
+                      </div>
+                      <div className="quiz-card-actions">
+                        <Link
+                          className="instructor-secondary-action"
+                          href={paths.editQuiz(quiz.id)}
+                        >
+                          <Pencil size={16} aria-hidden="true" />
+                          {quiz.status === "DRAFT"
+                            ? "Chỉnh sửa Quiz"
+                            : "Xem Quiz"}
+                        </Link>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               )}
               <nav className="quiz-course-pages" aria-label="Phân trang Quiz">
                 <button

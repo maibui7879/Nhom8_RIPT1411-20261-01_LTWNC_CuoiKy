@@ -16,6 +16,7 @@ import type {
   QuizData,
 } from "@/lib/contracts/quiz";
 import { QuizEdit } from "./quiz-edit";
+import { QuizManagement } from "./quiz-management";
 import { quizQuestionSchema } from "./quiz-question-schema";
 import capturedResponse from "./fixtures/instructor-questions.response.json";
 import {
@@ -656,6 +657,106 @@ it("keeps published Quiz questions read-only", async () => {
   expect(screen.getByRole("button", { name: "Lưu câu hỏi" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Xóa câu hỏi 1" })).toBeDisabled();
   expect(posts).toHaveLength(0);
+});
+
+it("keeps an inherited original Quiz read-only inside a different Course revision", async () => {
+  render(
+    <AlertModalProvider>
+      <QuizEdit
+        quizId={quizId}
+        viewerId={owner}
+        courseLocation={{
+          courseId,
+          courseTitle: "Khóa React",
+          chapterId,
+          chapterTitle: "Chương 1",
+          lessonId,
+          lessonTitle: "Bài 1",
+          placement: "LESSON",
+          revisionId: "99999999-9999-4999-8999-999999999999",
+        }}
+      />
+    </AlertModalProvider>,
+  );
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("tab", { name: "Câu hỏi (1)" }));
+  expect(
+    screen.getByRole("button", { name: "Thêm câu hỏi mới" }),
+  ).toBeDisabled();
+  await user.click(screen.getByRole("tab", { name: "Cấu hình Quiz" }));
+  expect(screen.getByRole("button", { name: "Lưu cấu hình" })).toBeDisabled();
+});
+
+it("renders management cards and forwards search, course filter and pagination to the API", async () => {
+  const transport = globalThis.fetch;
+  const requests: URL[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string | URL, init?: RequestInit) => {
+      const url = new URL(String(input), "http://localhost:3000");
+      if (url.pathname === "/api/gateway/instructor/courses")
+        return json({
+          data: {
+            items: [{ id: courseId, title: "Khóa React" }],
+            page: 1,
+            limit: 20,
+            total: 1,
+          },
+        });
+      if (url.pathname === "/api/gateway/quizzes/mine") {
+        requests.push(url);
+        const empty = url.searchParams.get("search") === "Không có";
+        return json({
+          data: {
+            items: empty ? [] : [{ ...quiz, questionCount: 2 }],
+            page: Number(url.searchParams.get("page") ?? 1),
+            limit: 20,
+            total: empty ? 0 : 45,
+          },
+        });
+      }
+      return transport(input, init);
+    }),
+  );
+  render(
+    <AlertModalProvider>
+      <QuizManagement />
+    </AlertModalProvider>,
+  );
+  const user = userEvent.setup();
+  expect(
+    await screen.findByRole("heading", { name: "Quiz React" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("2 câu hỏi")).toBeInTheDocument();
+  expect(screen.getByText("15 phút")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Chỉnh sửa Quiz" })).toHaveAttribute(
+    "href",
+    `/dashboard/instructor/quizzes/${quizId}/edit`,
+  );
+  fireEvent.change(screen.getByRole("searchbox", { name: "Tìm kiếm Quiz" }), {
+    target: { value: "React" },
+  });
+  await user.click(screen.getByRole("button", { name: "Tìm kiếm" }));
+  await waitFor(() =>
+    expect(requests.at(-1)!.searchParams.get("search")).toBe("React"),
+  );
+  await user.click(screen.getByRole("combobox", { name: "Khóa học" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Khóa React" }));
+  await waitFor(() =>
+    expect(requests.at(-1)!.searchParams.get("courseId")).toBe(courseId),
+  );
+  await user.click(await screen.findByRole("button", { name: "Sau" }));
+  await waitFor(() =>
+    expect(requests.at(-1)!.searchParams.get("page")).toBe("2"),
+  );
+  fireEvent.change(screen.getByRole("searchbox", { name: "Tìm kiếm Quiz" }), {
+    target: { value: "Không có" },
+  });
+  await user.click(screen.getByRole("button", { name: "Tìm kiếm" }));
+  expect(
+    await screen.findByText("Không tìm thấy Quiz phù hợp."),
+  ).toBeInTheDocument();
+  expect(requests.at(-1)!.searchParams.get("page")).toBe("1");
 });
 
 it("validates answer relations and follows backend bounds without arbitrary UI caps", () => {

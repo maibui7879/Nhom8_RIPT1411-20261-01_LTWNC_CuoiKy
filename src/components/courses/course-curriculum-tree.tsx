@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   ChevronDown,
   ClipboardCheck,
@@ -30,13 +31,92 @@ export type CurriculumSelection =
       contentType?: "VIDEO" | "READING";
     };
 
-function Tools({ title, children }: { title: string; children: ReactNode }) {
+function Tools({
+  title,
+  children,
+  textActions = false,
+}: {
+  title: string;
+  children: ReactNode;
+  textActions?: boolean;
+}) {
+  const root = useRef<HTMLDetailsElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<{
+    left: number;
+    top: number;
+  } | null>(null);
+  function close() {
+    root.current?.removeAttribute("open");
+    setPosition(null);
+  }
+  useEffect(() => {
+    if (!position) return;
+    function outside(event: PointerEvent) {
+      if (
+        !root.current?.contains(event.target as Node) &&
+        !panel.current?.contains(event.target as Node)
+      )
+        close();
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        close();
+        root.current?.querySelector("summary")?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [position]);
   return (
-    <details className="curriculum-tools">
+    <details
+      className="curriculum-tools"
+      ref={root}
+      onToggle={(event) => {
+        if (!textActions) return;
+        if (!event.currentTarget.open) {
+          setPosition(null);
+          return;
+        }
+        const rect = event.currentTarget.getBoundingClientRect();
+        setPosition({
+          left: Math.max(
+            8,
+            Math.min(rect.right - 220, window.innerWidth - 228),
+          ),
+          top: Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 120)),
+        });
+      }}
+    >
       <summary aria-label={`Tùy chọn ${title}`} title={`Tùy chọn ${title}`}>
         <Ellipsis size={18} aria-hidden="true" />
       </summary>
-      <div className="curriculum-tools-panel">{children}</div>
+      {textActions ? (
+        position &&
+        createPortal(
+          <div
+            className="curriculum-tools-panel curriculum-text-menu"
+            ref={panel}
+            style={position}
+            onClick={(event) => {
+              if ((event.target as HTMLElement).closest("button")) close();
+            }}
+          >
+            {children}
+          </div>,
+          document.body,
+        )
+      ) : (
+        <div className="curriculum-tools-panel">{children}</div>
+      )}
     </details>
   );
 }
@@ -302,7 +382,7 @@ export function CourseCurriculumTree({
                           <small>Quiz cuối chương · {status}</small>
                         </span>
                       </button>
-                      <Tools title={`Quiz ${title}`}>
+                      <Tools title={`Quiz ${title}`} textActions>
                         <button
                           type="button"
                           disabled={navigationBusy}
@@ -313,7 +393,9 @@ export function CourseCurriculumTree({
                             onSelect({ type: "chapter-quiz", id: chapter.id });
                           }}
                         >
-                          Xem cấu hình Quiz
+                          {!disabled && quiz?.status === "DRAFT"
+                            ? "Chỉnh sửa Quiz"
+                            : "Xem Quiz"}
                         </button>
                         {entry?.error && (
                           <button

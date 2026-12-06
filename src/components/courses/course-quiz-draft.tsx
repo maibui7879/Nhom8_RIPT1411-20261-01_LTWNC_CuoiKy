@@ -17,6 +17,7 @@ import {
   type SelectedQuizLocation,
 } from "@/features/quiz/quiz-configuration";
 import { useQuizDraft } from "@/features/quiz/use-quiz-draft";
+import { QuizEdit } from "@/features/quiz/quiz-edit";
 import {
   linkQuizDraft,
   type QuizLinkResult,
@@ -36,6 +37,7 @@ type Props = {
   recovery: CourseQuizRecovery;
   onBusy: (busy: boolean) => void;
   onDirty: () => void;
+  onDirtyChange: (dirty: boolean) => void;
   onLinked: (result: QuizLinkResult) => void;
   onBack: () => void;
   onContentType?: (type: "VIDEO" | "READING") => void;
@@ -58,6 +60,8 @@ export function CourseQuizDraft(props: Props) {
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
+    // A linked Quiz uses the shared editor's detail query and permissions.
+    if (linkedQuizId) return;
     let cancelled = false;
     async function restore() {
       try {
@@ -129,6 +133,18 @@ export function CourseQuizDraft(props: Props) {
     location.revisionId,
     retry,
   ]);
+  if (linkedQuizId)
+    return (
+      <QuizEdit
+        quizId={linkedQuizId}
+        viewerId={instructorId}
+        courseLocation={location}
+        disabled={props.disabled}
+        onBack={props.onBack}
+        onDirtyChange={props.onDirtyChange}
+        onBusyChange={props.onBusy}
+      />
+    );
   if (error)
     return (
       <div className="editor-error" role="alert">

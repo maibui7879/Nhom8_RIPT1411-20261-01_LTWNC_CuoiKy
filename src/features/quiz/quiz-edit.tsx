@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -18,9 +18,22 @@ import { useQuizLocation } from "./use-quiz-location";
 import { useQuizEditor } from "./use-quiz-editor";
 import { useQuizQuestions } from "./use-quiz-questions";
 import { quizStatusLabels } from "./quiz-display";
+import type { SelectedQuizLocation } from "./quiz-configuration";
 import "./quiz-management.css";
 
-function QuizEditForm({ quiz }: { quiz: QuizData }) {
+type WorkspaceProps = {
+  quizId: string;
+  viewerId: string;
+  courseLocation?: SelectedQuizLocation;
+  disabled?: boolean;
+  onBack?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
+  onBusyChange?: (busy: boolean) => void;
+  configurationExtra?: ReactNode;
+};
+
+function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
+  const { onDirtyChange, onBusyChange } = props;
   const editor = useQuizEditor(quiz);
   const context = useQuizLocation(quiz);
   const router = useRouter();
@@ -28,6 +41,12 @@ function QuizEditForm({ quiz }: { quiz: QuizData }) {
   const courseStatus =
     context.data?.revision?.status ?? context.data?.course.status;
   const editable =
+    !props.disabled &&
+    (!props.courseLocation ||
+      (quiz.courseId === props.courseLocation.courseId &&
+        quiz.chapterId === props.courseLocation.chapterId &&
+        quiz.lessonId === props.courseLocation.lessonId &&
+        (quiz.revisionId ?? null) === props.courseLocation.revisionId)) &&
     quiz.status === "DRAFT" &&
     context.revisionMatches &&
     !context.positionMissing &&
@@ -36,6 +55,14 @@ function QuizEditForm({ quiz }: { quiz: QuizData }) {
   const pending = editor.pending || questions.pending;
   const dirty = editor.form.formState.isDirty || questions.dirty;
   const count = questions.query.data?.length;
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+  useEffect(() => {
+    onBusyChange?.(pending);
+    return () => onBusyChange?.(false);
+  }, [pending, onBusyChange]);
 
   useEffect(() => {
     function beforeUnload(event: BeforeUnloadEvent) {
@@ -50,6 +77,10 @@ function QuizEditForm({ quiz }: { quiz: QuizData }) {
 
   async function back() {
     if (pending) return;
+    if (props.onBack) {
+      props.onBack();
+      return;
+    }
     if (
       dirty &&
       !(await confirm({
@@ -64,26 +95,30 @@ function QuizEditForm({ quiz }: { quiz: QuizData }) {
   }
   return (
     <>
-      <button
-        type="button"
-        className="quiz-back-link"
-        disabled={pending}
-        onClick={() => void back()}
-      >
-        <ArrowLeft size={17} aria-hidden="true" />
-        Quay lại quản lý Quiz
-      </button>
-      <header className="quiz-edit-heading">
-        <div>
-          <h1>
-            {quiz.status === "DRAFT" ? "Chỉnh sửa Quiz" : "Thông tin Quiz"}
-          </h1>
-          <p>{quiz.title}</p>
-        </div>
-        <span className="quiz-edit-status">
-          {quizStatusLabels[quiz.status]}
-        </span>
-      </header>
+      {!props.courseLocation && (
+        <>
+          <button
+            type="button"
+            className="quiz-back-link"
+            disabled={pending}
+            onClick={() => void back()}
+          >
+            <ArrowLeft size={17} aria-hidden="true" />
+            Quay lại quản lý Quiz
+          </button>
+          <header className="quiz-edit-heading">
+            <div>
+              <h1>
+                {quiz.status === "DRAFT" ? "Chỉnh sửa Quiz" : "Thông tin Quiz"}
+              </h1>
+              <p>{quiz.title}</p>
+            </div>
+            <span className="quiz-edit-status">
+              {quizStatusLabels[quiz.status]}
+            </span>
+          </header>
+        </>
+      )}
       {context.isPending && <LoadingSpinner label="Đang tải vị trí Quiz…" />}
       {context.isError && (
         <div role="alert">
@@ -106,9 +141,11 @@ function QuizEditForm({ quiz }: { quiz: QuizData }) {
         <div className="quiz-edit-context">
           <div>
             <strong>
-              {context.isPending
-                ? "Đang tải khóa học…"
-                : context.location?.courseTitle}
+              {props.courseLocation
+                ? quiz.title
+                : context.isPending
+                  ? "Đang tải khóa học…"
+                  : context.location?.courseTitle}
             </strong>
             <p>
               {context.isPending ? (
@@ -123,6 +160,11 @@ function QuizEditForm({ quiz }: { quiz: QuizData }) {
             </p>
           </div>
           <div className="quiz-edit-metrics">
+            {props.courseLocation && (
+              <span className="quiz-edit-status">
+                {quizStatusLabels[quiz.status]}
+              </span>
+            )}
             <span>
               <Clock3 size={15} aria-hidden="true" />
               {quiz.policy.durationSeconds % 60 === 0
@@ -148,32 +190,35 @@ function QuizEditForm({ quiz }: { quiz: QuizData }) {
               id: "configuration",
               label: "Cấu hình Quiz",
               content: context.location && (
-                <QuizConfigurationStep
-                  embedded
-                  variant="edit"
-                  location={context.location}
-                  form={editor.form}
-                  pending={pending}
-                  disabled={!editable || editor.requiresReload}
-                  createdQuizId={null}
-                  creationUncertain={false}
-                  error={editor.error}
-                  onBack={() => void back()}
-                  onCreate={editor.save}
-                  submitLabel="Lưu cấu hình"
-                  actions={
-                    editor.requiresReload || editor.error ? (
-                      <button
-                        type="button"
-                        className="instructor-secondary-action"
-                        disabled={pending}
-                        onClick={() => void editor.reload()}
-                      >
-                        Tải lại Quiz
-                      </button>
-                    ) : null
-                  }
-                />
+                <>
+                  <QuizConfigurationStep
+                    embedded
+                    variant="edit"
+                    location={props.courseLocation ?? context.location}
+                    form={editor.form}
+                    pending={pending}
+                    disabled={!editable || editor.requiresReload}
+                    createdQuizId={null}
+                    creationUncertain={false}
+                    error={editor.error}
+                    onBack={() => void back()}
+                    onCreate={editor.save}
+                    submitLabel="Lưu cấu hình"
+                    actions={
+                      editor.requiresReload || editor.error ? (
+                        <button
+                          type="button"
+                          className="instructor-secondary-action"
+                          disabled={pending}
+                          onClick={() => void editor.reload()}
+                        >
+                          Tải lại Quiz
+                        </button>
+                      ) : null
+                    }
+                  />
+                  {props.configurationExtra}
+                </>
               ),
             },
             {
@@ -195,19 +240,19 @@ function QuizEditForm({ quiz }: { quiz: QuizData }) {
   );
 }
 
-function QuizEditContent({
-  quizId,
-  viewerId,
-}: {
-  quizId: string;
-  viewerId: string;
-}) {
+function QuizEditContent({ quizId, viewerId, ...props }: WorkspaceProps) {
   const query = useQuery({
     queryKey: ["quiz", quizId],
     queryFn: () => quizService.get(quizId),
   });
   return (
-    <main className="quiz-management quiz-edit-page">
+    <section
+      className={
+        props.courseLocation
+          ? "quiz-edit-page course-quiz-workspace"
+          : "quiz-management quiz-edit-page"
+      }
+    >
       {query.isPending ? (
         <LoadingSpinner label="Đang tải Quiz…" />
       ) : query.isError ? (
@@ -223,13 +268,19 @@ function QuizEditContent({
       ) : query.data?.instructorId !== viewerId ? (
         <p role="alert">Bạn không có quyền chỉnh sửa Quiz này.</p>
       ) : (
-        <QuizEditForm key={quizId} quiz={query.data} />
+        <QuizEditForm
+          key={quizId}
+          quiz={query.data}
+          quizId={quizId}
+          viewerId={viewerId}
+          {...props}
+        />
       )}
-    </main>
+    </section>
   );
 }
 
-export function QuizEdit(props: { quizId: string; viewerId: string }) {
+export function QuizEdit(props: WorkspaceProps) {
   return (
     <QuizQueryProvider>
       <QuizEditContent {...props} />
