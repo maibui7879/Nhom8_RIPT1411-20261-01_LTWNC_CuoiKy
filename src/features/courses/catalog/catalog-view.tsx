@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type MouseEvent } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { CourseCover } from "@/components/courses/course-cover";
 import { CourseInstructor } from "@/components/courses/course-instructor";
+import { categorySuggestions } from "@/components/courses/course-field-options";
+import { Dropdown } from "@/components/shared/dropdown";
 import { paths } from "@/route/paths";
 import { catalogPageHref, getCatalogQuery } from "../catalog-query";
 import { CatalogSearch } from "./catalog-search";
@@ -70,7 +72,25 @@ export function CatalogView({
   }
   const pages = Math.max(1, Math.ceil(courses.total / courses.limit));
   const Heading = headingLevel === 1 ? "h1" : "h2";
+  const [selectedCategory, setSelectedCategory] = useState(
+    query.category ?? "",
+  );
+  const categoryOptions = [
+    { value: "", label: "Tất cả danh mục" },
+    ...categorySuggestions.map((category) => ({
+      value: category,
+      label: category,
+    })),
+    ...(query.category && !categorySuggestions.includes(query.category)
+      ? [{ value: query.category, label: query.category }]
+      : []),
+  ];
   const recommendationTrack = useRef<HTMLUListElement>(null);
+  const recommendationDrag = useRef({
+    active: false,
+    startX: 0,
+    scrollLeft: 0,
+  });
   const filtered = Boolean(
     resultsQuery.search || resultsQuery.category || resultsQuery.level,
   );
@@ -144,6 +164,30 @@ export function CatalogView({
             <ul
               className="catalog-recommendation-track"
               ref={recommendationTrack}
+              onPointerDown={(event) => {
+                const track = event.currentTarget;
+                recommendationDrag.current = {
+                  active: true,
+                  startX: event.clientX,
+                  scrollLeft: track.scrollLeft,
+                };
+                track.setPointerCapture(event.pointerId);
+                track.classList.add("is-dragging");
+              }}
+              onPointerMove={(event) => {
+                const drag = recommendationDrag.current;
+                if (!drag.active) return;
+                event.currentTarget.scrollLeft =
+                  drag.scrollLeft - (event.clientX - drag.startX);
+              }}
+              onPointerUp={(event) => {
+                recommendationDrag.current.active = false;
+                event.currentTarget.classList.remove("is-dragging");
+              }}
+              onPointerCancel={(event) => {
+                recommendationDrag.current.active = false;
+                event.currentTarget.classList.remove("is-dragging");
+              }}
             >
               {recommendations.slice(0, 8).map((course) => (
                 <li key={course.id}>
@@ -164,7 +208,6 @@ export function CatalogView({
                           course.description.replace(/<[^>]*>/g, " ")}
                       </span>
                     </span>
-                    <ArrowUpRight size={16} aria-hidden="true" />
                   </article>
                 </li>
               ))}
@@ -198,6 +241,7 @@ export function CatalogView({
           key={JSON.stringify(query)}
           action={basePath}
           method="get"
+          id="course-catalog-search"
           className="catalog-toolbar"
           role="search"
           onSubmit={
@@ -226,9 +270,6 @@ export function CatalogView({
             {query.level && (
               <input type="hidden" name="level" value={query.level} />
             )}
-            {query.category && (
-              <input type="hidden" name="category" value={query.category} />
-            )}
             <input
               id="course-search"
               name="search"
@@ -238,6 +279,17 @@ export function CatalogView({
               maxLength={200}
             />
           </div>
+          <label className="catalog-toolbar-category">
+            <span>Danh mục</span>
+            <Dropdown
+              id="course-category"
+              name="category"
+              value={selectedCategory}
+              options={categoryOptions}
+              ariaLabel="Chọn danh mục khóa học"
+              onChange={setSelectedCategory}
+            />
+          </label>
           <label className="catalog-toolbar-field">
             Sắp xếp
             <select
@@ -365,9 +417,12 @@ export function CatalogView({
                       />
                       {Boolean(course.category?.length) && (
                         <span className="course-card-category">
-                          {Array.isArray(course.category)
-                            ? course.category.join(" · ")
-                            : course.category}
+                          {(typeof course.category === "string"
+                            ? course.category
+                            : (course.category ?? [])
+                          ).map((category) => (
+                            <span key={category}>{category.trim()}</span>
+                          ))}
                         </span>
                       )}
                     </Link>

@@ -1,0 +1,368 @@
+.course-discussions {
+  background: #fff;
+  border: 1px solid #dce4ec;
+  border-radius: 8px;
+  min-width: 0;
+  margin-top: 24px;
+  padding: 24px;
+}
+
+.app-detail-modal .course-discussions {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.discussion-heading,
+.discussion-entry-heading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  display: flex;
+}
+
+.discussion-heading h2 {
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  display: flex;
+}
+
+.discussion-heading {
+  border-bottom: 1px solid #e7edf2;
+  padding-bottom: 16px;
+}
+
+.course-discussions button {
+  color: #00748c;
+  cursor: pointer;
+  border-radius: 5px;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 8px;
+  font-size: 13px;
+  display: inline-flex;
+}
+
+.course-discussions button:hover:not(:disabled) {
+  background: #edf7f8;
+}
+
+.course-discussions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.course-discussions button:focus-visible,
+.course-discussions textarea:focus-visible {
+  outline-offset: 3px;
+  outline: 2px solid #00748c;
+}
+
+.discussion-compose {
+  gap: 8px;
+  margin: 16px 0;
+  display: grid;
+}
+
+.discussion-compose > label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.discussion-compose textarea {
+  resize: vertical;
+  border: 1px solid #cbd7e2;
+  border-radius: 6px;
+  width: 100%;
+  min-height: 76px;
+  max-height: 240px;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.discussion-compose > div {
+  justify-content: end;
+  gap: 8px;
+  display: flex;
+}
+
+.discussion-compose > .auth-error {
+  margin: 0;
+  display: block;
+}
+
+.discussion-compose .discussion-compose-footer {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.discussion-compose-buttons {
+  gap: 8px;
+  margin-left: auto;
+  display: flex;
+}
+
+.discussion-shortcut {
+  color: #536477;
+  font-size: 12px;
+}
+
+.discussion-notice {
+  color: #00748c;
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.discussion-notice:empty {
+  margin: 0;
+}
+
+.course-discussions .course-action {
+  color: #fff;
+  background: #00748c;
+  min-height: 36px;
+  padding: 7px 12px;
+}
+
+.course-discussions .course-action:hover:not(:disabled) {
+  background: #006477;
+}
+
+.discussion-entry {
+  border-top: 1px solid #e7edf2;
+  padding: 16px 0 12px;
+}
+
+.discussion-entry.is-reply {
+  border-top: 0;
+  margin-left: 40px;
+  padding-top: 8px;
+  padding-left: 0;
+}
+
+.discussion-entry time {
+  align-items: center;
+  gap: 5px;
+  display: inline-flex;
+}
+
+.discussion-bubble {
+  --discussion-bubble-bg: #f5f7fa;
+  --discussion-bubble-border: #e0e6ed;
+  border: 1px solid var(--discussion-bubble-border);
+  background: var(--discussion-bubble-bg);
+  border-radius: 4px 12px 12px;
+  width: fit-content;
+  min-width: 80px;
+  max-width: min(76ch, 100% - 40px);
+  margin: 8px 0 4px 40px;
+  padding: 12px 16px;
+  position: relative;
+}
+
+.discussion-bubble:before {
+  content: "";
+  border-left: 1px solid var(--discussion-bubble-border);
+  border-bottom: 1px solid var(--discussion-bubble-border);
+  background: var(--discussion-bubble-bg);
+  width: 8px;
+  height: 8px;
+  position: absolute;
+  top: 12px;
+  left: -5px;
+  transform: rotate(45deg);
+}
+
+.discussion-entry.is-mine .discussion-bubble {
+  --discussion-bubble-bg: #edf7f8;
+  --discussion-bubble-border: #c8e3e7;
+}
+
+.discussion-entry .discussion-compose {
+  background: #f8fafb;
+  border: 1px solid #dce4ec;
+  border-radius: 6px;
+  margin: 12px 0 0 40px;
+  padding: 12px;
+}
+
+.discussion-author {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  display: inline-flex;
+}
+
+.discussion-author strong {
+  font-weight: 500;
+}
+
+.discussion-avatar {
+  color: #00748c;
+  background: #edf7f8;
+  border-radius: 50%;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  overflow: hidden;
+}
+
+.discussion-avatar img {
+  object-fit: cover;
+  width: 32px;
+  height: 32px;
+}
+
+.discussion-author small,
+.discussion-entry time,
+.discussion-context {
+  color: #536477;
+  font-size: 12px;
+}
+
+.course-discussions .discussion-entry {
+  padding-block: 12px 10px;
+  position: relative;
+}
+
+.course-discussions .discussion-author {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 1.5;
+  display: grid;
+}
+
+.course-discussions .discussion-author > .discussion-avatar {
+  grid-area: 1 / 1;
+  align-self: start;
+}
+
+.course-discussions .discussion-author > strong {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.course-discussions .discussion-author > small {
+  white-space: nowrap;
+  grid-column: 3;
+}
+
+.course-discussions .discussion-avatar,
+.course-discussions .discussion-avatar img {
+  width: 28px;
+  height: 28px;
+}
+
+.course-discussions .discussion-author small,
+.course-discussions .discussion-entry time {
+  font-size: 11px;
+}
+
+.course-discussions .discussion-bubble {
+  margin-top: 6px;
+  padding: 8px 10px;
+}
+
+.course-discussions .discussion-body {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.course-discussions .discussion-pin {
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.course-discussions .discussion-actions {
+  gap: 4px;
+}
+
+.course-discussions .discussion-actions button {
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.course-discussions .discussion-entry.is-reply {
+  border-top: 0;
+  margin-left: 26px;
+}
+
+.course-discussions .discussion-entry.is-thread-reply:before {
+  content: "";
+  pointer-events: none;
+  border-left: 2px solid #b6c9d2;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.course-discussions .discussion-entry.is-thread-reply:after {
+  content: "";
+  pointer-events: none;
+  border-bottom: 2px solid #b6c9d2;
+  border-left: 2px solid #b6c9d2;
+  border-bottom-left-radius: 8px;
+  width: 12px;
+  height: 10px;
+  position: absolute;
+  top: 17px;
+  left: 0;
+}
+
+.course-discussions .discussion-entry.is-thread-reply.is-last-reply:before {
+  height: 17px;
+  bottom: auto;
+}
+
+.is-lesson-discussion .discussion-entry time {
+  margin-left: 34px;
+}
+
+.discussion-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.course-discussions .discussion-timestamp {
+  color: #005d70;
+  min-height: 24px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  vertical-align: baseline;
+  white-space: nowrap;
+  text-underline-offset: 2px;
+  background: #dceff2;
+  border-radius: 3px;
+  align-items: center;
+  gap: 3px;
+  padding: 0 4px;
+  text-decoration: underline;
+  display: inline-flex;
+}
+
+.learning-viewer-grid,
+.learning-viewer-content,
+.learning-discussions-panel {
+  min-width: 0;
+}

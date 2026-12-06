@@ -1,0 +1,256 @@
+.editor-content-form .course-upload label {
+  gap: 10px;
+}
+
+.editor-content-form .course-upload input[type="file"] {
+  background: none;
+  border: 0;
+  min-height: 36px;
+  padding: 0;
+  font-size: 12px;
+}
+
+.editor-content-form .course-upload input::file-selector-button {
+  color: #006a80;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #bdced8;
+  border-radius: 5px;
+  margin-right: 12px;
+  padding: 8px 12px;
+  font-weight: 500;
+}
+
+.chapter-quiz-editor {
+  gap: 20px;
+  min-width: 0;
+  display: grid;
+}
+
+.chapter-quiz-editor > header {
+  gap: 12px;
+  display: grid;
+}
+
+.chapter-quiz-editor h2 {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.chapter-quiz-policy {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  display: grid;
+}
+
+.chapter-quiz-summary,
+.chapter-quiz-question-list > li,
+.chapter-quiz-skill-create {
+  background: #fff;
+  border: 1px solid #dce3ec;
+  border-radius: 8px;
+  gap: 12px;
+  padding: 20px;
+  display: grid;
+}
+
+.chapter-quiz-question-list {
+  gap: 16px;
+  display: grid;
+}
+
+.chapter-quiz-question-list h3 {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.chapter-quiz-question-list p,
+.chapter-quiz-summary p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.chapter-quiz-question-list ul {
+  gap: 8px;
+  padding-left: 20px;
+  list-style: outside;
+  display: grid;
+}
+
+.chapter-quiz-choices {
+  border: 1px solid #dce3ec;
+  border-radius: 6px;
+  padding: 16px;
+}
+
+.chapter-quiz-choice {
+  align-items: center;
+  gap: 8px;
+  display: flex;
+}
+
+.chapter-quiz-choice > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.course-editor .editor-form .chapter-quiz-correct input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  accent-color: var(--shell-accent);
+  padding: 0;
+}
+
+.chapter-quiz-correct {
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+}
+
+.chapter-quiz-choices button,
+.chapter-quiz-skill-create button {
+  min-height: 44px;
+  color: var(--shell-accent);
+  cursor: pointer;
+  padding: 8px;
+}
+
+.chapter-quiz-choices button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chapter-quiz-skill-create input {
+  border: 1px solid #cbd6e1;
+  border-radius: 5px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+}
+
+.editor-parent-context {
+  color: #344d5c;
+  overflow-wrap: anywhere;
+  background: #edf5f8;
+  border-radius: 6px;
+  padding: 12px 14px;
+  line-height: 1.6;
+}
+
+.editor-create-hint {
+  color: #526071;
+  max-width: 64ch;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.editor-create-outline input::placeholder {
+  color: #637184;
+  opacity: 1;
+}
+
+.course-create-form select {
+  background: #fff;
+  border: 1px solid #cbd6e1;
+  border-radius: 5px;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 12px;
+  font-size: 14px;
+}
+
+.course-create-form select:focus-visible {
+  outline: 2px solid var(--shell-accent);
+  outline-offset: 3px;
+}
+
+.course-create-form small {
+  color: #526071;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  display: block;
+}
+
+.editor-form-footer {
+  border-top: 1px solid #e4eaf0;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 18px;
+  display: flex;
+}
+
+.editor-form-footer > button:first-child {
+  color: #5c6f7e;
+  padding: 10px 0;
+  font-size: 13px;
+}
+
+.editor-form-footer > .course-action {
+  min-height: 42px;
+  padding: 10px 18px;
+  font-size: 13px;
+}
+
+@media (max-width: 1023px) and (min-width: 768px) {
+  .course-editor .editor-grid {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+
+  .course-editor .editor-main {
+    padding: 24px 20px;
+  }
+
+  .editor-video-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .course-editor .editor-header {
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .course-editor .editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .course-editor .editor-tree {
+    height: auto;
+    max-height: 55dvh;
+    position: static;
+  }
+
+  .course-editor .editor-main {
+    padding: 20px 12px 32px;
+  }
+
+  .course-editor .editor-form {
+    padding: 20px 16px;
+  }
+
+  .editor-context {
+    font-size: 11px;
+  }
+
+  .editor-video-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editor-content-types {
+    gap: 8px;
+  }
+
+  .editor-content-types > button {
+    flex: 1;
+    padding: 10px;
+  }
+}

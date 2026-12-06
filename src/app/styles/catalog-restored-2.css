@@ -1,0 +1,260 @@
+.public-profile-page {
+  max-width: 1120px !important;
+}
+
+.public-profile-toolbar,
+.public-profile-toolbar button,
+.public-profile-toolbar a {
+  min-height: 40px;
+}
+
+.public-profile-card {
+  overflow: hidden;
+  box-shadow: 0 1px 2px #192b3c0a;
+  border-color: #dfe7eb !important;
+  border-radius: 12px !important;
+  padding: 0 !important;
+}
+
+.public-profile-hero {
+  background: #fff;
+  padding: 32px !important;
+}
+
+.public-profile-hero img,
+.public-profile-avatar-fallback {
+  width: 88px !important;
+  height: 88px !important;
+}
+
+.public-profile-full-name {
+  display: none !important;
+}
+
+.public-profile-hero h1 {
+  letter-spacing: -0.35px;
+  font-size: 28px !important;
+}
+
+.public-profile-verified {
+  color: #00738c;
+  align-items: center;
+  display: inline-flex;
+}
+
+.public-profile-hero h1 + span:not(.public-profile-verified),
+.public-profile-hero .public-profile-verified + span {
+  color: #006b84 !important;
+  background: #f3fafb !important;
+  border: 1px solid #cfe4e8 !important;
+  border-radius: 5px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+.public-profile-hero p {
+  color: #637381;
+}
+
+.public-profile-bio,
+.public-profile-links {
+  border-top-color: #e8eef1 !important;
+  margin: 0 !important;
+  padding: 24px 32px !important;
+}
+
+.public-profile-bio h2,
+.public-profile-links h2 {
+  font-size: 16px !important;
+}
+
+.public-profile-bio p {
+  max-width: 70ch;
+  line-height: 1.7;
+  color: #425563 !important;
+  margin-top: 10px !important;
+  font-size: 14px !important;
+}
+
+.public-profile-links dl {
+  margin-top: 18px !important;
+}
+
+.public-profile-links dl > div {
+  border-top: 1px solid #edf1f3;
+  min-width: 0;
+  padding: 12px 0;
+}
+
+.public-profile-links dl > div dt {
+  color: #718392 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+.public-profile-links dl > div dd,
+.public-profile-links dl > div a {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  margin-top: 5px;
+  color: #006b84 !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+.public-profile-courses {
+  box-shadow: 0 1px 2px #192b3c0a;
+  border-color: #dfe7eb !important;
+  border-radius: 10px !important;
+  padding: 24px !important;
+}
+
+.public-profile-courses > div:first-child {
+  border-bottom-color: #e8eef1 !important;
+}
+
+@media (max-width: 767px) {
+  .public-profile-hero {
+    padding: 24px !important;
+  }
+
+  .public-profile-bio,
+  .public-profile-links,
+  .public-profile-courses {
+    padding: 20px !important;
+  }
+
+  .public-profile-hero h1 {
+    font-size: 24px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .course-card-grid,
+  .learning-course-list > li {
+    grid-template-columns: 1fr;
+  }
+
+  .learning-course-list .course-cover {
+    aspect-ratio: 16 / 8;
+  }
+
+  .teacher-invitation > .reference-button {
+    margin-left: 0;
+  }
+
+  .shell-account > svg {
+    display: none;
+  }
+
+  .overview-stat-top h2 {
+    font-size: 11px;
+  }
+
+  .overview-stat-top > span {
+    width: 27px;
+    height: 27px;
+  }
+}
+
+.page-status {
+  color: #172b3f;
+  text-align: center;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  min-height: 50vh;
+  padding: 32px 20px;
+  display: flex;
+}
+
+.page-status h1 {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.page-status p {
+  color: #637384;
+  font-size: 14px;
+}
+
+.page-status-actions {
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  display: flex;
+}
+
+.page-status-action {
+  color: #fff;
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+  background: #00748c;
+  border: 0;
+  border-radius: 6px;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 18px;
+  text-decoration: none;
+  display: inline-flex;
+}
+
+.page-status-link {
+  color: #00748c;
+  text-underline-offset: 3px;
+  text-decoration: underline;
+}
+
+.page-status-action:focus-visible,
+.page-status-link:focus-visible {
+  outline-offset: 4px;
+  outline: 2px solid #00748c;
+}
+
+.page-status-spinner {
+  border: 3px solid #dce9ed;
+  border-top-color: #00748c;
+  border-radius: 50%;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  animation: 0.8s linear infinite page-status-spin;
+  display: inline-block;
+}
+
+.app-loading-inline {
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  padding: 16px;
+  display: flex;
+}
+
+.app-loading-label {
+  color: #637384;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.app-loading-inline .page-status-spinner {
+  border-width: 2px;
+  width: 22px;
+  height: 22px;
+}
+
+@keyframes page-status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-status-spinner {
+    animation: none;
+  }
+}

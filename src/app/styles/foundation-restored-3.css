@@ -1,0 +1,260 @@
+.course-cover-empty {
+  color: #6695a9;
+  background: #edf4f8;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  display: flex;
+}
+
+.course-cover-empty > span {
+  color: #7994a2;
+  font-size: 10px;
+}
+
+.learning-course-meta {
+  color: #1685a2;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.learning-course-copy h3 {
+  letter-spacing: -0.3px;
+  margin: 6px 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.learning-course-copy > p {
+  color: #78838e;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.learning-progress-heading {
+  color: #89949a;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 17px;
+  font-size: 10px;
+  display: flex;
+}
+
+.learning-progress-heading strong {
+  color: #007c97;
+  font-weight: 600;
+}
+
+.learning-course-copy progress {
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  width: 100%;
+  height: 7px;
+  margin-top: 6px;
+  display: block;
+  overflow: hidden;
+}
+
+.learning-course-copy progress::-webkit-progress-bar {
+  background: #dfe8ff;
+}
+
+.learning-course-copy progress::-webkit-progress-value {
+  background: #007991;
+  border-radius: 4px;
+}
+
+.learning-course-copy progress::-moz-progress-bar {
+  background: #007991;
+  border-radius: 4px;
+}
+
+.learning-course-footer {
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  display: flex;
+}
+
+.learning-course-footer > span {
+  color: #89949a;
+  font-size: 10px;
+}
+
+.learning-course-footer .reference-button {
+  padding: 6px 9px;
+  font-size: 10px;
+}
+
+.dashboard-right-rail {
+  gap: 18px;
+  display: grid;
+}
+
+.dashboard-rail-panel {
+  background: #fff;
+  border: 1px solid #f0f1f6;
+  border-radius: 12px;
+  padding: 18px 14px;
+}
+
+.dashboard-rail-panel > h2 {
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.5;
+  display: flex;
+}
+
+.dashboard-rail-panel > h2 > svg {
+  color: #0081a1;
+}
+
+.rail-empty {
+  background: var(--workspace-soft);
+  color: #788598;
+  border-radius: 6px;
+  padding: 13px;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.quiz-activity-list {
+  gap: 15px;
+  display: grid;
+}
+
+.quiz-activity-list > li {
+  align-items: start;
+  gap: 8px;
+  display: flex;
+}
+
+.quiz-result-icon {
+  color: #a36620;
+  background: #ffe3c0;
+  border-radius: 50%;
+  padding: 4px;
+}
+
+.quiz-result-icon.is-passed {
+  color: #1684a2;
+  background: #d5f0fb;
+}
+
+.quiz-activity-list strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.quiz-activity-list p {
+  color: #8b96a0;
+  margin-top: 4px;
+  font-size: 10px;
+}
+
+.dashboard-rail-links {
+  gap: 2px;
+  display: grid;
+}
+
+.dashboard-rail-links a {
+  color: #5d6e7c;
+  border-radius: 5px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  font-size: 12px;
+  display: flex;
+}
+
+.dashboard-rail-links a:hover {
+  color: #00748b;
+  background: #f4f8fb;
+}
+
+.dashboard-rail-links a > svg:last-child {
+  margin-left: auto;
+}
+
+.instructor-course-list > li {
+  background: #fff;
+  border: 1px solid #f0f1f6;
+  border-radius: 12px;
+  align-items: center;
+  gap: 18px;
+  padding: 24px;
+  display: flex;
+}
+
+.instructor-course-list .course-cover {
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+}
+
+.instructor-course-list .course-cover-empty > span {
+  display: none;
+}
+
+.instructor-course-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.instructor-course-copy h3 {
+  margin-top: 9px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.instructor-course-copy > p {
+  color: #7f8a94;
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+.instructor-update {
+  color: #929ba3;
+  font-size: 10px;
+}
+
+.dashboard-course-status {
+  letter-spacing: 0.2px;
+  padding: 3px 6px;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.status-published {
+  color: #00708d;
+  background: #e0f4ff;
+}
+
+.status-in_review {
+  color: #17739d;
+  background: #deecff;
+}
+
+.status-draft {
+  color: #667184;
+  background: #e8edf7;
+}
+
+.admin-overview {
+  gap: 24px;
+  display: grid;
+}
+
+.admin-overview > .dashboard-rail-panel {
+  max-width: 600px;
+}

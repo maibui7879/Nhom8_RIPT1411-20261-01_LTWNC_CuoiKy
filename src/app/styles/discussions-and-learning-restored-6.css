@@ -1,0 +1,109 @@
+.course-patch-notices > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.learning-updates-trigger {
+  color: #31526a;
+  text-align: left;
+  cursor: pointer;
+  background: #fff;
+  border-bottom: 1px solid #dce3ec;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 20px;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+}
+
+.learning-updates-trigger > span {
+  flex: 1;
+}
+
+.learning-updates-trigger > svg {
+  color: #00748c;
+  flex-shrink: 0;
+}
+
+.learning-updates-trigger:hover {
+  background: #edf7f8;
+}
+
+.learning-updates-trigger:focus-visible {
+  outline-offset: -3px;
+  outline: 2px solid #00748c;
+}
+
+.course-patch-notices-modal {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.course-patch-notices-modal article:first-child {
+  padding-top: 0;
+}
+
+.course-patch-notices-modal article:last-child {
+  border-bottom: 0;
+}
+
+.course-patch-notices-modal h3 {
+  font-weight: 500;
+}
+
+.course-patch-notices-modal .patch-notice-message {
+  margin-block: 12px;
+  line-height: 1.7;
+}
+
+.course-patch-notices article {
+  border-bottom: 1px solid #e7ebf1;
+  padding: 16px 0;
+}
+
+.course-patch-notices h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.course-patch-notices time {
+  color: #607086;
+  font-size: 0.85rem;
+  display: block;
+}
+
+.course-patch-notices article > strong {
+  margin-top: 8px;
+  display: block;
+}
+
+.course-patch-notices .patch-notice-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.course-patch-notices button {
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #dce3ec;
+  border-radius: 6px;
+  padding: 7px 12px;
+}
+
+.course-patch-notices button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.course-patch-notices nav {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  display: flex;
+}

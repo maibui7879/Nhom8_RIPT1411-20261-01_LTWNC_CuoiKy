@@ -1,0 +1,373 @@
+.curriculum-chapter > summary strong {
+  color: #1d293b;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.curriculum-kicker {
+  color: #526779;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.curriculum-chevron {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.curriculum-chapter:not([open]) > summary .curriculum-chevron {
+  transform: rotate(-90deg);
+}
+
+.curriculum-row {
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  display: flex;
+}
+
+.curriculum-chapter-card {
+  position: relative;
+}
+
+.curriculum-chapter-options {
+  z-index: 3;
+  position: absolute;
+  top: 9px;
+  right: 8px;
+}
+
+.course-editor .editor-tree .curriculum-chapter > summary {
+  padding-right: 48px;
+}
+
+.curriculum-chapter-options .curriculum-tools-panel {
+  flex-wrap: wrap;
+  width: 160px;
+}
+
+.course-editor .curriculum-chapter-options .curriculum-rename {
+  text-align: left;
+  color: #00748c;
+  border-radius: 4px;
+  width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding: 8px;
+  font-size: 12px;
+  display: block;
+}
+
+.curriculum-lessons,
+.curriculum-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.curriculum-lesson {
+  border-bottom: 1px solid #e7edf2;
+  padding: 8px 6px 8px 12px;
+}
+
+.curriculum-node,
+.curriculum-item {
+  text-align: left;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+  flex: 1;
+  padding: 8px;
+}
+
+.curriculum-node strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.curriculum-items {
+  border-left: 2px solid #e3eaf0;
+  margin: 4px 0 0 9px;
+  padding-left: 7px;
+}
+
+.curriculum-item {
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  display: flex;
+}
+
+.curriculum-item > svg {
+  color: #00748c;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.curriculum-title-clamp {
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  overflow: hidden;
+}
+
+.curriculum-item > span {
+  min-width: 0;
+}
+
+.curriculum-item small {
+  color: #66788a;
+  font-size: 10px;
+  font-weight: 400;
+  display: block;
+}
+
+.course-editor .editor-tree .curriculum-add {
+  color: #00748c;
+  text-align: left;
+  border-radius: 4px;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 9px 8px;
+  font-size: 12px;
+  display: flex;
+}
+
+.curriculum-add > svg {
+  flex-shrink: 0;
+}
+
+.curriculum-add-item {
+  margin-left: 16px;
+}
+
+.curriculum-chapter-footer {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px 10px;
+  display: grid;
+}
+
+.course-editor .editor-tree .curriculum-chapter-footer > .curriculum-add {
+  gap: 5px;
+  min-width: 0;
+  padding-inline: 4px;
+  line-height: 1.5;
+}
+
+.course-editor .editor-tree .curriculum-add-chapter {
+  border: 1px dashed #9bbcc6;
+  justify-content: center;
+  padding: 12px;
+  font-weight: 600;
+}
+
+.course-editor .editor-tree .curriculum-tools {
+  border: 0;
+  flex-shrink: 0;
+  padding: 0;
+  position: relative;
+}
+
+.course-editor .editor-tree .curriculum-tools > summary {
+  color: #66788a;
+  border-radius: 4px;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+
+.curriculum-tools > summary:focus-visible {
+  outline-offset: 2px;
+  outline: 2px solid #00748c;
+}
+
+.curriculum-tools-panel {
+  z-index: 2;
+  background: #fff;
+  border: 1px solid #dfe6ef;
+  border-radius: 4px;
+  padding: 6px;
+  display: flex;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  box-shadow: 0 4px 12px #1d293b12;
+}
+
+.course-editor .curriculum-tools-panel button,
+.course-editor .curriculum-tools-panel .editor-order-actions button {
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  display: grid;
+}
+
+.curriculum-tools-panel > button {
+  color: #b43d3d;
+}
+
+.course-editor .editor-header {
+  gap: 16px;
+  min-height: 68px;
+  padding: 12px 24px;
+}
+
+.course-editor .editor-grid {
+  grid-template-columns: 288px minmax(0, 1fr);
+}
+
+.course-editor .editor-tree {
+  height: calc(100dvh - 68px);
+  padding: 16px 10px;
+  top: 68px;
+}
+
+.course-editor .editor-main {
+  max-width: 960px;
+  padding: 28px 32px 48px;
+}
+
+.course-editor .editor-tree h2 {
+  padding: 16px 10px 10px;
+  font-size: 14px;
+}
+
+.course-editor .editor-tree summary {
+  padding: 10px;
+  line-height: 1.5;
+}
+
+.course-editor .editor-tree-lesson {
+  padding: 4px 0 6px 8px;
+}
+
+.course-editor .editor-tree-actions {
+  padding-bottom: 4px;
+}
+
+.course-editor .editor-add-title {
+  padding: 6px 10px;
+}
+
+.course-editor .editor-order-actions button,
+.course-editor .editor-tree-actions > button:last-child,
+.course-editor .editor-lesson-row > button:last-child,
+.course-editor .editor-tree-lesson li > button:last-child {
+  width: 26px;
+  height: 30px;
+}
+
+.course-editor .editor-form {
+  gap: 20px;
+  padding: 24px;
+}
+
+.course-editor .editor-form fieldset {
+  gap: 16px;
+}
+
+.course-editor .editor-form legend {
+  margin-bottom: 20px;
+  font-size: 20px;
+}
+
+.course-editor .editor-form label {
+  gap: 7px;
+}
+
+.course-editor .editor-form input:not([type="checkbox"]),
+.course-editor .editor-form select {
+  min-height: 40px;
+  padding: 9px 11px;
+}
+
+.course-editor button:focus-visible,
+.course-editor a:focus-visible,
+.course-editor input:focus-visible,
+.course-editor textarea:focus-visible,
+.course-editor select:focus-visible {
+  outline-offset: 3px;
+  outline: 2px solid #00748c;
+}
+
+.editor-context {
+  color: #66788a;
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  display: flex;
+}
+
+.editor-context button {
+  text-align: left;
+  color: #00748c;
+}
+
+.editor-context button:hover {
+  text-decoration: underline;
+}
+
+.editor-context > [aria-current] {
+  color: #26394b;
+}
+
+.editor-content-types {
+  flex-wrap: wrap;
+  gap: 10px;
+  display: flex;
+}
+
+.editor-content-types > button {
+  color: #4b6172;
+  background: #fff;
+  border: 1px solid #d6e0e8;
+  border-radius: 6px;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 10px 18px;
+  font-size: 13px;
+  display: inline-flex;
+}
+
+.editor-content-types > button[aria-pressed="true"] {
+  color: #006a80;
+  background: #edf8fa;
+  border-color: #00748c;
+  font-weight: 600;
+}
+
+.editor-content-types > button:hover:not(:disabled) {
+  border-color: #00748c;
+}
+
+.editor-video-fields {
+  grid-template-columns: minmax(0, 1fr) 155px;
+  gap: 12px 16px;
+  display: grid;
+}
+
+.editor-field-help {
+  color: #647588;
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.editor-content-form > .course-upload {
+  background: #f7fafb;
+  border: 1px dashed #b8ccd5;
+  border-radius: 6px;
+  padding: 16px;
+}

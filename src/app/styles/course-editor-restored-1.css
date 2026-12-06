@@ -1,0 +1,370 @@
+.course-editor {
+  color: #1d293b;
+  min-height: 100dvh;
+  font-family: var(--font-lexend), Arial, sans-serif;
+  background: #f8f8ff;
+}
+
+.editor-header {
+  z-index: 30;
+  background: #fff;
+  border-bottom: 1px solid #dfe6ef;
+  align-items: center;
+  gap: 18px;
+  min-height: 76px;
+  padding: 14px 24px;
+  display: flex;
+  position: sticky;
+  top: 0;
+}
+
+.editor-header > a {
+  color: #5c6f7e;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  display: flex;
+}
+
+.editor-header h1 {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow: hidden;
+}
+
+.editor-save-state {
+  color: #62778b;
+  font-size: 12px;
+}
+
+.editor-grid {
+  grid-template-columns: 340px minmax(0, 1fr);
+  display: grid;
+}
+
+.editor-tree {
+  background: #fff;
+  border-right: 1px solid #dfe6ef;
+  height: calc(100dvh - 76px);
+  padding: 18px 12px;
+  position: sticky;
+  top: 76px;
+  overflow-y: auto;
+}
+
+.editor-tree > button {
+  text-align: left;
+  border-radius: 5px;
+  width: 100%;
+  padding: 12px;
+  font-size: 14px;
+}
+
+.editor-tree h2 {
+  padding: 20px 12px 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.editor-tree details {
+  border-top: 1px solid #e3e8f0;
+  padding-block: 8px;
+}
+
+.editor-tree summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.editor-tree-actions,
+.editor-lesson-row,
+.editor-tree-lesson li {
+  align-items: center;
+  gap: 5px;
+  display: flex;
+}
+
+.editor-tree-actions {
+  padding: 0 10px 6px;
+}
+
+.editor-tree-actions > button:first-child {
+  text-align: left;
+  color: #00748c;
+  flex: 1;
+  font-size: 12px;
+}
+
+.editor-tree-lesson {
+  padding: 8px 0 10px 10px;
+}
+
+.editor-lesson-row > button:first-child,
+.editor-tree-lesson li > button:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+  border-radius: 5px;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 8px;
+  font-size: 13px;
+}
+
+.editor-tree-lesson ul {
+  border-left: 1px solid #e1e7ef;
+  margin-left: 10px;
+}
+
+.editor-tree-lesson li > button:first-child {
+  font-size: 12px;
+}
+
+.editor-order-actions {
+  gap: 2px;
+  display: inline-flex;
+}
+
+.editor-order-actions button,
+.editor-tree-actions > button:last-child,
+.editor-lesson-row > button:last-child,
+.editor-tree-lesson li > button:last-child {
+  color: #627588;
+  border-radius: 4px;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 32px;
+  display: grid;
+}
+
+.editor-tree button:not(:disabled):hover {
+  background: #eef4f8;
+}
+
+.editor-tree .is-active {
+  color: #006a80;
+  background: #dff1f6;
+  font-weight: 600;
+}
+
+.editor-tree button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.editor-add-button {
+  color: #00748c;
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 12px;
+}
+
+.editor-add-title {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px;
+  display: flex;
+}
+
+.editor-add-title input {
+  border: 1px solid #aabdc9;
+  border-radius: 4px;
+  width: 100%;
+  padding: 9px;
+  font-size: 13px;
+}
+
+.editor-add-title button {
+  color: #00748c;
+  padding: 6px;
+  font-size: 12px;
+}
+
+.editor-main {
+  width: 100%;
+  min-width: 0;
+  max-width: 1080px;
+  margin-inline: auto;
+  padding: 32px;
+}
+
+.editor-form {
+  background: #fff;
+  border: 1px solid #e0e7ef;
+  border-radius: 8px;
+  gap: 24px;
+  padding: 28px;
+  display: grid;
+}
+
+.editor-form fieldset {
+  gap: 20px;
+  min-width: 0;
+  display: grid;
+}
+
+.editor-form legend {
+  margin-bottom: 24px;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.editor-form label {
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  display: grid;
+}
+
+.editor-form input:not([type="checkbox"]),
+.editor-form textarea,
+.editor-form select {
+  background: #fff;
+  border: 1px solid #bfcdd9;
+  border-radius: 5px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.editor-form textarea {
+  resize: vertical;
+}
+
+.editor-form input:disabled,
+.editor-form textarea:disabled,
+.editor-form select:disabled {
+  color: #6a7d90;
+  background: #f5f7fa;
+}
+
+.editor-form .editor-checkbox {
+  align-items: center;
+  gap: 10px;
+  display: flex;
+}
+
+.editor-form .editor-checkbox input {
+  accent-color: #00748c;
+  width: 17px;
+  height: 17px;
+}
+
+.editor-form > .course-action,
+.editor-form fieldset > .course-action {
+  justify-self: end;
+}
+
+.editor-form button:disabled {
+  opacity: 0.5;
+}
+
+.editor-reading-preview {
+  border: 1px solid #dce5ed;
+  border-radius: 6px;
+  padding: 20px;
+}
+
+.course-upload {
+  gap: 12px;
+  font-size: 13px;
+  display: grid;
+}
+
+.course-upload label {
+  gap: 10px;
+  display: grid;
+}
+
+.course-upload input[type="file"] {
+  background: #f8fafc;
+  border: 1px dashed #9ab4c3;
+  border-radius: 5px;
+  padding: 14px;
+}
+
+.course-upload > div {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  display: flex;
+}
+
+.course-upload progress {
+  accent-color: #00748c;
+}
+
+.course-upload button {
+  color: #a03f32;
+  padding: 8px;
+}
+
+.editor-error {
+  color: #8e3d2c;
+  background: #fff5f2;
+  border: 1px solid #edc6bd;
+  border-radius: 6px;
+  margin-bottom: 24px;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.editor-error button {
+  margin-top: 10px;
+  text-decoration: underline;
+}
+
+.editor-readonly {
+  color: #53677d;
+  background: #edf2fc;
+  border-bottom: 1px solid #dbe4f0;
+  padding: 14px 24px;
+  font-size: 13px;
+}
+
+.editor-review {
+  background: #fff;
+  border: 1px solid #dce5ed;
+  border-radius: 8px;
+  padding: 28px;
+}
+
+.editor-review h2 {
+  margin-bottom: 24px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.editor-review dl {
+  gap: 14px;
+  display: grid;
+}
+
+.editor-review dl > div {
+  grid-template-columns: 110px 1fr;
+  gap: 16px;
+  font-size: 14px;
+  display: grid;
+}
+
+.editor-review dt {
+  color: #61758a;
+}
+
+.editor-review > p {
+  margin-block: 24px;
+  font-size: 14px;
+  line-height: 1.7;
+}

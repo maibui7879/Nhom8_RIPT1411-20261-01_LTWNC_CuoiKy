@@ -8,6 +8,7 @@ import {
   BookOpen,
   Cake,
   Calendar,
+  CheckCircle2,
   ExternalLink,
   Loader2,
   Mail,
@@ -162,13 +163,9 @@ export default function PublicUserProfilePage() {
     email || phoneNumber || dateOfBirth || gender || githubUrl || linkedinUrl,
   );
 
-  const uniqueCategories = new Set(
-    courses.map((c) => c.category).filter(Boolean),
-  ).size;
-
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-10 text-[#192b3c]">
-      <div className="flex items-center justify-between">
+    <div className="public-profile-page mx-auto max-w-5xl space-y-6 pb-10 text-[#192b3c]">
+      <div className="public-profile-toolbar flex items-center justify-between">
         <button
           type="button"
           onClick={() => router.back()}
@@ -190,8 +187,8 @@ export default function PublicUserProfilePage() {
       </div>
 
       {/* Thẻ thông tin tổng quan */}
-      <div className="rounded-lg border border-[#e7edf1] bg-white p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="public-profile-card rounded-lg border border-[#e7edf1] bg-white p-6">
+        <div className="public-profile-hero flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             {profile.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -201,7 +198,7 @@ export default function PublicUserProfilePage() {
                 className="h-20 w-20 shrink-0 rounded-full border border-[#d5e3ea] object-cover"
               />
             ) : (
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-[#c5e5ec] bg-[#def2f5] text-xl font-semibold text-[#00687e]">
+              <div className="public-profile-avatar-fallback flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-[#c5e5ec] bg-[#def2f5] text-xl font-semibold text-[#00687e]">
                 {(profile.displayName || "TV").slice(0, 2).toUpperCase()}
               </div>
             )}
@@ -211,13 +208,22 @@ export default function PublicUserProfilePage() {
                 <h1 className="text-2xl font-semibold text-[#192b3c]">
                   {profile.displayName || fullName || "Thành viên Lumina"}
                 </h1>
+                {isInstructor && (
+                  <span
+                    className="public-profile-verified"
+                    title="Đã xác minh giảng viên"
+                    aria-label="Đã xác minh giảng viên"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                  </span>
+                )}
                 <span className="rounded bg-[#e1f4f7] px-2.5 py-0.5 text-xs font-medium text-[#00657d]">
                   {roleLabels[profile.role]}
                 </span>
               </div>
 
               {fullName && (
-                <p className="mt-1 text-xs text-[#637381]">
+                <p className="public-profile-full-name mt-1 text-xs text-[#637381]">
                   Họ và tên:{" "}
                   <span className="font-medium text-[#192b3c]">{fullName}</span>
                 </p>
@@ -235,7 +241,7 @@ export default function PublicUserProfilePage() {
 
         {/* Giới thiệu bản thân — Chỉ hiển thị nếu đã cập nhật */}
         {bio && (
-          <div className="mt-6 border-t border-[#eef2f5] pt-5">
+          <div className="public-profile-bio mt-6 border-t border-[#eef2f5] pt-5">
             <h2 className="flex items-center gap-1.5 text-sm font-semibold text-[#192b3c]">
               <UserRound className="h-4 w-4 text-[#00738c]" />
               <span>Giới thiệu</span>
@@ -248,9 +254,9 @@ export default function PublicUserProfilePage() {
 
         {/* Thông tin chi tiết (chỉ hiện các trường đã có dữ liệu) */}
         {hasDetailItems && (
-          <div className="mt-6 border-t border-[#eef2f5] pt-5">
+          <div className="public-profile-links mt-6 border-t border-[#eef2f5] pt-5">
             <h2 className="text-sm font-semibold text-[#192b3c]">
-              Thông tin chi tiết
+              Thông tin công khai
             </h2>
             <dl className="mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 text-sm">
               {email && (
@@ -344,28 +350,7 @@ export default function PublicUserProfilePage() {
       {/* Thống kê & Danh sách khóa học của Giảng viên */}
       {isInstructor && (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-lg border border-[#e7edf1] bg-white p-5">
-              <p className="text-xs text-[#637381]">Khóa học đang giảng dạy</p>
-              <p className="mt-1.5 text-2xl font-semibold text-[#192b3c]">
-                {courses.length}
-              </p>
-            </div>
-            <div className="rounded-lg border border-[#e7edf1] bg-white p-5">
-              <p className="text-xs text-[#637381]">Lĩnh vực chuyên môn</p>
-              <p className="mt-1.5 text-2xl font-semibold text-[#192b3c]">
-                {uniqueCategories}
-              </p>
-            </div>
-            <div className="rounded-lg border border-[#e7edf1] bg-white p-5">
-              <p className="text-xs text-[#637381]">Trạng thái giảng dạy</p>
-              <p className="mt-1.5 text-base font-semibold text-[#216b5c]">
-                Đã xác minh chuyên môn
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-[#e7edf1] bg-white p-6">
+          <div className="public-profile-courses rounded-lg border border-[#e7edf1] bg-white p-6">
             <div className="flex items-center justify-between border-b border-[#eef2f5] pb-4">
               <h2 className="flex items-center gap-2 text-base font-semibold text-[#192b3c]">
                 <BookOpen className="h-4 w-4 text-[#00738c]" />

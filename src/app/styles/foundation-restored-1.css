@@ -1,0 +1,378 @@
+.guest-header-nav {
+  align-items: center;
+  gap: 28px;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+}
+
+.guest-courses-link {
+  color: #344859;
+}
+
+.guest-shell {
+  min-height: 100dvh;
+}
+
+.guest-shell .guest-header {
+  padding-inline: max(24px, 50% - 600px);
+}
+
+.guest-shell .guest-content {
+  width: 100%;
+  max-width: 1248px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+
+.guest-shell .course-card-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.guest-shell .catalog-course-copy h3 {
+  font-size: 16px;
+}
+
+.guest-shell .catalog-course-copy > p,
+.guest-shell .course-card-footer .catalog-course-link,
+.guest-shell .catalog-result-count {
+  font-size: 13px;
+}
+
+.guest-shell .course-card-footer {
+  margin-top: 16px;
+}
+
+@media (max-width: 1023px) {
+  .guest-shell .course-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .guest-shell .course-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .guest-shell .guest-content {
+    padding: 24px 16px 32px;
+  }
+
+  .guest-shell .guest-header {
+    padding-inline: 16px;
+  }
+}
+
+.dashboard-shell {
+  --shell-accent: #00748c;
+  --shell-active: #6cc3de;
+  --shell-ink: #1d293b;
+  --shell-muted: #737e87;
+  --sidebar-width: 240px;
+  --workspace-soft: #f0f3ff;
+  font-family: var(--font-lexend), Arial, sans-serif;
+  background: #f8f8ff;
+}
+
+.shell-brand-row {
+  min-height: 64px;
+  padding: 15px 18px;
+}
+
+.shell-brand-icon {
+  display: none;
+}
+
+.sidebar-collapsed .shell-brand-icon {
+  display: grid;
+}
+
+.shell-brand-name {
+  letter-spacing: -0.5px;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.shell-brand-name > span {
+  font-size: inherit;
+  letter-spacing: inherit;
+  margin: 0;
+  display: inline;
+}
+
+.shell-role-scope {
+  background: var(--workspace-soft);
+  color: #384454;
+  margin: 12px 14px 25px;
+  padding: 4px 7px;
+}
+
+.shell-role-caption {
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  display: inline-flex;
+}
+
+.shell-role-caption > svg {
+  color: #087e9d;
+}
+
+.shell-role-tag {
+  color: #126479;
+  background: #6cc3de;
+  border-radius: 12px;
+  padding: 2px 8px;
+  font-size: 10px;
+}
+
+.shell-nav-heading {
+  letter-spacing: 0.5px;
+  margin: 0 10px 9px;
+  font-size: 10px;
+}
+
+.shell-navigation {
+  padding: 0 12px 20px;
+}
+
+.shell-navigation ul {
+  gap: 3px;
+}
+
+.shell-nav-link {
+  gap: 9px;
+  min-height: 38px;
+  padding: 8px 9px;
+  font-size: 13px;
+}
+
+.shell-nav-link.is-active {
+  background: var(--shell-active);
+  color: #125b70;
+}
+
+.shell-sidebar-footer {
+  background: var(--workspace-soft);
+  border-top: 0;
+  padding: 14px 12px;
+}
+
+.shell-footer-note {
+  font-size: 10px;
+}
+
+.shell-header {
+  border-color: #f2f3f8;
+  height: 64px;
+  padding: 0 24px;
+  box-shadow: 0 2px 8px #25324b03;
+}
+
+.shell-header-location {
+  flex: 1;
+}
+
+.shell-header-search {
+  background: var(--workspace-soft);
+  color: #7c8790;
+  border-radius: 6px;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 410px);
+  height: 34px;
+  padding: 0 9px;
+  display: flex;
+  position: relative;
+}
+
+.shell-header-search-results {
+  z-index: 40;
+  background: #fff;
+  border: 1px solid #dce5eb;
+  border-radius: 8px;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  box-shadow: 0 12px 28px #19334424;
+}
+
+.shell-header-search-result,
+.shell-header-search-empty {
+  text-align: left;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  display: flex;
+}
+
+.shell-header-search-result {
+  cursor: pointer;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shell-header-search-result:hover,
+.shell-header-search-result:focus-visible,
+.shell-header-search-submit:hover {
+  background: #f1f8fa;
+}
+
+.shell-header-search-result span {
+  color: #17384d;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+}
+
+.shell-header-search-result small {
+  color: #718392;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  overflow: hidden;
+}
+
+.shell-header-search-empty {
+  color: #718392;
+  font-size: 12px;
+}
+
+.shell-header-search-submit {
+  cursor: pointer;
+}
+
+.shell-header-search input {
+  color: #364457;
+  background: none;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.shell-header-search:focus-within {
+  outline-offset: 2px;
+  outline: 2px solid #2999b4;
+}
+
+.shell-header-search button {
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.shell-header-search kbd {
+  color: #7a89a5;
+  background: #dce5ff;
+  border-radius: 3px;
+  padding: 3px 5px;
+  font-family: inherit;
+  font-size: 10px;
+}
+
+.shell-search-submit-icon {
+  display: none;
+}
+
+.shell-help {
+  position: relative;
+}
+
+.shell-help summary {
+  cursor: pointer;
+  color: #6b7780;
+  border-radius: 5px;
+  padding: 7px;
+  list-style: none;
+  display: flex;
+}
+
+.shell-help summary::-webkit-details-marker {
+  display: none;
+}
+
+.shell-help summary:focus-visible {
+  outline: 2px solid var(--shell-accent);
+}
+
+.shell-help > div {
+  background: #fff;
+  border: 1px solid #dfe5ef;
+  border-radius: 8px;
+  width: 260px;
+  padding: 18px;
+  font-size: 12px;
+  line-height: 1.7;
+  position: absolute;
+  top: 38px;
+  right: 0;
+  box-shadow: 0 12px 30px #21334c15;
+}
+
+.shell-help p {
+  color: #637381;
+  margin-top: 5px;
+}
+
+.shell-account {
+  gap: 9px;
+}
+
+.shell-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.shell-account-copy strong {
+  font-size: 12px;
+}
+
+.shell-account-copy > span {
+  font-size: 10px;
+}
+
+.shell-account-menu {
+  flex-shrink: 0;
+  position: relative;
+}
+
+.shell-account-menu > summary {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 4px 6px;
+  list-style: none;
+}
+
+.shell-account-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.shell-account-menu > summary:hover,
+.shell-account-menu[open] > summary {
+  background: #edf7f8;
+}
+
+.shell-account-menu > summary:focus-visible,
+.shell-account-dropdown > :is(a, button):focus-visible {
+  outline-offset: 2px;
+  outline: 2px solid #00748c;
+}
+
+.shell-account-dropdown {
+  z-index: 60;
+  background: #fff;
+  border: 1px solid #dce4ec;
+  border-radius: 8px;
+  width: min(240px, 100vw - 24px);
+  padding: 6px;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  box-shadow: 0 8px 24px #1d293b1f;
+}

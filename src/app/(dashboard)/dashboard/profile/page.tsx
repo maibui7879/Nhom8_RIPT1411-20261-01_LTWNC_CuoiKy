@@ -377,7 +377,7 @@ export default function ProfilePage() {
   const displayedAvatar = isEditing ? avatarUrl : profile.avatarUrl;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-10 text-[#192b3c]">
+    <div className="profile-page mx-auto max-w-5xl space-y-6 pb-10 text-[#192b3c]">
       {/* Tiêu đề & Nút chuyển chế độ Xem / Sửa */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#e7edf1] bg-white px-6 py-5">
         <div>
@@ -385,6 +385,11 @@ export default function ProfilePage() {
           <h1 className="mt-1 text-2xl font-semibold text-[#192b3c]">
             {isEditing ? "Chỉnh sửa hồ sơ cá nhân" : "Hồ sơ cá nhân"}
           </h1>
+          {!isEditing && (
+            <p className="mt-1 text-sm text-[#637381]">
+              Quản lý thông tin cá nhân và bảo mật tài khoản.
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -424,7 +429,7 @@ export default function ProfilePage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Cột trái: Ảnh đại diện & Tóm tắt tài khoản */}
         <div className="space-y-5">
-          <div className="rounded-lg border border-[#e7edf1] bg-white p-6">
+          <div className="profile-identity-card rounded-lg border border-[#e7edf1] bg-white p-6">
             <div className="flex flex-col items-center text-center">
               <div className="relative">
                 {displayedAvatar ? (
@@ -507,7 +512,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Bảo mật tài khoản */}
-          <div className="rounded-lg border border-[#e7edf1] bg-white p-5">
+          <div className="profile-security-card rounded-lg border border-[#e7edf1] bg-white p-5">
             <h3 className="text-sm font-semibold text-[#192b3c]">
               Bảo mật tài khoản
             </h3>
@@ -532,13 +537,13 @@ export default function ProfilePage() {
         {/* Cột phải: Nội dung Xem hồ sơ hoặc Form Chỉnh sửa */}
         <div className="lg:col-span-2">
           {!isEditing ? (
-            <div className="space-y-6 rounded-lg border border-[#e7edf1] bg-white p-6">
+            <div className="profile-details-card space-y-6 rounded-lg border border-[#e7edf1] bg-white p-6">
               <div>
                 <h3 className="border-b border-[#eef2f5] pb-3 text-base font-semibold text-[#192b3c]">
                   Thông tin cơ bản
                 </h3>
                 <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
-                  <div className="sm:col-span-2">
+                  <div className="profile-duplicate-name sm:col-span-2">
                     <dt className="text-xs text-[#637381]">Họ và tên</dt>
                     <dd className="mt-1 font-medium text-[#192b3c]">
                       {[profile.firstName, profile.lastName]

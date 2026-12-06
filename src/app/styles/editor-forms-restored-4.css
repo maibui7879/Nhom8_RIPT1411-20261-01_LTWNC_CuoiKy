@@ -1,0 +1,15 @@
+.app-toast button:hover {
+  background: #f0f5f7;
+}
+
+.app-toast button:focus-visible {
+  outline-offset: 2px;
+  outline: 2px solid #007c91;
+}
+
+@media (max-width: 640px) {
+  .app-toaster {
+    top: max(12px, env(safe-area-inset-top));
+    right: 16px;
+  }
+}

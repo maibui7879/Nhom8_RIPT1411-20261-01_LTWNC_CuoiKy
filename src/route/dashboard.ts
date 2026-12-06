@@ -106,12 +106,6 @@ const navigationByRole: Record<UserRole, NavigationItem[]> = {
       description: "Kết quả và tiến độ học viên trong khóa học của bạn.",
       icon: ChartNoAxesCombined,
     },
-    {
-      title: "Đăng ký giảng viên",
-      href: paths.becomeTeacher,
-      description: "Kết quả phê duyệt hồ sơ giảng viên của bạn.",
-      icon: UserRoundCheck,
-    },
   ],
   ADMIN: [
     overview,

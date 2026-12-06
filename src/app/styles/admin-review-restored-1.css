@@ -1,0 +1,378 @@
+.admin-review-page {
+  max-width: 1440px;
+  margin-inline: auto;
+}
+
+.admin-review-heading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+  display: flex;
+}
+
+.admin-review-heading h1 {
+  overflow-wrap: anywhere;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.admin-review-heading > span:not(.dashboard-course-status) {
+  color: #536477;
+  font-size: 14px;
+}
+
+.admin-review-list-heading,
+.admin-review-section-heading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  display: flex;
+}
+
+.admin-review-list-heading h2,
+.admin-review-page section > h2,
+.admin-review-section-heading h2 {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.admin-review-list-heading > span,
+.admin-review-section-heading > span {
+  color: #536477;
+  font-size: 12px;
+}
+
+.admin-review-queue {
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+
+.admin-review-navigation {
+  border-bottom: 1px solid #dfe6ef;
+  flex-wrap: wrap;
+  gap: 4px;
+  display: flex;
+}
+
+.admin-review-navigation a {
+  color: #536477;
+  border-bottom: 2px solid #0000;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 13px;
+  display: inline-flex;
+}
+
+.admin-review-navigation a[aria-current="page"] {
+  color: #006477;
+  border-bottom-color: #00748c;
+  font-weight: 500;
+}
+
+.admin-review-navigation a:hover {
+  background: #edf7f8;
+}
+
+.admin-review-personal-history .admin-review-history-version {
+  color: #536477;
+  margin-top: 4px;
+  font-size: 12px;
+  display: block;
+}
+
+.admin-review-history-reason {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.admin-review-history-reason summary {
+  cursor: pointer;
+  color: #854343;
+}
+
+.admin-review-history-reason p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-review-personal-history > li > .dashboard-text-link {
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+@media (pointer: coarse) {
+  .admin-review-navigation a,
+  .admin-review-history-reason summary {
+    min-height: 44px;
+  }
+}
+
+.admin-review-queue > li {
+  background: #fff;
+  border: 1px solid #dfe6ef;
+  border-radius: 8px;
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  display: grid;
+}
+
+.admin-review-queue > li > .course-cover {
+  border-radius: 5px;
+  width: 150px;
+  height: 100px;
+  overflow: hidden;
+}
+
+.admin-review-queue-copy {
+  min-width: 0;
+}
+
+.admin-review-queue-copy h2 {
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.admin-review-queue-copy time {
+  color: #536477;
+  font-size: 12px;
+}
+
+.admin-review-queue .course-action {
+  white-space: nowrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  display: inline-flex;
+}
+
+.admin-review-empty {
+  text-align: center;
+  background: #fff;
+  border: 1px solid #dfe6ef;
+  border-radius: 8px;
+  justify-items: center;
+  gap: 16px;
+  padding: 56px 24px;
+  display: grid;
+}
+
+.admin-review-empty a,
+.admin-review-revisions a {
+  color: #00748c;
+  text-underline-offset: 3px;
+  text-decoration: underline;
+}
+
+.admin-review-detail-grid {
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 24px;
+  display: grid;
+}
+
+.admin-review-detail-main,
+.admin-review-detail-side {
+  gap: 20px;
+  min-width: 0;
+  display: grid;
+}
+
+.admin-review-detail-side {
+  position: sticky;
+  top: 90px;
+}
+
+.admin-review-detail-main > section,
+.admin-review-detail-side > section {
+  background: #fff;
+  border: 1px solid #dfe6ef;
+  border-radius: 8px;
+  min-width: 0;
+  padding: 24px;
+}
+
+.admin-review-page section > h2 {
+  border-bottom: 1px solid #dfe6ef;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+}
+
+.admin-review-page p {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.admin-review-notice {
+  background: #eaf4f7;
+  border: 1px solid #cce1e7;
+  border-radius: 6px;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+}
+
+.admin-review-metadata dl {
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-block: 20px;
+  display: flex;
+}
+
+.admin-review-metadata dt {
+  color: #536477;
+  font-size: 12px;
+}
+
+.admin-review-metadata dd {
+  margin-top: 5px;
+  font-size: 14px;
+}
+
+.admin-review-metadata h3 {
+  margin-top: 18px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.admin-review-metadata ul {
+  margin-top: 8px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.7;
+  list-style: outside;
+}
+
+.admin-review-chapter {
+  border: 1px solid #dfe6ef;
+  border-radius: 6px;
+  margin-top: 12px;
+}
+
+.admin-review-chapter > summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  background: #f4f7fa;
+  padding: 14px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.admin-review-chapter > p {
+  margin: 14px;
+}
+
+.admin-review-lesson {
+  border-top: 1px solid #e7edf2;
+  padding: 16px;
+}
+
+.admin-review-lesson h3 {
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+}
+
+.admin-review-item {
+  border-top: 1px solid #edf1f5;
+}
+
+.admin-review-item summary {
+  cursor: pointer;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  font-size: 13px;
+  display: flex;
+}
+
+.admin-review-item summary > span {
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+
+.admin-review-item summary small {
+  color: #536477;
+  font-size: 11px;
+}
+
+.admin-review-item-body {
+  overflow-wrap: anywhere;
+  padding: 12px 0;
+}
+
+.admin-review-item-body video {
+  background: #142332;
+  border-radius: 4px;
+  width: 100%;
+  max-height: 460px;
+  display: block;
+}
+
+.admin-review-item-body p {
+  margin-block: 10px;
+}
+
+.admin-review-chapter-quiz {
+  color: #00748c;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  display: flex;
+}
+
+.admin-review-decision form {
+  gap: 12px;
+  display: grid;
+}
+
+.admin-review-decision label {
+  font-size: 13px;
+}
+
+.admin-review-decision textarea {
+  resize: vertical;
+  width: 100%;
+  min-height: 120px;
+  font: inherit;
+  border: 1px solid #cbd7e2;
+  border-radius: 5px;
+  padding: 10px;
+  font-size: 13px;
+}
+
+.admin-review-buttons {
+  flex-wrap: wrap;
+  gap: 10px;
+  display: flex;
+}
+
+.admin-review-buttons button {
+  cursor: pointer;
+  border: 1px solid #cbd7e2;
+  border-radius: 5px;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 10px 12px;
+  font-size: 13px;
+  display: inline-flex;
+}

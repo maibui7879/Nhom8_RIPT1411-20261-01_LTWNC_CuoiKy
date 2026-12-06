@@ -52,10 +52,15 @@ export function CatalogSearch({
     query.category && !quickCategories.includes(query.category)
       ? [...quickCategories, query.category]
       : quickCategories;
+  const availableCategories =
+    query.category && !categorySuggestions.includes(query.category)
+      ? [...categorySuggestions, query.category]
+      : categorySuggestions;
 
   return (
     <form
       className="catalog-compact-search"
+      id="course-catalog-search"
       action={basePath}
       method="get"
       role="search"
@@ -64,14 +69,18 @@ export function CatalogSearch({
           ? (event) => {
               event.preventDefault();
               const form = new FormData(event.currentTarget);
-              const next = getCatalogQuery(
-                Object.fromEntries(
+              const categoryInput = String(
+                form.get("categoryInput") ?? "",
+              ).trim();
+              const next = getCatalogQuery({
+                ...Object.fromEntries(
                   ["search", "level", "category", "order"].map((name) => [
                     name,
                     String(form.get(name) ?? ""),
                   ]),
                 ),
-              );
+                category: categoryInput || String(form.get("category") ?? ""),
+              });
               onNavigate(catalogPageHref(basePath, next, 1));
             }
           : undefined
@@ -106,6 +115,28 @@ export function CatalogSearch({
           {pending ? "Đang tìm…" : "Tìm lọc"}
         </button>
       </div>
+      <label className="catalog-category-input">
+        <span>Danh mục</span>
+        <input
+          name="categoryInput"
+          list="catalog-category-options"
+          defaultValue={query.category ?? ""}
+          placeholder="Nhập hoặc chọn danh mục"
+          maxLength={100}
+          onChange={(event) => {
+            event.currentTarget.form
+              ?.querySelectorAll<HTMLInputElement>('input[name="category"]')
+              .forEach((radio) => {
+                radio.checked = false;
+              });
+          }}
+        />
+        <datalist id="catalog-category-options">
+          {availableCategories.map((category) => (
+            <option key={category} value={category} />
+          ))}
+        </datalist>
+      </label>
       <fieldset className="catalog-compact-categories">
         <legend className="sr-only">Chuyên ngành</legend>
         {["", ...categories].map((category) => (
@@ -115,7 +146,12 @@ export function CatalogSearch({
               name="category"
               value={category}
               defaultChecked={(query.category ?? "") === category}
-              onChange={(event) => event.currentTarget.form?.requestSubmit()}
+              onChange={(event) => {
+                const input =
+                  event.currentTarget.form?.elements.namedItem("categoryInput");
+                if (input instanceof HTMLInputElement) input.value = "";
+                event.currentTarget.form?.requestSubmit();
+              }}
               className="sr-only"
             />
             <span>{category || "Tất cả chuyên ngành"}</span>

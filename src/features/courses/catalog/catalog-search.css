@@ -70,6 +70,40 @@
   cursor: wait;
   opacity: 0.75;
 }
+.catalog-category-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 5px 12px;
+  border: 1px solid #e6edf1;
+  border-radius: 9px;
+  background: #fff;
+  color: #78868e;
+  font-size: 13px;
+}
+.catalog-category-input:focus-within {
+  border-color: #00768c;
+  box-shadow: 0 0 0 2px #00768c18;
+}
+.catalog-category-input span {
+  flex: none;
+  font-weight: 600;
+}
+.catalog-category-input input {
+  min-width: 0;
+  flex: 1;
+  min-height: 30px;
+  border: 0;
+  outline: 0;
+  color: #172436;
+  background: transparent;
+  font-size: 13px;
+}
+.catalog-category-input input::placeholder {
+  color: #9aa7af;
+}
 .catalog-compact-categories {
   display: flex;
   gap: 9px;

@@ -1,0 +1,364 @@
+.admin-review-buttons .course-action {
+  color: #fff;
+  background: #00748c;
+  border-color: #00748c;
+}
+
+.admin-review-buttons .admin-review-reject {
+  color: #fff;
+  background: #b33434;
+  border-color: #b33434;
+}
+
+.admin-review-buttons button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.admin-review-history ol,
+.admin-review-revisions ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-review-history li,
+.admin-review-revisions li {
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #edf1f5;
+  padding-block: 12px;
+  font-size: 13px;
+}
+
+.admin-review-history strong {
+  font-weight: 500;
+}
+
+.admin-review-history time {
+  color: #536477;
+  margin-block: 6px;
+  font-size: 12px;
+  display: block;
+}
+
+.admin-review-revisions nav {
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  font-size: 12px;
+  display: flex;
+}
+
+.admin-review-page :is(a, button, summary, textarea):focus-visible {
+  outline-offset: 3px;
+  outline: 2px solid #00748c;
+}
+
+@media (max-width: 1000px) {
+  .admin-review-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-review-detail-side {
+    position: static;
+  }
+}
+
+@media (max-width: 680px) {
+  .admin-review-queue > li {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .admin-review-queue > li > .course-cover {
+    width: 88px;
+    height: 72px;
+  }
+
+  .admin-review-queue > li > .course-action {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+
+  .admin-review-heading h1 {
+    font-size: 22px;
+  }
+
+  .admin-review-detail-main > section,
+  .admin-review-detail-side > section {
+    padding: 16px;
+  }
+}
+
+.app-detail-modal {
+  color: #1d293b;
+  background: #fff;
+  border: 1px solid #dfe6ef;
+  border-radius: 8px;
+  width: min(960px, 100vw - 32px);
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  box-shadow: 0 16px 64px #152a4033;
+}
+
+.app-detail-modal::backdrop {
+  background: #152a4073;
+}
+
+.app-detail-modal-header {
+  z-index: 1;
+  background: #fff;
+  border-bottom: 1px solid #dfe6ef;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 20px 24px;
+  display: flex;
+  position: sticky;
+  top: 0;
+}
+
+.app-detail-modal-header h2 {
+  overflow-wrap: anywhere;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.app-detail-modal-header p {
+  color: #66788a;
+  overflow-wrap: anywhere;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.app-detail-modal-close {
+  color: #526779;
+  cursor: pointer;
+  border-radius: 5px;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  display: grid;
+}
+
+.app-detail-modal-close:hover {
+  background: #edf4f8;
+}
+
+.app-detail-modal-body {
+  padding: 24px;
+}
+
+.app-detail-modal .admin-review-item-body {
+  background: #fff;
+  border: 0;
+  padding: 0;
+}
+
+.app-detail-modal video {
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #142332;
+  border-radius: 5px;
+  width: 100%;
+  max-height: 65dvh;
+  display: block;
+}
+
+.app-detail-modal :is(button, a):focus-visible {
+  outline-offset: 3px;
+  outline: 2px solid #00748c;
+}
+
+.admin-review-item-trigger {
+  text-align: left;
+  cursor: pointer;
+  border-radius: 4px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 8px;
+  font-size: 12px;
+  display: flex;
+}
+
+.admin-review-item-trigger:hover {
+  background: #f4f8fa;
+}
+
+.admin-review-item-trigger > span {
+  overflow-wrap: anywhere;
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-review-item-trigger > small {
+  color: #536477;
+  font-size: 10px;
+}
+
+.admin-review-item-trigger > svg {
+  color: #62788b;
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .app-detail-modal {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .app-detail-modal-header,
+  .app-detail-modal-body {
+    padding: 16px;
+  }
+
+  .admin-review-item-trigger {
+    flex-wrap: wrap;
+  }
+}
+
+.admin-review-detail {
+  gap: 16px;
+  max-width: 1280px;
+}
+
+.admin-review-detail > .dashboard-text-link {
+  margin-bottom: 0;
+  font-size: 12px;
+  display: inline-flex;
+}
+
+.admin-review-detail > .admin-review-heading {
+  background: #fff;
+  border: 1px solid #dfe6ef;
+  border-radius: 8px;
+  grid-template-columns: 80px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 0;
+  padding: 14px 16px;
+  display: grid;
+}
+
+.admin-review-detail > .admin-review-heading .course-cover {
+  border-radius: 5px;
+  width: 80px;
+  height: 60px;
+  overflow: hidden;
+}
+
+.admin-review-detail .admin-review-title {
+  min-width: 0;
+}
+
+.admin-review-detail .admin-review-title h1 {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.admin-review-detail .admin-review-title .course-instructor {
+  margin: 6px 0 0;
+}
+
+.admin-review-detail .admin-review-title .course-instructor-avatar {
+  width: 24px;
+  height: 24px;
+}
+
+.admin-review-tabs {
+  min-width: 0;
+}
+
+.admin-review-tablist {
+  background: #edf3f7;
+  border: 1px solid #dfe6ef;
+  border-radius: 6px;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 5px;
+  display: flex;
+}
+
+.admin-review-tablist > button {
+  color: #526779;
+  cursor: pointer;
+  border-radius: 4px;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 13px;
+  display: flex;
+}
+
+.admin-review-tablist > button[aria-selected="true"] {
+  color: #006a80;
+  background: #fff;
+  font-weight: 500;
+  box-shadow: 0 1px 3px #17333f12;
+}
+
+.admin-review-tablist > button:hover:not([aria-selected="true"]) {
+  background: #e3edf2;
+}
+
+.admin-review-tablist > button > svg {
+  flex-shrink: 0;
+}
+
+.admin-review-detail .admin-review-tabpanel > section {
+  background: #fff;
+  border: 1px solid #dfe6ef;
+  border-radius: 8px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.admin-review-tabpanel:focus-visible {
+  outline-offset: 3px;
+  outline: 2px solid #00748c;
+}
+
+@media (max-width: 600px) {
+  .admin-review-tablist {
+    gap: 2px;
+  }
+
+  .admin-review-tablist > button {
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 4px;
+    font-size: 11px;
+  }
+
+  .admin-review-detail .admin-review-tabpanel > section {
+    padding: 16px;
+  }
+}
+
+.admin-review-detail .admin-review-detail-grid {
+  grid-template-columns: minmax(0, 1fr) 248px;
+  gap: 16px;
+}
+
+.admin-review-detail .admin-review-detail-side {
+  scrollbar-gutter: stable;
+  gap: 12px;
+  max-height: calc(100dvh - 106px);
+  overflow-y: auto;
+}
+
+.admin-review-detail .admin-review-detail-main > section,
+.admin-review-detail .admin-review-detail-side > section {
+  padding: 16px;
+}

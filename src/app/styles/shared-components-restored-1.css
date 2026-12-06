@@ -1,0 +1,362 @@
+.course-instructor {
+  color: #344b5e;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-block: 10px;
+  display: flex;
+}
+
+.course-instructor-link {
+  min-width: 0;
+  color: inherit;
+  align-items: center;
+  gap: 8px;
+  display: flex;
+}
+
+.course-instructor-link:hover .course-instructor-copy > span {
+  color: #00748c;
+}
+
+.course-instructor-avatar {
+  color: #006a80;
+  background: #e7f2f6;
+  border-radius: 50%;
+  flex: 0 0 32px;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 11px;
+  font-weight: 500;
+  display: grid;
+  overflow: hidden;
+}
+
+.course-instructor-avatar img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+
+.course-instructor-copy {
+  gap: 2px;
+  min-width: 0;
+  display: grid;
+}
+
+.course-instructor-copy > small {
+  color: #66788a;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.course-instructor-copy > span {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.completion-sequence {
+  gap: 7px;
+  display: grid;
+}
+
+.app-dropdown {
+  min-width: 0;
+  position: relative;
+}
+
+.app-dropdown-trigger {
+  color: #1d293b;
+  width: 100%;
+  min-height: 42px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #ccdbe2;
+  border-radius: 6px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  display: flex;
+}
+
+.app-dropdown-trigger > span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.app-dropdown-trigger > svg {
+  color: #627588;
+  flex-shrink: 0;
+}
+
+.app-dropdown-trigger:hover:not(:disabled),
+.app-dropdown-trigger[aria-expanded="true"] {
+  border-color: #00748c;
+}
+
+.app-dropdown-trigger:focus-visible {
+  outline-offset: 2px;
+  outline: 2px solid #00748c;
+}
+
+.app-dropdown-trigger:disabled {
+  opacity: 0.55;
+  cursor: default;
+  background: #f4f7fa;
+}
+
+.app-dropdown-options {
+  z-index: 20;
+  overscroll-behavior: contain;
+  background: #fff;
+  border: 1px solid #d8e3e9;
+  border-radius: 6px;
+  max-height: 260px;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  overflow-y: auto;
+  box-shadow: 0 6px 20px #152a401a;
+}
+
+.app-dropdown-options > li {
+  color: #1d293b;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 9px 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  display: flex;
+}
+
+.app-dropdown-options > li.is-highlighted {
+  background: #edf4f8;
+}
+
+.app-dropdown-options > li[aria-selected="true"] {
+  color: #006a80;
+  background: #dff1f6;
+}
+
+.app-dropdown-options > li[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.app-dropdown-options > li > svg {
+  flex-shrink: 0;
+}
+
+.app-alert-modal {
+  color: #1d293b;
+  background: #fff;
+  border: 1px solid #dfe6ef;
+  border-radius: 8px;
+  width: min(440px, 100vw - 32px);
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  box-shadow: 0 16px 48px #152a4033;
+}
+
+.app-alert-modal::backdrop {
+  background: #152a4073;
+}
+
+.app-alert-content {
+  padding: 24px;
+}
+
+.app-alert-icon {
+  color: #97651b;
+  margin-bottom: 12px;
+}
+
+.app-alert-content h2 {
+  margin-bottom: 10px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.app-alert-content p {
+  color: #526779;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.app-alert-actions {
+  border-top: 1px solid #e7edf2;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  display: flex;
+}
+
+.app-alert-actions button {
+  cursor: pointer;
+  border: 1px solid #dfe6ef;
+  border-radius: 5px;
+  min-height: 40px;
+  padding: 9px 16px;
+  font-size: 14px;
+}
+
+.app-alert-actions .is-confirm {
+  color: #fff;
+  background: #00748c;
+  border-color: #00748c;
+}
+
+.app-alert-actions .is-danger {
+  color: #fff;
+  background: #b33434;
+  border-color: #b33434;
+}
+
+.app-alert-actions button:focus-visible {
+  outline-offset: 3px;
+  outline: 2px solid #00748c;
+}
+
+.course-editor .editor-tree > .curriculum-settings {
+  background: #edf4f8;
+  margin-bottom: 4px;
+}
+
+.course-editor .editor-tree > .curriculum-settings.is-active {
+  background: #dff1f6;
+}
+
+.curriculum-section-toggle > span {
+  flex: 1;
+}
+
+.curriculum-section-toggle > small {
+  color: #526779;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.curriculum-section-toggle[aria-expanded="false"] > svg:last-child {
+  transform: rotate(-90deg);
+}
+
+.curriculum-section-content {
+  padding-top: 12px;
+}
+
+.completion-form h2 {
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.course-editor .completion-assessments {
+  border-top: 1px solid #dfe6ef;
+  padding-top: 16px;
+}
+
+.course-editor .completion-assessments legend {
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.completion-assessment {
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-block: 8px;
+  display: flex;
+}
+
+.completion-assessment > .editor-checkbox {
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+
+.completion-score {
+  flex: 0 0 105px;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .completion-assessment {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .completion-score {
+    flex-basis: auto;
+    max-width: 120px;
+  }
+}
+
+.course-editor .curriculum-settings {
+  align-items: center;
+  gap: 10px;
+  display: flex;
+}
+
+.curriculum-heading {
+  justify-content: space-between;
+  align-items: center;
+  padding-right: 10px;
+  display: flex;
+}
+
+.curriculum-heading > span,
+.curriculum-count {
+  color: #66788a;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.course-editor .editor-tree .curriculum-chapter {
+  border: 1px solid #dfe6ef;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  padding: 0;
+}
+
+.course-editor .editor-tree .curriculum-chapter > summary {
+  background: #f4f7fa;
+  border-radius: 6px;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 12px 10px;
+  list-style: none;
+  display: flex;
+}
+
+.curriculum-chapter > summary::-webkit-details-marker {
+  display: none;
+}
+
+.curriculum-tools > summary::-webkit-details-marker {
+  display: none;
+}
+
+.curriculum-chapter > summary > span,
+.curriculum-node {
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  display: flex;
+}

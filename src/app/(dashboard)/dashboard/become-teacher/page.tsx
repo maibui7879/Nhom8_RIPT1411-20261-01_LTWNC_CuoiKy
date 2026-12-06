@@ -28,6 +28,7 @@ import { parseTeacherApplication } from "@/features/users/parse-teacher-applicat
 import type { RoleRequestData, UserProfile } from "@/features/users/types";
 import { ApiClientError } from "@/lib/api-client";
 import { paths } from "@/route/paths";
+import { useAuthStore } from "@/store/auth-store";
 
 const SPECIALTIES = [
   "Thiết kế giao diện và trải nghiệm người dùng",
@@ -81,7 +82,9 @@ function formatDateTimeVi(iso: string): string {
 }
 
 export default function BecomeTeacherPage() {
-  const { refreshSession } = useAuth();
+  const { refreshSession, user: authUser } = useAuth();
+  const storeRole = useAuthStore((state) => state.session?.user.role);
+  const activeViewRole = useAuthStore((state) => state.activeViewRole);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [requests, setRequests] = useState<RoleRequestData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,6 +109,13 @@ export default function BecomeTeacherPage() {
   });
 
   const bioValue = useWatch({ control, name: "bioAndReason" }) ?? "";
+  const actualRole = authUser?.role ?? storeRole;
+
+  const accountHasInstructorRole =
+    actualRole === "INSTRUCTOR" ||
+    actualRole === "ADMIN" ||
+    profile?.role === "INSTRUCTOR" ||
+    profile?.role === "ADMIN";
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -169,9 +179,18 @@ export default function BecomeTeacherPage() {
   }, [refreshSession, setValue]);
 
   const latestRequest = requests[0] ?? null;
-  const pendingRequest = requests.find((r) => r.status === "PENDING") ?? null;
-  const approvedRequest =
-    requests.find((r) => r.status === "APPROVED") ?? latestRequest;
+  const isApprovedRequest = (request: RoleRequestData) =>
+    request.status.trim().toUpperCase() === "APPROVED" ||
+    Boolean(request.reviewedAt);
+  const approvedRequest = requests.find(isApprovedRequest) ?? null;
+  const pendingRequest =
+    requests.find(
+      (request) =>
+        request.status.trim().toUpperCase() === "PENDING" &&
+        !isApprovedRequest(request),
+    ) ?? null;
+  const applicationApproved =
+    accountHasInstructorRole || approvedRequest !== null;
 
   const onSubmit = async (values: TeacherApplicationValues) => {
     setServerError(null);
@@ -207,53 +226,48 @@ export default function BecomeTeacherPage() {
   }
 
   // MÀN KẾT QUẢ ĐĂNG KÝ KHI ĐÃ Ở VAI TRÒ GIẢNG VIÊN
-  if (profile && (profile.role === "INSTRUCTOR" || profile.role === "ADMIN")) {
+  if (applicationApproved) {
     const parsedApproved = approvedRequest
       ? parseTeacherApplication(approvedRequest.reason)
       : null;
 
     return (
-      <div className="mx-auto max-w-5xl space-y-6 pb-10">
+      <div className="teacher-status-page mx-auto max-w-5xl space-y-6 pb-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs text-[#637381]">
-              Không gian giảng viên /{" "}
-              <span className="font-semibold text-[#192b3c]">
-                Kết quả đăng ký
-              </span>
-            </p>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-3xl font-semibold  text-[#192b3c]">
-                Kết Quả Đăng Ký Giảng Viên
+                Trạng thái đăng ký
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e2f5f1] px-3 py-1 text-xs font-semibold text-[#1b5a4d]">
+              <span className="teacher-status-label teacher-status-label-approved">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Đã phê duyệt
               </span>
             </div>
           </div>
 
-          <Link
-            href={paths.instructorCourses}
-            className="rounded-xl bg-[#00738c] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#005f74]"
-          >
-            Đi tới Quản lý khóa học
-          </Link>
+          {activeViewRole !== "STUDENT" && (
+            <Link
+              href={paths.instructorCourses}
+              className="rounded-xl bg-[#00738c] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#005f74]"
+            >
+              Đi tới Quản lý khóa học
+            </Link>
+          )}
         </div>
 
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#c5e8e0] bg-[#f2faf8] p-5 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#c5e8e0] bg-[#f2faf8] p-4 sm:flex-row sm:items-center">
           <div className="flex items-start gap-4">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#00738c] text-[#1b5a4d]">
               <Award className="h-6 w-6" />
             </div>
             <div>
               <h2 className="text-base font-semibold text-[#192b3c]">
-                Chúc mừng! Tài khoản của bạn đã được cấp quyền Giảng viên
+                Bạn đã được cấp quyền giảng viên
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-[#637381]">
-                Bạn đã hoàn tất quy trình thẩm định năng lực và có thể bắt đầu
-                xây dựng giáo trình, tạo bài kiểm tra và giảng dạy trên Lumina
-                LMS.
+                Tài khoản của bạn đã được duyệt và có thể bắt đầu sử dụng các
+                chức năng giảng viên.
               </p>
             </div>
           </div>
@@ -268,7 +282,7 @@ export default function BecomeTeacherPage() {
           <h3 className="text-base font-semibold text-[#192b3c]">
             Tiến trình xử lý hồ sơ
           </h3>
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="teacher-progress-track is-approved mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="flex items-center gap-3.5 rounded-xl bg-[#f2faf8] p-4">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#00738c] text-white">
                 <CheckCircle2 className="h-5 w-5" />
@@ -308,10 +322,10 @@ export default function BecomeTeacherPage() {
         </div>
 
         {parsedApproved && (
-          <div className="rounded-2xl border border-[#e7edf1] bg-white p-6 shadow-xs">
+          <div className="teacher-status-summary-panel rounded-2xl border border-[#e7edf1] bg-white p-6 shadow-xs">
             <h3 className="flex items-center gap-2 text-base font-semibold text-[#192b3c]">
               <UserCheck className="h-5 w-5 text-[#00738c]" />
-              <span>Thông tin hồ sơ đã được phê duyệt</span>
+              <span>Hồ sơ giảng viên</span>
             </h3>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="rounded-xl bg-[#f8fbfc] p-4">
@@ -319,7 +333,7 @@ export default function BecomeTeacherPage() {
                   Lĩnh vực chuyên môn
                 </p>
                 <p className="mt-1 text-sm font-semibold text-[#192b3c]">
-                  {parsedApproved.specialty || "Chuyên môn giảng dạy"}
+                  {parsedApproved.specialty || "Chưa cập nhật"}
                 </p>
               </div>
               <div className="rounded-xl bg-[#f8fbfc] p-4">
@@ -327,7 +341,7 @@ export default function BecomeTeacherPage() {
                   Kinh nghiệm thực tế
                 </p>
                 <p className="mt-1 text-sm font-semibold text-[#192b3c]">
-                  {parsedApproved.experience || "Đã xác minh"}
+                  {parsedApproved.experience || "Chưa cập nhật"}
                 </p>
               </div>
               <div className="rounded-xl bg-[#f8fbfc] p-4">
@@ -347,7 +361,7 @@ export default function BecomeTeacherPage() {
                     <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                   </a>
                 ) : (
-                  <p className="mt-1 text-sm text-[#637381]">Không đính kèm</p>
+                  <p className="mt-1 text-sm text-[#637381]">Chưa cung cấp</p>
                 )}
               </div>
             </div>
@@ -366,25 +380,19 @@ export default function BecomeTeacherPage() {
   }
 
   // MÀN THEO DÕI HỒ SƠ ĐANG CHỜ DUYỆT (TÓM TẮT ĐẦY ĐỦ THÔNG TIN ĐÃ ĐIỀN Ở BƯỚC 1)
-  if (pendingRequest) {
+  if (!applicationApproved && pendingRequest) {
     const parsedPending = parseTeacherApplication(pendingRequest.reason);
 
     return (
-      <div className="mx-auto max-w-5xl space-y-6 pb-10">
+      <div className="teacher-status-page mx-auto max-w-5xl space-y-6 pb-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs text-[#637381]">
-              Không gian học viên /{" "}
-              <span className="font-semibold text-[#192b3c]">
-                Theo dõi hồ sơ
-              </span>
-            </p>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-3xl font-semibold  text-[#192b3c]">
-                Hồ Sơ Đăng Ký Giảng Viên
+                Trạng thái đăng ký
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f4f7f9] px-3 py-1 text-xs font-semibold text-[#425563]">
-                <span className="h-1.5 w-1.5 rounded-full bg-current" />
+              <span className="teacher-status-label teacher-status-label-pending">
+                <Hourglass className="h-3.5 w-3.5" />
                 Đang chờ duyệt
               </span>
             </div>
@@ -396,18 +404,18 @@ export default function BecomeTeacherPage() {
           </span>
         </div>
 
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#dce5ec] bg-[#f8fbfc] p-5 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#dce5ec] bg-[#f8fbfc] p-4 sm:flex-row sm:items-center">
           <div className="flex items-start gap-4">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e7edf1] text-[#192b3c] text-[#425563]">
               <Hourglass className="h-5 w-5" />
             </div>
             <div>
               <h2 className="text-base font-semibold text-[#192b3c]">
-                Hồ sơ đang được xét duyệt
+                Hồ sơ đang được xem xét
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-[#637381]">
-                Ban thẩm định chuyên môn đang xem xét hồ sơ và minh chứng năng
-                lực của bạn. Kết quả sẽ phản hồi trong 24 đến 48 giờ làm việc.
+                Hội đồng đang xem xét thông tin và minh chứng năng lực của bạn.
+                Kết quả sẽ được cập nhật sau khi hoàn tất.
               </p>
             </div>
           </div>
@@ -427,7 +435,7 @@ export default function BecomeTeacherPage() {
             </span>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="teacher-progress-track is-pending mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="flex items-center gap-3.5 rounded-xl bg-[#f2faf8] p-4">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#00738c] text-white">
                 <CheckCircle2 className="h-5 w-5" />
@@ -473,7 +481,7 @@ export default function BecomeTeacherPage() {
         </div>
 
         {/* Tóm tắt đầy đủ toàn bộ thông tin đã điền ở màn đăng ký */}
-        <div className="rounded-2xl border border-[#e7edf1] bg-white p-6 shadow-xs space-y-5">
+        <div className="teacher-status-summary-panel rounded-2xl border border-[#e7edf1] bg-white p-6 shadow-xs space-y-5">
           <h3 className="flex items-center gap-2 text-base font-semibold text-[#192b3c]">
             <UserCheck className="h-5 w-5 text-[#00738c]" />
             <span>Tóm tắt thông tin hồ sơ đã nộp</span>

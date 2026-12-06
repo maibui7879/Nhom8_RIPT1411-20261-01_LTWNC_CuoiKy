@@ -1,0 +1,373 @@
+.catalog-section {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
+.catalog-heading {
+  margin-bottom: 14px;
+}
+
+.catalog-heading h2 {
+  letter-spacing: -0.6px;
+  font-size: 21px;
+  font-weight: 650;
+}
+
+.catalog-heading h1 {
+  letter-spacing: -0.6px;
+  font-size: 26px;
+  font-weight: 650;
+}
+
+.catalog-heading p {
+  color: #7f8995;
+  margin-top: 4px;
+  font-size: 11px;
+}
+
+.catalog-search {
+  background: #fff;
+  border-color: #eef0f6;
+  border-radius: 8px;
+  width: 100%;
+  height: 42px;
+  padding: 6px 7px 6px 13px;
+}
+
+.catalog-search input {
+  font-size: 12px;
+}
+
+.catalog-search button {
+  color: #fff;
+  white-space: nowrap;
+  background: #00768c;
+  border-radius: 5px;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  font-size: 11px;
+  display: flex;
+}
+
+.catalog-result-count {
+  color: #88939d;
+  align-items: center;
+  gap: 5px;
+  margin: 12px 0 16px;
+  font-size: 10px;
+  display: flex;
+}
+
+.course-card-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  display: grid;
+}
+
+.course-card-grid > li {
+  background: #fff;
+  border: 1px solid #eef0f6;
+  border-radius: 12px;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px;
+  display: flex;
+}
+
+.course-card-cover-link {
+  margin-bottom: 12px;
+  display: block;
+  position: relative;
+}
+
+.course-card-grid .course-cover {
+  aspect-ratio: 16 / 9;
+}
+
+.course-card-category {
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: calc(100% - 16px);
+  display: flex;
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+
+.course-card-category > span {
+  color: #17637b;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: #b1e2f1;
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 9px;
+  font-weight: 600;
+  overflow: hidden;
+}
+
+.catalog-course-copy {
+  flex: 1;
+}
+
+.catalog-course-copy h3 {
+  letter-spacing: -0.2px;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.5;
+  display: -webkit-box;
+  overflow: hidden;
+}
+
+.catalog-course-copy > p {
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+.catalog-course-category {
+  color: #41859c;
+  font-size: 10px;
+}
+
+.catalog-course-tags {
+  gap: 6px;
+  margin-top: 9px;
+  font-size: 10px;
+}
+
+.course-card-footer {
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  display: flex;
+}
+
+.course-card-footer > span {
+  color: #81929b;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  display: inline-flex;
+}
+
+.course-card-footer .catalog-course-link {
+  font-size: 11px;
+}
+
+.catalog-empty {
+  background: #fff;
+  border: 1px solid #eef0f6;
+  border-radius: 12px;
+  padding: 28px;
+}
+
+.catalog-pagination {
+  margin-top: 18px;
+}
+
+@media (min-width: 1440px) {
+  .student-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .dashboard-welcome {
+    align-items: flex-start;
+  }
+
+  .dashboard-welcome h1 {
+    font-size: 25px;
+  }
+
+  .dashboard-welcome > .reference-button {
+    padding: 9px;
+    font-size: 11px;
+  }
+
+  .student-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) 230px;
+    gap: 16px;
+  }
+
+  .learning-course-list > li {
+    grid-template-columns: 1fr;
+  }
+
+  .learning-course-list .course-cover {
+    aspect-ratio: 16 / 7;
+  }
+
+  .teacher-invitation {
+    flex-wrap: wrap;
+  }
+
+  .teacher-invitation > .reference-button {
+    margin-left: 62px;
+  }
+
+  .instructor-course-list > li {
+    flex-wrap: wrap;
+  }
+
+  .instructor-course-list > li > .reference-button {
+    margin-left: 114px;
+  }
+}
+
+@media (max-width: 900px) {
+  .student-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-right-rail,
+  .overview-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-stat-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .overview-stat > strong {
+    font-size: 31px;
+  }
+}
+
+@media (max-width: 767px) {
+  .shell-header {
+    height: 60px;
+    padding: 0 12px;
+  }
+
+  .shell-content {
+    padding: 22px 16px 40px;
+  }
+
+  .shell-header-search {
+    width: 100%;
+  }
+
+  .shell-header-search kbd {
+    display: none;
+  }
+
+  .shell-search-submit-icon {
+    display: block;
+  }
+
+  .shell-header-search input {
+    font-size: 11px;
+  }
+
+  .shell-header-actions {
+    gap: 3px;
+  }
+
+  .shell-header-search {
+    gap: 5px;
+  }
+
+  .shell-help {
+    display: none;
+  }
+
+  .dashboard-welcome {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .dashboard-welcome h1 {
+    font-size: 26px;
+  }
+
+  .instructor-welcome {
+    padding: 20px;
+  }
+
+  .teacher-invitation {
+    gap: 12px;
+    padding: 18px;
+  }
+
+  .teacher-invitation > div {
+    flex-basis: calc(100% - 60px);
+  }
+
+  .teacher-invitation > .reference-button {
+    margin-left: 58px;
+  }
+
+  .teacher-invitation h2 {
+    font-size: 15px;
+  }
+
+  .overview-stat-grid,
+  .overview-stat-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .overview-stat {
+    padding: 15px;
+  }
+
+  .reference-section-heading {
+    align-items: flex-start;
+  }
+
+  .reference-section-heading h2 {
+    font-size: 19px;
+  }
+
+  .reference-section-heading h2 small {
+    margin-top: 3px;
+    display: block;
+  }
+
+  .learning-course-list > li {
+    grid-template-columns: minmax(100px, 32%) minmax(0, 1fr);
+  }
+
+  .learning-course-list .course-cover {
+    aspect-ratio: 1;
+  }
+
+  .dashboard-right-rail {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog-heading {
+    display: block;
+  }
+
+  .course-card-grid {
+    gap: 12px;
+  }
+
+  .course-card-grid > li {
+    padding: 10px;
+  }
+
+  .instructor-course-list > li {
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .instructor-course-list .course-cover {
+    width: 64px;
+    height: 76px;
+  }
+
+  .instructor-course-list > li > .reference-button {
+    margin-left: 76px;
+  }
+}

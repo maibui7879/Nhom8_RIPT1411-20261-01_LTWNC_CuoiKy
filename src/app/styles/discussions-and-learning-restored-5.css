@@ -1,0 +1,364 @@
+.teacher-progress-track.is-approved > div:nth-child(3) > div:first-child {
+  box-shadow: 0 0 0 3px #bce3e8;
+  color: #fff !important;
+  background: #00738c !important;
+}
+
+.teacher-progress-track > div > div:last-child {
+  min-width: 0;
+}
+
+.teacher-progress-track > div p:first-child {
+  color: #192b3c;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.teacher-progress-track > div p:last-child {
+  color: #637381;
+  font-size: 11px;
+}
+
+@media (min-width: 768px) {
+  .teacher-progress-track:before {
+    display: none;
+  }
+
+  .teacher-progress-track > div:after {
+    z-index: -1;
+    content: "";
+    background: #dce5eb;
+    width: 100%;
+    height: 2px;
+    position: absolute;
+    top: 18px;
+    left: 50%;
+  }
+
+  .teacher-progress-track > div:first-child:after,
+  .teacher-progress-track.is-approved > div:nth-child(2):after {
+    background: #00738c;
+  }
+
+  .teacher-progress-track > div:last-child:after {
+    display: none;
+  }
+
+  .teacher-progress-track.is-pending > div:nth-child(2) p:first-child {
+    color: #00738c;
+    font-size: 14px;
+  }
+
+  .teacher-progress-track.is-pending > div:nth-child(2) > div:last-child:after {
+    color: #00738c;
+    content: "Đang xử lý hồ sơ";
+    margin-top: 5px;
+    font-size: 10px;
+    font-weight: 600;
+    display: block;
+  }
+
+  .teacher-progress-track.is-pending > div:nth-child(3) {
+    opacity: 0.72;
+  }
+
+  .teacher-progress-track.is-approved > div:nth-child(3) {
+    opacity: 1;
+  }
+}
+
+.teacher-status-page {
+  color: #192b3c;
+}
+
+.teacher-status-label {
+  white-space: nowrap;
+  border: 1px solid #0000;
+  border-radius: 6px;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  display: none !important;
+}
+
+.teacher-status-label-pending {
+  color: #536878;
+  background: #fff;
+  border-color: #d8e0e5;
+}
+
+.teacher-status-label-pending svg {
+  color: #00738c;
+}
+
+.teacher-status-label-approved {
+  color: #1b5a4d;
+  background: #f2faf8;
+  border-color: #c5e8e0;
+}
+
+.teacher-status-page > div:not(:first-child) {
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+.teacher-status-page > div:nth-child(2) {
+  background: #fff !important;
+  border: 0 !important;
+  border-left: 3px solid #00738c !important;
+  padding: 18px 20px !important;
+}
+
+.teacher-status-page > div:nth-child(2) > div:first-child > div:first-child {
+  color: #00738c !important;
+  background: none !important;
+  border-radius: 0 !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+.teacher-status-page > div:nth-child(2) h2 {
+  letter-spacing: -0.15px;
+  font-size: 17px;
+}
+
+.teacher-status-page > div:nth-child(2) p {
+  max-width: 760px;
+  font-size: 13px;
+}
+
+.teacher-status-page > div:nth-child(n + 3) {
+  background: none !important;
+  border: 0 !important;
+  border-top: 1px solid #dfe7eb !important;
+  padding: 24px 0 !important;
+}
+
+.teacher-status-page > div:nth-child(n + 3) h3 {
+  letter-spacing: -0.2px;
+  font-size: 18px;
+}
+
+.teacher-status-page .rounded-xl {
+  border-radius: 6px !important;
+}
+
+.teacher-status-page .teacher-progress-track > div {
+  border-radius: 0 !important;
+}
+
+.teacher-status-page .teacher-status-summary-panel {
+  overflow: hidden;
+  background: #fff !important;
+  border: 1px solid #dfe7eb !important;
+  border-radius: 12px !important;
+  padding: 0 !important;
+  box-shadow: 0 1px 2px #192b3c0a !important;
+}
+
+.teacher-status-page
+  .teacher-status-summary-panel
+  > div:not(:last-child)
+  .rounded-xl {
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+.teacher-status-summary-panel {
+  padding: 0 !important;
+}
+
+.teacher-status-summary-panel > h3 {
+  background: #fbfcfd;
+  border-bottom: 1px solid #dfe7eb;
+  margin: 0 !important;
+  padding: 20px 24px !important;
+  font-size: 17px !important;
+}
+
+.teacher-status-summary-panel > div:not(:last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: grid;
+  gap: 0 !important;
+  margin-top: 0 !important;
+}
+
+.teacher-status-summary-panel > div > div {
+  min-width: 0;
+  border-bottom: 1px solid #edf1f3 !important;
+  border-right: 1px solid #edf1f3 !important;
+  padding: 18px 24px !important;
+}
+
+.teacher-status-summary-panel > div > div:last-child {
+  border-right: 0 !important;
+}
+
+.teacher-status-summary-panel > div > div > p:first-child {
+  letter-spacing: 0.01em;
+  margin: 0;
+  line-height: 1.4;
+  color: #718392 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+.teacher-status-summary-panel > div > div > p:last-child {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  line-height: 1.5;
+  display: block;
+  color: #19374e !important;
+  margin-top: 6px !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
+.teacher-status-summary-panel > div > div > a {
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  line-height: 1.5;
+  display: inline-flex;
+  color: #00738c !important;
+  margin-top: 6px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+.teacher-status-summary-panel > div:last-child {
+  display: block;
+  background: #fbfcfd !important;
+  border-bottom: 0 !important;
+  margin-top: 0 !important;
+  padding: 20px 24px 22px !important;
+}
+
+.teacher-status-summary-panel > div:last-child > p:first-child {
+  text-transform: none;
+  align-items: center;
+  gap: 6px;
+  display: flex;
+  color: #526779 !important;
+}
+
+.teacher-status-summary-panel > div:last-child > p:last-child {
+  max-width: 850px;
+  line-height: 1.65;
+  color: #425563 !important;
+  margin-top: 8px !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+}
+
+@media (max-width: 767px) {
+  .teacher-status-summary-panel > div:not(:last-child) {
+    grid-template-columns: 1fr;
+  }
+
+  .teacher-status-summary-panel > div > div {
+    border-right: 0 !important;
+  }
+
+  .teacher-progress-track {
+    gap: 18px;
+  }
+
+  .teacher-progress-track:before {
+    width: 2px;
+    height: auto;
+    inset: 18px auto 18px 18px;
+  }
+
+  .teacher-progress-track > div {
+    text-align: left;
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    display: grid;
+  }
+
+  .teacher-progress-track > div > div:last-child {
+    text-align: left;
+  }
+}
+
+@media (max-width: 800px) {
+  .course-horizontal-card {
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+
+  .course-horizontal-card-action {
+    border-left: 0;
+    grid-column: 2;
+    justify-content: flex-start;
+    padding: 0 18px 14px;
+  }
+}
+
+@media (max-width: 520px) {
+  .course-horizontal-card {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+
+  .course-horizontal-card-body {
+    padding: 12px;
+  }
+
+  .course-horizontal-card-body > p {
+    -webkit-line-clamp: 1;
+  }
+
+  .course-horizontal-card-action {
+    padding-inline: 12px;
+  }
+}
+
+.my-learning-page button:focus-visible,
+.my-learning-page a:focus-visible {
+  outline-offset: 3px;
+  outline: 2px solid #00748c;
+}
+
+@media (max-width: 600px) {
+  .my-learning-heading h1 {
+    font-size: 22px;
+  }
+
+  .my-learning-search {
+    width: 100%;
+  }
+
+  .my-learning-search input {
+    flex: 1;
+    width: 100%;
+  }
+
+  .my-learning-grid {
+    gap: 16px;
+  }
+
+  .my-learning-card {
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .my-learning-card .course-instructor-avatar {
+    display: none;
+  }
+}
+
+.course-patch-notices {
+  background: #fff;
+  border: 1px solid #dce3ec;
+  border-radius: 10px;
+  margin: 20px 0;
+  padding: 16px 20px;
+}

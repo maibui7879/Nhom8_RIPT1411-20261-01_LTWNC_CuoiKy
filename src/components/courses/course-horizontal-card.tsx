@@ -17,9 +17,18 @@ export function CourseHorizontalCard({ course }: { course: Course }) {
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  const category = Array.isArray(course.category)
-    ? course.category.join(" · ")
-    : course.category;
+  const rawCategory: unknown = course.category;
+  const categoryTags = (
+    Array.isArray(rawCategory)
+      ? rawCategory
+      : typeof rawCategory === "string"
+        ? rawCategory.split(/\s*[·,]\s*/)
+        : []
+  )
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const category = categoryTags?.join(" · ");
 
   return (
     <article className="course-horizontal-card">

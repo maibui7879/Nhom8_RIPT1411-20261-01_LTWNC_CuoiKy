@@ -20,11 +20,27 @@ export const useAuthStore = create<AuthState>((set) => ({
   activeViewRole: null,
   rolePromptDismissed: false,
   setSession: (session) =>
-    set((state) => ({
-      session: { user: session.user },
-      loading: false,
-      activeViewRole: state.activeViewRole ?? session.user.role,
-    })),
+    set((state) => {
+      const cookieRole =
+        typeof document !== "undefined"
+          ? document.cookie
+              .split("; ")
+              .find((entry) => entry.startsWith("lumina_view_role="))
+              ?.split("=")[1]
+          : undefined;
+      const canUseViewRole =
+        cookieRole === "STUDENT" ||
+        (session.user.role === "ADMIN" && cookieRole === "INSTRUCTOR") ||
+        cookieRole === session.user.role;
+
+      return {
+        session: { user: session.user },
+        loading: false,
+        activeViewRole:
+          state.activeViewRole ??
+          (canUseViewRole ? (cookieRole as UserRole) : session.user.role),
+      };
+    }),
   setActiveViewRole: (role) => {
     if (typeof document !== "undefined") {
       if (role) {
