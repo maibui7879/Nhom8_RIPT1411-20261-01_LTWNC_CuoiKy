@@ -13,6 +13,8 @@ import {
 import { paths } from "@/route/paths";
 import { toast } from "@/components/shared/toast";
 import { CourseCompletionForm } from "./course-completion-form";
+import { CourseQuizDraft, type CourseQuizRecovery } from "./course-quiz-draft";
+import { QuizEdit } from "@/features/quiz/quiz-edit";
 import {
   CourseCurriculumTree,
   type CurriculumSelection,
@@ -53,6 +55,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
         : "course",
   }));
   const [dirty, setDirty] = useState(false);
+  const [quizDirty, setQuizDirty] = useState(false);
   const [pending, setPending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [stale, setStale] = useState(false);
@@ -63,6 +66,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
   const sidebarToggle = useRef<HTMLButtonElement>(null);
   const mobileSidebarToggle = useRef<HTMLButtonElement>(null);
   const busy = useRef(false);
+  const [quizRecovery] = useState<CourseQuizRecovery>(() => new Map());
   const { course, outline, revision } = data;
   const status = revision?.status ?? course.status;
   const editable = ["DRAFT", "REJECTED"].includes(status);
@@ -82,21 +86,27 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
     chapters.find((row) =>
       row.lessons.some((entry) => entry.id === contextLesson?.id),
     );
+  const selectedQuizId =
+    selection.type === "item" && item?.type === "QUIZ"
+      ? item.quizId
+      : selection.type === "chapter-quiz"
+        ? contextChapter?.endSectionQuiz?.quizId
+        : undefined;
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
-      if (dirty || uploading) {
+      if (dirty || quizDirty || uploading) {
         event.preventDefault();
         event.returnValue = "";
       }
     };
     window.addEventListener("beforeunload", beforeUnload);
     return () => window.removeEventListener("beforeunload", beforeUnload);
-  }, [dirty, uploading]);
+  }, [dirty, quizDirty, uploading]);
   async function leave() {
     return (
       !uploading &&
       !pending &&
-      (!dirty ||
+      (!(dirty || quizDirty) ||
         (await confirm({
           title: "Bỏ thay đổi chưa lưu?",
           message: "Các thay đổi chưa lưu sẽ bị mất nếu bạn tiếp tục.",
@@ -109,6 +119,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
     if (!(await leave())) return;
     setSelection(next);
     setDirty(false);
+    setQuizDirty(false);
     setMenu(false);
     setError(null);
   }
@@ -391,7 +402,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
             ? "Đang lưu…"
             : uploading
               ? "Đang xử lý…"
-              : dirty
+              : dirty || quizDirty
                 ? "Chưa lưu"
                 : null}
         </span>
@@ -522,8 +533,135 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
               )}
             </div>
           )}
+          {selectedQuizId && contextChapter && (
+            <QuizEdit
+              key={selectedQuizId}
+              quizId={selectedQuizId}
+              viewerId={course.instructorId}
+              courseLocation={{
+                courseId: course.id,
+                courseTitle: course.title,
+                chapterId: contextChapter.id,
+                chapterTitle: contextChapter.title,
+                lessonId:
+                  selection.type === "item"
+                    ? (contextLesson?.id ?? null)
+                    : null,
+                lessonTitle:
+                  selection.type === "item"
+                    ? (contextLesson?.title ?? null)
+                    : null,
+                placement: selection.type === "item" ? "LESSON" : "SECTION_END",
+                revisionId: revision?.id ?? null,
+              }}
+              disabled={!editable || pending || stale}
+              onDirtyChange={setQuizDirty}
+              onBusyChange={setUploading}
+              externalDirty={dirty}
+              onPublished={setData}
+              onBack={() =>
+                void select({
+                  type: selection.type === "item" ? "lesson" : "chapter",
+                  id:
+                    selection.type === "item"
+                      ? contextLesson!.id
+                      : contextChapter.id,
+                })
+              }
+              configurationExtra={
+                item?.type === "QUIZ" && selection.type === "item" ? (
+                  <details className="course-quiz-item-settings">
+                    <summary>Thông tin nội dung trong bài học</summary>
+                    <LearningItemForm
+                      key={`${item.id}:${item.version}`}
+                      quizMetadataOnly
+                      courseId={course.id}
+                      revisionId={revision?.id}
+                      item={item}
+                      disabled={disabled}
+                      onDirty={() => setDirty(true)}
+                      onBusy={setUploading}
+                      onCancel={() =>
+                        void select({ type: "lesson", id: item.lessonId })
+                      }
+                      onSave={async (body) => {
+                        await mutate(
+                          () =>
+                            authoringApi.updateItem(item.id, {
+                              ...body,
+                              expectedVersion: item.version,
+                              revisionId: revision?.id,
+                            }),
+                          { entity: "nội dung" },
+                        );
+                      }}
+                    />
+                  </details>
+                ) : undefined
+              }
+            />
+          )}
+          {!selectedQuizId &&
+            (selection.type === "chapter-quiz" ||
+              selection.type === "lesson-quiz") &&
+            contextChapter && (
+              <CourseQuizDraft
+                key={`${revision?.id ?? course.id}:${selection.type}:${selectedId}`}
+                location={{
+                  courseId: course.id,
+                  courseTitle: course.title,
+                  chapterId: contextChapter.id,
+                  chapterTitle: contextChapter.title,
+                  placement:
+                    selection.type === "lesson-quiz" ? "LESSON" : "SECTION_END",
+                  lessonId:
+                    selection.type === "lesson-quiz"
+                      ? (contextLesson?.id ?? null)
+                      : null,
+                  lessonTitle:
+                    selection.type === "lesson-quiz"
+                      ? (contextLesson?.title ?? null)
+                      : null,
+                  revisionId: revision?.id ?? null,
+                }}
+                instructorId={course.instructorId}
+                linkedQuizId={
+                  selection.type === "chapter-quiz"
+                    ? contextChapter.endSectionQuiz?.quizId
+                    : undefined
+                }
+                recovery={quizRecovery}
+                disabled={!editable || pending || stale}
+                onBusy={setUploading}
+                onDirty={() => setDirty(true)}
+                onDirtyChange={setDirty}
+                onBack={() =>
+                  void select({
+                    type:
+                      selection.type === "lesson-quiz" ? "lesson" : "chapter",
+                    id: selectedId,
+                  })
+                }
+                onContentType={
+                  selection.type === "lesson-quiz"
+                    ? (contentType) =>
+                        void select({
+                          type: "new-item",
+                          id: selectedId,
+                          contentType,
+                        })
+                    : undefined
+                }
+                onLinked={({ authoring, itemId }) => {
+                  setData(authoring);
+                  setDirty(false);
+                  setStale(false);
+                  if (itemId) setSelection({ type: "item", id: itemId });
+                }}
+              />
+            )}
           <div
-            key={`${revision?.id ?? course.id}:${selection.type}:${selectedId}:${editVersion}`}
+            key={`${revision?.id ?? course.id}:${selection.type}:${selectedId}:${"contentType" in selection ? (selection.contentType ?? "") : ""}:${editVersion}`}
           >
             {(selection.type === "completion" ||
               selection.type === "chapter-policy") &&
@@ -658,7 +796,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
                 }}
               />
             )}
-            {selection.type === "item" && item && (
+            {selection.type === "item" && item && item.type !== "QUIZ" && (
               <LearningItemForm
                 courseId={course.id}
                 revisionId={revision?.id}
@@ -684,6 +822,10 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
               <LearningItemForm
                 courseId={course.id}
                 revisionId={revision?.id}
+                initialType={selection.contentType}
+                onCreateQuiz={() =>
+                  void select({ type: "lesson-quiz", id: lesson.id })
+                }
                 onCancel={() => select({ type: "lesson", id: lesson.id })}
                 disabled={disabled}
                 onDirty={() => setDirty(true)}

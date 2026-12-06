@@ -85,6 +85,69 @@
   cursor: col-resize !important;
   user-select: none;
 }
+
+/* Quiz items and curriculum actions used by the course editor. */
+.curriculum-chapter-quiz {
+  margin: 10px 8px;
+  border-radius: 5px;
+}
+
+.curriculum-chapter-quiz.is-active {
+  background: #e0f1f5;
+}
+
+.curriculum-chapter-quiz .curriculum-item {
+  min-width: 0;
+}
+
+.curriculum-chapter-footer.has-chapter-quiz {
+  grid-template-columns: 1fr;
+}
+
+.curriculum-chapter-footer.has-chapter-quiz > .curriculum-add {
+  justify-content: center;
+}
+
+.curriculum-text-menu {
+  position: fixed;
+  right: auto;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+}
+
+.curriculum-text-menu > button {
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 12px;
+  text-align: left;
+  white-space: nowrap;
+  color: #1d293b;
+  font-size: 14px;
+  border-radius: 4px;
+}
+
+.curriculum-text-menu > button:hover,
+.curriculum-text-menu > button:focus-visible {
+  background: #edf4f8;
+}
+
+.course-quiz-item-settings {
+  margin-top: 24px;
+  border-top: 1px solid #dfe6ef;
+  padding-top: 16px;
+}
+
+.course-quiz-item-settings > summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+
 @media (max-width: 767px) {
   .course-editor .editor-header > .course-curriculum-toggle {
     display: inline-flex;

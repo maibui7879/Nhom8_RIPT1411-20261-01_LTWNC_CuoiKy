@@ -15,6 +15,7 @@ import { AlertTriangle, CircleCheck } from "lucide-react";
 type AlertOptions = {
   title?: string;
   message: string;
+  details?: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: "warning" | "danger" | "success";
@@ -74,6 +75,7 @@ export function AlertModal({
         )}
         <h2 id={titleId}>{options.title ?? "Xác nhận thao tác"}</h2>
         <p id={messageId}>{options.message}</p>
+        {options.details}
       </div>
       <div className="app-alert-actions">
         {!options.hideCancel && (

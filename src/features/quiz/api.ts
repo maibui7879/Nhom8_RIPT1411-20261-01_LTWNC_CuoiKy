@@ -16,10 +16,17 @@ import type {
   QuizAttemptSummaryData,
   QuizReviewData,
   QuizStatisticsData,
+  InstructorQuizListItemData,
+  InstructorQuizQuery,
 } from "@/lib/contracts/quiz";
 import type { QuizResultV2Data } from "@/lib/contracts/quiz-result";
 const id = encodeURIComponent;
 export const quizApi = {
+  listMine(query?: InstructorQuizQuery, signal?: AbortSignal) {
+    return authenticatedApiRequest<
+      ApiResponse<PageData<InstructorQuizListItemData>>
+    >("/api/v1/quizzes/mine", { query, signal });
+  },
   get(quizId: string) {
     return authenticatedApiRequest<ApiResponse<QuizData>>(
       `/api/v1/quizzes/${id(quizId)}`,

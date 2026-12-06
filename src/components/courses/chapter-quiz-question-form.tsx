@@ -1,20 +1,16 @@
 "use client";
-import { useId, useState, type FormEvent } from "react";
+import { useId, type FormEvent } from "react";
 import type {
   CreateQuestionRequest,
   QuestionAuthoringDTO,
 } from "@/lib/contracts/quiz";
 import type { CourseSkillData } from "@/lib/contracts/learning";
+import {
+  useQuestionForm,
+  type QuestionFormState,
+} from "@/features/quiz/use-question-form";
 
-export function ChapterQuizQuestionForm({
-  initial,
-  skills,
-  disabled,
-  graded,
-  onSave,
-  onCancel,
-  onDirty,
-}: {
+type Props = {
   initial?: QuestionAuthoringDTO;
   skills: CourseSkillData[];
   disabled: boolean;
@@ -22,60 +18,48 @@ export function ChapterQuizQuestionForm({
   onSave: (body: CreateQuestionRequest) => Promise<boolean>;
   onCancel: () => void;
   onDirty: () => void;
-}) {
+  variant?: "course" | "workspace";
+  skillsState?: "loading" | "error";
+};
+
+// Keep the existing Course caller compatible; both modes use one form hook.
+export function ChapterQuizQuestionForm({ onDirty, ...props }: Props) {
+  const form = useQuestionForm(props.initial, onDirty);
+  return <QuestionFormFields {...props} form={form} />;
+}
+
+export function QuestionFormFields({
+  initial,
+  skills,
+  disabled,
+  graded,
+  onSave,
+  onCancel,
+  form,
+  variant = "course",
+  skillsState,
+}: Omit<Props, "onDirty"> & { form: QuestionFormState }) {
   const prefix = useId();
-  const [type, setType] = useState<CreateQuestionRequest["type"]>(
-    initial?.type ?? "SINGLE_CHOICE",
-  );
-  const [prompt, setPrompt] = useState(initial?.prompt ?? "");
-  const [points, setPoints] = useState(initial?.points ?? 1);
-  const [choices, setChoices] = useState(
-    () =>
-      initial?.choices ?? [
-        { id: crypto.randomUUID(), text: "" },
-        { id: crypto.randomUUID(), text: "" },
-      ],
-  );
-  const [correct, setCorrect] = useState(initial?.correctChoiceIds ?? []);
-  const [skillIds, setSkillIds] = useState(initial?.skillIds ?? []);
-  const [explanation, setExplanation] = useState(initial?.explanation ?? "");
-  const [error, setError] = useState<string | null>(null);
+  const {
+    type,
+    prompt,
+    points,
+    choices,
+    correctChoiceIds: correct,
+    skillIds,
+    explanation,
+  } = form.formData;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (disabled) return;
-    if (
-      !prompt.trim() ||
-      choices.some((choice) => !choice.text.trim()) ||
-      !correct.length ||
-      (type === "SINGLE_CHOICE" && correct.length !== 1) ||
-      !Number.isFinite(points) ||
-      points <= 0 ||
-      (graded && !skillIds.length)
-    ) {
-      setError(
-        "Nhập câu hỏi, ít nhất hai lựa chọn, đáp án đúng, điểm lớn hơn 0 và chọn kỹ năng được đánh giá.",
-      );
-      return;
-    }
-    setError(null);
-    await onSave({
-      type,
-      prompt: prompt.trim(),
-      choices: choices.map((choice) => ({
-        ...choice,
-        text: choice.text.trim(),
-      })),
-      points,
-      correctChoiceIds: correct,
-      skillIds,
-      explanation: explanation.trim() || null,
-    });
+    const payload = form.validate(variant === "course" && graded);
+    if (payload) await onSave(payload);
   }
   return (
     <form
-      className="editor-form chapter-quiz-question-form"
+      className={`editor-form chapter-quiz-question-form${variant === "workspace" ? " quiz-question-compose" : ""}`}
       onSubmit={submit}
-      onChange={onDirty}
+      noValidate={variant === "workspace"}
     >
       <fieldset disabled={disabled}>
         <legend>{initial ? "Sửa câu hỏi" : "Thêm câu hỏi"}</legend>
@@ -84,8 +68,7 @@ export function ChapterQuizQuestionForm({
           id={`${prefix}-type`}
           value={type}
           onChange={(event) => {
-            setType(event.target.value as typeof type);
-            setCorrect([]);
+            form.changeType(event.target.value as typeof type);
           }}
         >
           <option value="SINGLE_CHOICE">Một đáp án đúng</option>
@@ -95,29 +78,26 @@ export function ChapterQuizQuestionForm({
         <textarea
           id={`${prefix}-prompt`}
           required
-          maxLength={10000}
+          maxLength={variant === "course" ? 10000 : undefined}
           rows={3}
           value={prompt}
-          onChange={(event) => setPrompt(event.target.value)}
-          placeholder="Ví dụ: Thành phần nào dùng để điều hướng giữa các trang?"
+          onChange={(event) => form.update({ prompt: event.target.value })}
         />
         <fieldset className="chapter-quiz-choices">
           <legend>Các lựa chọn — đánh dấu đáp án đúng</legend>
           {choices.map((choice, index) => (
-            <div key={choice.id} className="chapter-quiz-choice">
+            <div
+              key={choice.id}
+              className={`chapter-quiz-choice${correct.includes(choice.id) ? " is-correct" : ""}`}
+            >
               <label className="chapter-quiz-correct">
                 <input
                   type={type === "SINGLE_CHOICE" ? "radio" : "checkbox"}
                   name={`${prefix}-correct`}
+                  value={choice.id}
                   checked={correct.includes(choice.id)}
                   onChange={(event) =>
-                    setCorrect(
-                      type === "SINGLE_CHOICE"
-                        ? [choice.id]
-                        : event.target.checked
-                          ? [...correct, choice.id]
-                          : correct.filter((id) => id !== choice.id),
-                    )
+                    form.setCorrect(choice.id, event.target.checked)
                   }
                 />
                 <span className="sr-only">
@@ -131,16 +111,10 @@ export function ChapterQuizQuestionForm({
                 id={`${prefix}-${choice.id}`}
                 value={choice.text}
                 required
-                maxLength={2000}
+                maxLength={variant === "course" ? 2000 : undefined}
                 placeholder={`Lựa chọn ${index + 1}`}
                 onChange={(event) =>
-                  setChoices(
-                    choices.map((row) =>
-                      row.id === choice.id
-                        ? { ...row, text: event.target.value }
-                        : row,
-                    ),
-                  )
+                  form.changeChoice(choice.id, event.target.value)
                 }
               />
               <button
@@ -148,9 +122,7 @@ export function ChapterQuizQuestionForm({
                 disabled={choices.length <= 2}
                 aria-label={`Xóa lựa chọn ${index + 1}`}
                 onClick={() => {
-                  setChoices(choices.filter((row) => row.id !== choice.id));
-                  setCorrect(correct.filter((id) => id !== choice.id));
-                  onDirty();
+                  form.removeChoice(choice.id);
                 }}
               >
                 Xóa
@@ -159,10 +131,9 @@ export function ChapterQuizQuestionForm({
           ))}
           <button
             type="button"
-            disabled={choices.length >= 10}
+            disabled={variant === "course" && choices.length >= 10}
             onClick={() => {
-              setChoices([...choices, { id: crypto.randomUUID(), text: "" }]);
-              onDirty();
+              form.addChoice();
             }}
           >
             + Thêm lựa chọn
@@ -173,46 +144,66 @@ export function ChapterQuizQuestionForm({
           id={`${prefix}-points`}
           type="number"
           required
-          min={0.01}
-          step={0.01}
-          max={1000}
-          value={points}
-          onChange={(event) => setPoints(Number(event.target.value))}
+          min={variant === "course" ? 0.01 : undefined}
+          step={variant === "course" ? 0.01 : "any"}
+          max={variant === "course" ? 1000 : undefined}
+          value={Number.isNaN(points) ? "" : points}
+          onChange={(event) =>
+            form.update({ points: event.target.valueAsNumber })
+          }
         />
         <fieldset className="chapter-quiz-skill-list">
-          <legend>Kỹ năng được đánh giá</legend>
-          {skills.length ? (
+          <legend>
+            {variant === "workspace"
+              ? "Kỹ năng / chủ đề (không bắt buộc)"
+              : "Kỹ năng được đánh giá"}
+          </legend>
+          {skillsState ? (
+            <p role="status">
+              {skillsState === "loading"
+                ? "Đang tải kỹ năng…"
+                : "Không tải được danh sách kỹ năng. Các kỹ năng đã lưu được giữ nguyên."}
+            </p>
+          ) : skills.length ? (
             skills.map((skill) => (
               <label key={skill.id} className="editor-checkbox">
                 <input
                   type="checkbox"
                   checked={skillIds.includes(skill.id)}
+                  disabled={
+                    variant === "workspace" &&
+                    skill.status !== "ACTIVE" &&
+                    !skillIds.includes(skill.id)
+                  }
                   onChange={(event) =>
-                    setSkillIds(
-                      event.target.checked
-                        ? [...skillIds, skill.id]
-                        : skillIds.filter((id) => id !== skill.id),
-                    )
+                    form.setSkill(skill.id, event.target.checked)
                   }
                 />
                 {skill.name}
+                {variant === "workspace" && skill.status !== "ACTIVE"
+                  ? " (Ngừng sử dụng)"
+                  : ""}
               </label>
             ))
           ) : (
-            <p>Tạo kỹ năng ở mục phía trên trước khi lưu câu hỏi.</p>
+            <p>
+              {variant === "workspace"
+                ? "Khóa học chưa có kỹ năng để chọn."
+                : "Tạo kỹ năng ở mục phía trên trước khi lưu câu hỏi."}
+            </p>
           )}
         </fieldset>
         <label htmlFor={`${prefix}-explanation`}>Giải thích đáp án</label>
         <textarea
           id={`${prefix}-explanation`}
           rows={3}
-          maxLength={10000}
+          maxLength={variant === "course" ? 10000 : undefined}
           value={explanation}
-          onChange={(event) => setExplanation(event.target.value)}
+          onChange={(event) => form.update({ explanation: event.target.value })}
         />
-        {error && (
+        {form.error && (
           <p className="auth-error" role="alert">
-            {error}
+            {form.error}
           </p>
         )}
         <div className="editor-form-footer">

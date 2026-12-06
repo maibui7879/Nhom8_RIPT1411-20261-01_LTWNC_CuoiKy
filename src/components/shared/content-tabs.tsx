@@ -11,14 +11,19 @@ import {
 export function ContentTabs({
   tabs,
   label,
+  keepMounted = false,
+  disabled = false,
 }: {
-  tabs: { label: string; content: ReactNode }[];
+  tabs: { id?: string; label: string; content: ReactNode }[];
   label: string;
+  keepMounted?: boolean;
+  disabled?: boolean;
 }) {
   const id = useId();
   const [active, setActive] = useState(0);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (disabled) return;
     const next =
       event.key === "ArrowRight"
         ? (index + 1) % tabs.length
@@ -39,12 +44,13 @@ export function ContentTabs({
       <div className="content-tablist" role="tablist" aria-label={label}>
         {tabs.map((tab, index) => (
           <button
-            key={tab.label}
+            key={tab.id ?? tab.label}
             ref={(element) => {
               buttons.current[index] = element;
             }}
             id={`${id}-tab-${index}`}
             type="button"
+            disabled={disabled}
             role="tab"
             aria-selected={active === index}
             aria-controls={`${id}-panel-${index}`}
@@ -58,7 +64,7 @@ export function ContentTabs({
       </div>
       {tabs.map((tab, index) => (
         <div
-          key={tab.label}
+          key={tab.id ?? tab.label}
           className="content-tabpanel"
           role="tabpanel"
           id={`${id}-panel-${index}`}
@@ -66,7 +72,7 @@ export function ContentTabs({
           tabIndex={0}
           hidden={active !== index}
         >
-          {active === index ? tab.content : null}
+          {keepMounted || active === index ? tab.content : null}
         </div>
       ))}
     </div>

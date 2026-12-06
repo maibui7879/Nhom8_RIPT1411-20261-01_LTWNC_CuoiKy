@@ -1,0 +1,67 @@
+{
+  "data": {
+    "items": [
+      {
+        "id": "98ae5ac4-b32b-4079-88b7-f94bc8d3d7e7",
+        "type": "SINGLE_CHOICE",
+        "prompt": "Đảng lãnh đạo cách mạng giải phóng dân tộc, xây dựng đất nước bằng…",
+        "choices": [
+          {
+            "id": "90f5b8ec-b087-4a7e-86a3-0eb720844839",
+            "text": "Chủ nghĩa Mác Lênin"
+          },
+          {
+            "id": "8a5780b9-070e-4af6-99af-e346affc994c",
+            "text": "Tư tưởng HCM"
+          },
+          {
+            "id": "21b0eda7-a48e-44dd-bc3d-043a67851dcc",
+            "text": "Cương lĩnh , chủ trường , đường lối , chính sách lớn"
+          },
+          {
+            "id": "e09dae23-047c-41bb-96fa-09e3cfc089ac",
+            "text": "thông báo , truyền đơn ,...."
+          },
+          { "id": "00f83903-cb94-4ae6-9d26-db42cfb1ef85", "text": "abc" }
+        ],
+        "points": 3,
+        "correctChoiceIds": ["21b0eda7-a48e-44dd-bc3d-043a67851dcc"],
+        "skillIds": [],
+        "explanation": "Chọn toàn C nhé 🥴",
+        "version": 1
+      },
+      {
+        "id": "29f62ff4-d423-41a3-b2cb-1cd33bc184a7",
+        "type": "MULTIPLE_CHOICE",
+        "prompt": "Đảng lấy chủ nghĩa Mác - Lênin, … làm nền tảng tư tưởng, kim chỉ nam cho hành động”",
+        "choices": [
+          {
+            "id": "a1a67c7a-4fc0-421c-8474-4ffb25aa8480",
+            "text": "Tư tưởng HCM"
+          },
+          {
+            "id": "5aafb145-cb5a-4f4b-978e-7c0570130620",
+            "text": "Chương nhập môn: Đối tượng, chức năng, nhiệm vụ, phương pháp nghiên cứu môn Lịch sử Đảng Đánh dấu Báo lỗi Điền vào chỗ trống: “Đảng lấy chủ nghĩa Mác - Lênin, … làm nền tảng tư tưởng, kim chỉ nam cho hành động”   A Tư tưởng Ăngghen.  B Tư tưởng Hồ Chí Minh.  C Truyền thống yêu nước.  D Truyền thống đoàn kết. Chính xác! Theo nội dung Chương Nhập môn giáo trình Lịch sử Đảng, đáp án chính xác là phương án B.  Câu trước Câu tiếp Danh sách câu 15/17 1"
+          },
+          {
+            "id": "fb10ab0d-49a1-43a3-b76f-01ba27cf2032",
+            "text": "Trang chủ Ôn thi ▾ Kỳ thi Bảng xếp hạng Tính điểm & Bảng điểm Tài liệu học tập Thảo luận Lịch sử Đảng Cộng sản Việt Nam Chương nhập môn Luyện tập 17 câu · đã làm 15  Tạm dừng Bắt đầu lại Tự chuyển câu Phím tắt Từng câu"
+          },
+          {
+            "id": "e4356684-5afe-4b71-ab8c-796c952e69c5",
+            "text": "Ôn thi PTIT Ôn thi trắc nghiệm, tự luận và lập trình cho sinh viên PTIT. Miễn phí, đáp án được kiểm duyệt.  Tiện ích & Cá nhân Bảng xếp hạng sinh viên Công cụ tính điểm Bảng điểm GPA/CPA Đổi điểm hệ 10 sang 4 Tài liệu học tập Khảo sát Lịch sử làm bài Cộng đồng & Hỗ trợ"
+          }
+        ],
+        "points": 10,
+        "correctChoiceIds": ["a1a67c7a-4fc0-421c-8474-4ffb25aa8480"],
+        "skillIds": [],
+        "explanation": "Cái gì không biết chọn toàn A, C :)))",
+        "version": 1
+      }
+    ],
+    "page": 1,
+    "limit": 100,
+    "total": 2
+  },
+  "meta": { "requestId": "13f2ebab-77ce-456b-ad77-f6f0cb6ca35e" }
+}

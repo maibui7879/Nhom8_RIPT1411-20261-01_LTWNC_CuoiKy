@@ -54,9 +54,13 @@ export function CourseEditorWorkspace({
 
   useEffect(() => {
     const element = grid.current;
-    if (!element) return;
+    if (!element || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
-      if (window.matchMedia("(max-width: 767px)").matches) return;
+      if (
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(max-width: 767px)").matches
+      )
+        return;
       const maximum = Math.max(
         MIN_WIDTH,
         Math.min(
@@ -72,7 +76,10 @@ export function CourseEditorWorkspace({
   }, []);
 
   useEffect(() => {
-    const mobile = window.matchMedia("(max-width: 767px)");
+    const mobile =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia("(max-width: 767px)")
+        : null;
     function stopResize() {
       const active = drag.current;
       drag.current = null;
@@ -80,10 +87,10 @@ export function CourseEditorWorkspace({
         handle.current.releasePointerCapture(active.id);
       setResizing(false);
     }
-    mobile.addEventListener("change", stopResize);
+    mobile?.addEventListener("change", stopResize);
     window.addEventListener("blur", stopResize);
     return () => {
-      mobile.removeEventListener("change", stopResize);
+      mobile?.removeEventListener("change", stopResize);
       window.removeEventListener("blur", stopResize);
     };
   }, []);
