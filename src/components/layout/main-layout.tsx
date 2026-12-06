@@ -24,7 +24,9 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import type { AuthUser } from "@/lib/types";
+import type { AuthUser, Course } from "@/lib/types";
+import { coursesApi } from "@/features/courses/api";
+import { useDebounce } from "@/hooks/use-debounce";
 import {
   getDashboardHeaderNavigation,
   getDashboardNavigation,
@@ -311,13 +313,45 @@ export function MainLayout({
     storedSession ?? (loading && initialUser ? { user: initialUser } : null);
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const [headerSearch, setHeaderSearch] = useState("");
+  const [headerSearchFocused, setHeaderSearchFocused] = useState(false);
+  const [headerSuggestions, setHeaderSuggestions] = useState<Course[]>([]);
+  const debouncedHeaderSearch = useDebounce(headerSearch, 300);
   const mobileMenu = useRef<HTMLDialogElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const activeViewRole = useAuthStore((state) => state.activeViewRole);
   const setActiveViewRole = useAuthStore((state) => state.setActiveViewRole);
   const { confirm } = useAlertModal();
   const role = session ? (activeViewRole ?? session.user.role) : null;
+  const showHeaderSearch = role === "STUDENT";
   const navigation = getDashboardNavigation(role);
+
+  useEffect(() => {
+    if (!showHeaderSearch) return;
+
+    const search = debouncedHeaderSearch.trim();
+    if (search.length < 2) return;
+
+    const controller = new AbortController();
+    coursesApi
+      .list({ search, page: 1, limit: 6 }, controller.signal)
+      .then((response) => setHeaderSuggestions(response.data.items))
+      .catch(() => {
+        if (!controller.signal.aborted) setHeaderSuggestions([]);
+      });
+
+    return () => controller.abort();
+  }, [debouncedHeaderSearch, showHeaderSearch]);
+
+  function submitHeaderSearch(value = headerSearch) {
+    const search = value.trim();
+    router.push(
+      search
+        ? `${paths.courses}?search=${encodeURIComponent(search)}#course-catalog-search`
+        : paths.dashboard,
+    );
+    setHeaderSearchFocused(false);
+  }
 
   async function handleRouteClick(
     event: MouseEvent<HTMLAnchorElement>,
@@ -368,6 +402,8 @@ export function MainLayout({
   }
 
   useEffect(() => {
+    if (!showHeaderSearch) return;
+
     const focusSearch = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -378,7 +414,7 @@ export function MainLayout({
     };
     window.addEventListener("keydown", focusSearch);
     return () => window.removeEventListener("keydown", focusSearch);
-  }, []);
+  }, [showHeaderSearch]);
 
   function sidebar(compact: boolean, mobile = false) {
     return (
@@ -497,34 +533,80 @@ export function MainLayout({
             >
               <Menu size={21} aria-hidden="true" />
             </button>
-            <form
-              role="search"
-              aria-label="Tìm kiếm khóa học"
-              className="shell-header-search"
-              action={paths.dashboard}
-              method="get"
-            >
-              <Search size={16} aria-hidden="true" />
-              <label htmlFor="header-course-search" className="sr-only">
-                Tìm khóa học
-              </label>
-              <input
-                ref={searchInput}
-                id="header-course-search"
-                name="search"
-                type="search"
-                placeholder="Tìm kiếm khóa học…"
-                maxLength={200}
-              />
-              <button type="submit" aria-label="Tìm khóa học">
-                <kbd>⌘ K</kbd>
-                <Search
-                  className="shell-search-submit-icon"
-                  size={15}
-                  aria-hidden="true"
+            {showHeaderSearch && (
+              <form
+                role="search"
+                aria-label="Tìm kiếm khóa học"
+                className="shell-header-search"
+                action={paths.dashboard}
+                method="get"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  submitHeaderSearch();
+                }}
+                onFocus={() => setHeaderSearchFocused(true)}
+                onBlur={() =>
+                  window.setTimeout(() => setHeaderSearchFocused(false), 150)
+                }
+              >
+                <Search size={16} aria-hidden="true" />
+                <label htmlFor="header-course-search" className="sr-only">
+                  Tìm khóa học
+                </label>
+                <input
+                  ref={searchInput}
+                  id="header-course-search"
+                  name="search"
+                  type="search"
+                  value={headerSearch}
+                  onChange={(event) => setHeaderSearch(event.target.value)}
+                  placeholder="Tìm kiếm khóa học…"
+                  maxLength={200}
                 />
-              </button>
-            </form>
+                <button type="submit" aria-label="Tìm khóa học">
+                  <kbd>⌘ K</kbd>
+                  <Search
+                    className="shell-search-submit-icon"
+                    size={15}
+                    aria-hidden="true"
+                  />
+                </button>
+                {headerSearchFocused && headerSearch.trim().length >= 2 && (
+                  <div className="shell-header-search-results" role="listbox">
+                    {headerSuggestions.length > 0 ? (
+                      headerSuggestions.map((course) => (
+                        <button
+                          key={course.id}
+                          type="button"
+                          role="option"
+                          aria-selected="false"
+                          className="shell-header-search-result"
+                          onMouseDown={(event) => {
+                            event.preventDefault();
+                            router.push(paths.course(course.id));
+                            setHeaderSearchFocused(false);
+                          }}
+                        >
+                          <span>{course.title}</span>
+                          <small>{course.subtitle || "Khóa học"}</small>
+                        </button>
+                      ))
+                    ) : (
+                      <button
+                        type="button"
+                        className="shell-header-search-empty shell-header-search-submit"
+                        onMouseDown={(event) => {
+                          event.preventDefault();
+                          submitHeaderSearch();
+                        }}
+                      >
+                        Xem kết quả cho “{headerSearch.trim()}”
+                      </button>
+                    )}
+                  </div>
+                )}
+              </form>
+            )}
           </div>
           <div className="shell-header-actions">
             <details className="shell-help">
