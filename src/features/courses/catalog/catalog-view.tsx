@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -86,6 +86,47 @@ export function CatalogView({
       : []),
   ];
   const recommendationTrack = useRef<HTMLUListElement>(null);
+  const [recommendationScroll, setRecommendationScroll] = useState({
+    previous: false,
+    next: false,
+  });
+  useEffect(() => {
+    const track = recommendationTrack.current;
+    if (!track) return;
+    function updateScroll() {
+      if (!track) return;
+      const previous = track.scrollLeft > 1;
+      const next = track.scrollLeft < track.scrollWidth - track.clientWidth - 1;
+      setRecommendationScroll((current) =>
+        current.previous === previous && current.next === next
+          ? current
+          : { previous, next },
+      );
+    }
+    const observer = new ResizeObserver(updateScroll);
+    observer.observe(track);
+    if (track.firstElementChild) observer.observe(track.firstElementChild);
+    track.addEventListener("scroll", updateScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      track.removeEventListener("scroll", updateScroll);
+    };
+  }, [recommendations]);
+  function scrollRecommendations(direction: -1 | 1) {
+    const track = recommendationTrack.current;
+    if (!track) return;
+    const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
+    const cardWidth =
+      track.firstElementChild?.getBoundingClientRect().width ?? 0;
+    const step = cardWidth + gap || track.clientWidth;
+    const distance = Math.max(1, Math.floor(track.clientWidth / step)) * step;
+    track.scrollBy({
+      left: direction * distance,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }
   const recommendationDrag = useRef({
     active: false,
     startX: 0,
@@ -120,48 +161,21 @@ export function CatalogView({
               <h2 id="catalog-recommendations-title">Gợi ý cho bạn</h2>
               <p>8 khóa học mới và phù hợp để bạn bắt đầu.</p>
             </div>
-            <div className="catalog-recommendations-controls">
-              <button
-                type="button"
-                aria-label="Xem gợi ý trước"
-                onClick={() =>
-                  recommendationTrack.current?.scrollBy({
-                    left: -320,
-                    behavior: "smooth",
-                  })
-                }
-              >
-                <ChevronLeft size={18} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Xem gợi ý tiếp theo"
-                onClick={() =>
-                  recommendationTrack.current?.scrollBy({
-                    left: 320,
-                    behavior: "smooth",
-                  })
-                }
-              >
-                <ChevronRight size={18} aria-hidden="true" />
-              </button>
-            </div>
           </div>
           <div className="catalog-recommendations-viewport">
             <button
               type="button"
               className="catalog-recommendations-arrow is-previous"
               aria-label="Xem gợi ý trước"
-              onClick={() =>
-                recommendationTrack.current?.scrollBy({
-                  left: -320,
-                  behavior: "smooth",
-                })
-              }
+              aria-controls="catalog-recommendation-track"
+              hidden={!recommendationScroll.previous}
+              disabled={!recommendationScroll.previous}
+              onClick={() => scrollRecommendations(-1)}
             >
               <ChevronLeft size={20} aria-hidden="true" />
             </button>
             <ul
+              id="catalog-recommendation-track"
               className="catalog-recommendation-track"
               ref={recommendationTrack}
               onPointerDown={(event) => {
@@ -216,12 +230,10 @@ export function CatalogView({
               type="button"
               className="catalog-recommendations-arrow is-next"
               aria-label="Xem gợi ý tiếp theo"
-              onClick={() =>
-                recommendationTrack.current?.scrollBy({
-                  left: 320,
-                  behavior: "smooth",
-                })
-              }
+              aria-controls="catalog-recommendation-track"
+              hidden={!recommendationScroll.next}
+              disabled={!recommendationScroll.next}
+              onClick={() => scrollRecommendations(1)}
             >
               <ChevronRight size={20} aria-hidden="true" />
             </button>
