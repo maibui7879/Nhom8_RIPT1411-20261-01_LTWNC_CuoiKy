@@ -28,9 +28,9 @@ export const quizConfigurationSchema = z
       .max(200, "Tiêu đề tối đa 200 ký tự."),
     quizType: z.enum(["PRACTICE", "GRADED"]),
     durationSeconds: z
-      .number({ error: "Nhập thời lượng bằng giây." })
-      .int("Thời lượng phải là số nguyên.")
-      .min(1, "Thời lượng tối thiểu 1 giây."),
+      .number({ error: "Nhập thời lượng bằng phút." })
+      .int("Thời lượng không hợp lệ.")
+      .min(1, "Thời lượng quá ngắn. Hãy tăng số phút."),
     passingScorePercent: z
       .number({ error: "Nhập điểm đạt từ 0 đến 100%." })
       .min(0, "Điểm đạt không nhỏ hơn 0%.")

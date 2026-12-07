@@ -10,6 +10,7 @@ import {
 } from "react";
 import { create } from "zustand";
 import { persist as persistStore } from "zustand/middleware";
+import { AlertTriangle, Clock3 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useAlertModal } from "@/components/modals/alert-modal";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
@@ -23,6 +24,7 @@ import type {
 import type { QuizResultV2Data } from "@/lib/contracts/quiz-result";
 import { quizService } from "@/services/quiz.service";
 import { QuestionNavigation } from "./question-navigation";
+import { formatQuizDuration } from "./quiz-duration.utils";
 
 type Draft = {
   attemptId: string | null;
@@ -42,7 +44,7 @@ type QuizContextValue = {
   answers: QuizAnswer[];
   selectedId: string;
   select: (id: string) => void;
-  choose: (choiceId: string, checked: boolean) => void;
+  choose: (questionId: string, choiceId: string, checked: boolean) => void;
   remaining: number;
   disabled: boolean;
   pending: boolean;
@@ -166,7 +168,7 @@ function QuizRoot({
       local.attemptId === value.attemptId &&
       local.revision !== value.revision
     )
-      setError("Lượt làm đã thay đổi. Đã tải đáp án mới nhất từ server.");
+      setError("Bài làm đã thay đổi. Đã tải đáp án mới nhất.");
     current.current = value;
     answerRef.current = next;
     dirty.current =
@@ -309,7 +311,7 @@ function QuizRoot({
   function fail(cause: unknown) {
     const message =
       cause instanceof ApiClientError && cause.status === 409
-        ? "Lượt làm đã thay đổi ở phiên khác. Đồng bộ lại trước khi tiếp tục."
+        ? "Bài làm đã thay đổi ở phiên khác. Tải lại bài làm trước khi tiếp tục."
         : cause instanceof Error
           ? cause.message
           : "Không lưu được lượt làm.";
@@ -344,7 +346,7 @@ function QuizRoot({
       if (
         !(await confirm({
           title: "Bắt đầu Quiz?",
-          message: `Thời lượng ${quiz.policy.durationSeconds} giây. Đồng hồ tiếp tục chạy khi bạn rời trang.`,
+          message: `Thời lượng ${formatQuizDuration(quiz.policy.durationSeconds)}. Đồng hồ tiếp tục chạy khi bạn rời trang.`,
           confirmLabel: "Bắt đầu",
         }))
       )
@@ -380,11 +382,11 @@ function QuizRoot({
     try {
       if (
         !(await confirm({
-          title: keepAnswers ? "Lưu lại đáp án?" : "Đồng bộ lượt làm?",
+          title: keepAnswers ? "Lưu lại đáp án?" : "Tải lại bài làm?",
           message: keepAnswers
             ? "Kiểm tra lượt làm và gửi lại các lựa chọn chưa lưu."
-            : "Đáp án trên server sẽ thay các lựa chọn chưa lưu trên máy này.",
-          confirmLabel: keepAnswers ? "Lưu đáp án" : "Đồng bộ",
+            : "Đáp án đã lưu sẽ thay các lựa chọn chưa lưu trên thiết bị này.",
+          confirmLabel: keepAnswers ? "Lưu đáp án" : "Tải lại",
         }))
       )
         return;
@@ -396,7 +398,7 @@ function QuizRoot({
         value.revision !== draft.current.revision
       )
         throw new Error(
-          "Lượt làm trên server đã thay đổi. Kiểm tra và dùng Đồng bộ lượt làm trước khi sửa tiếp.",
+          "Bài làm đã thay đổi. Chọn Tải lại bài làm trước khi tiếp tục.",
         );
       setError(null);
       accept(value, keepAnswers);
@@ -406,7 +408,7 @@ function QuizRoot({
         setResult(await quizService.getResult(value.attemptId));
         onSubmitted?.();
       }
-      toast.info("Đã đồng bộ lượt làm.");
+      toast.info("Đã tải lại bài làm.");
     } catch (cause) {
       fail(cause);
     } finally {
@@ -462,7 +464,7 @@ function QuizRoot({
     }
   }
 
-  function choose(choiceId: string, checked: boolean) {
+  function choose(questionId: string, choiceId: string, checked: boolean) {
     const value = current.current;
     if (
       !value ||
@@ -473,7 +475,7 @@ function QuizRoot({
       value.attemptStatus !== "IN_PROGRESS"
     )
       return;
-    const question = value.questions.find((row) => row.id === selectedId);
+    const question = value.questions.find((row) => row.id === questionId);
     if (!question) return;
     const previous =
       answerRef.current.find((row) => row.questionId === question.id)
@@ -499,15 +501,26 @@ function QuizRoot({
 
   if (loading) return <LoadingSpinner label="Đang tải Quiz…" />;
   return (
-    <section className="quiz-player" aria-label="Bài kiểm tra">
-      <h2>{quiz?.title ?? "Quiz"}</h2>
+    <section
+      className={`quiz-player${attempt && !result ? " is-active" : ""}`}
+      aria-label="Bài kiểm tra"
+    >
+      {(!attempt || result) && <h2>{quiz?.title ?? "Quiz"}</h2>}
       {storageError && (
-        <p role="alert">
-          Không lưu được trên trình duyệt. Đáp án chưa gửi có thể mất khi tải
-          lại trang.
+        <p className="quiz-player-notice" role="alert">
+          <AlertTriangle size={18} aria-hidden="true" />
+          <span>
+            Không lưu được trên trình duyệt. Đáp án chưa gửi có thể mất khi tải
+            lại trang.
+          </span>
         </p>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p className="quiz-player-notice" role="alert">
+          <AlertTriangle size={18} aria-hidden="true" />
+          <span>{error}</span>
+        </p>
+      )}
       {!quiz ? (
         <button type="button" onClick={() => window.location.reload()}>
           Tải lại trang
@@ -538,8 +551,8 @@ function QuizRoot({
       ) : !attempt ? (
         <>
           <p>
-            Thời lượng: {quiz.policy.durationSeconds} giây · Điểm đạt:{" "}
-            {quiz.policy.passingScorePercent}% · Tối đa{" "}
+            Thời lượng: {formatQuizDuration(quiz.policy.durationSeconds)} · Điểm
+            đạt: {quiz.policy.passingScorePercent}% · Tối đa{" "}
             {quiz.policy.maxAttempts} lượt
           </p>
           <button
@@ -572,29 +585,59 @@ function QuizRoot({
             submit,
           }}
         >
-          {remaining <= 0 && (
-            <p role="alert">
-              Đã hết thời gian làm bài. Không thể sửa đáp án hoặc nộp bài.
-            </p>
-          )}
-          <p role="status">
-            {saved
-              ? "Đáp án đã lưu trên server."
-              : "Có đáp án chưa lưu trên server."}
-          </p>
-          <button type="button" disabled={pending} onClick={() => void sync()}>
-            Đồng bộ lượt làm
-          </button>
-          {blocked && !saved && remaining > 0 && (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => void sync(true)}
-            >
-              Lưu lại đáp án
-            </button>
-          )}
-          {children}
+          <div className="quiz-player-content">
+            <header className="quiz-player-header">
+              <div className="quiz-player-heading">
+                <h2 title={quiz.title}>{quiz.title}</h2>
+                {answers.length > 0 && (
+                  <p className="quiz-player-save-status" role="status">
+                    {saved
+                      ? "Đã lưu đáp án"
+                      : blocked
+                        ? "Chưa lưu được đáp án"
+                        : "Đang lưu đáp án…"}
+                  </p>
+                )}
+              </div>
+              <div className="quiz-player-header-actions">
+                <Quiz.Timer />
+                <Quiz.Submit />
+              </div>
+            </header>
+            {remaining <= 0 && (
+              <p className="quiz-player-notice" role="alert">
+                <AlertTriangle size={18} aria-hidden="true" />
+                <span>
+                  Đã hết thời gian làm bài. Không thể sửa đáp án hoặc nộp bài.
+                </span>
+              </p>
+            )}
+            {(blocked ||
+              remaining <= 0 ||
+              attempt.attemptStatus !== "IN_PROGRESS") && (
+              <div className="quiz-player-recovery">
+                <button
+                  type="button"
+                  className="instructor-secondary-action"
+                  disabled={pending}
+                  onClick={() => void sync()}
+                >
+                  Tải lại bài làm
+                </button>
+                {blocked && !saved && remaining > 0 && (
+                  <button
+                    type="button"
+                    className="course-action"
+                    disabled={pending}
+                    onClick={() => void sync(true)}
+                  >
+                    Lưu lại đáp án
+                  </button>
+                )}
+              </div>
+            )}
+            {children}
+          </div>
         </QuizContext.Provider>
       )}
     </section>
@@ -609,61 +652,140 @@ function QuizTimer() {
       role="timer"
       aria-label="Thời gian còn lại"
     >
-      {String(Math.floor(remaining / 60)).padStart(2, "0")}:
-      {String(remaining % 60).padStart(2, "0")}
+      <Clock3 size={18} aria-hidden="true" />
+      <span>
+        {String(Math.floor(remaining / 60)).padStart(2, "0")}:
+        {String(remaining % 60).padStart(2, "0")}
+      </span>
     </p>
   );
 }
 
 function QuizNavigation() {
   const { attempt, answers, selectedId, select, pending } = useQuiz();
+  const navigation = useRef<HTMLElement>(null);
   return (
-    <QuestionNavigation
-      questions={attempt.questions}
-      selectedId={selectedId}
-      onSelect={select}
-      disabled={pending}
-      answeredIds={answers
-        .filter((row) => row.selectedChoiceIds.length)
-        .map((row) => row.questionId)}
-    />
+    <aside
+      className="quiz-player-navigation"
+      ref={navigation}
+      aria-label="Điều hướng câu hỏi"
+    >
+      <h3>Câu hỏi</h3>
+      <p>
+        {answers.filter((row) => row.selectedChoiceIds.length).length} /{" "}
+        {attempt.questions.length} đã trả lời
+      </p>
+      <QuestionNavigation
+        questions={attempt.questions}
+        selectedId={selectedId}
+        onSelect={(id) => {
+          select(id);
+          const content = navigation.current?.closest(".quiz-player-content");
+          const target = content?.querySelector<HTMLElement>(
+            `[data-question-id="${id}"]`,
+          );
+          const header = content?.querySelector<HTMLElement>(
+            ".quiz-player-header",
+          );
+          if (content && target) {
+            content.scrollTo({
+              top:
+                content.scrollTop +
+                target.getBoundingClientRect().top -
+                content.getBoundingClientRect().top -
+                (header?.offsetHeight ?? 0) -
+                16,
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? "instant"
+                : "smooth",
+            });
+          }
+          target?.focus({ preventScroll: true });
+        }}
+        disabled={pending}
+        answeredIds={answers
+          .filter((row) => row.selectedChoiceIds.length)
+          .map((row) => row.questionId)}
+      />
+      <div
+        className="quiz-player-navigation-key"
+        aria-label="Trạng thái câu hỏi"
+      >
+        <span>
+          <i className="is-current" aria-hidden="true" />
+          Đang chọn
+        </span>
+        <span>
+          <i className="is-answered" aria-hidden="true" />
+          Đã trả lời
+        </span>
+        <span>
+          <i aria-hidden="true" />
+          Chưa trả lời
+        </span>
+      </div>
+    </aside>
   );
 }
 
 function QuizQuestion() {
-  const { attempt, answers, selectedId, choose, disabled } = useQuiz();
-  const index = attempt.questions.findIndex((row) => row.id === selectedId);
-  const question = attempt.questions[index];
-  if (!question) return <p>Không có câu hỏi.</p>;
-  const selected =
-    answers.find((row) => row.questionId === question.id)?.selectedChoiceIds ??
-    [];
+  const { attempt, answers, selectedId, select, choose, disabled } = useQuiz();
   return (
-    <fieldset className="quiz-player-question" disabled={disabled}>
-      <legend>
-        Câu {index + 1} · {question.points} điểm
-      </legend>
-      <p>{question.prompt}</p>
-      {question.choices.map((choice) => (
-        <label key={choice.id}>
-          <input
-            type={question.type === "SINGLE_CHOICE" ? "radio" : "checkbox"}
-            name={`quiz-${attempt.attemptId}-${question.id}`}
-            checked={selected.includes(choice.id)}
-            onChange={(event) => choose(choice.id, event.target.checked)}
-          />
-          <span>{choice.text}</span>
-        </label>
-      ))}
-      {selected.length > 0 && (
-        <button
-          type="button"
-          onClick={() => selected.forEach((id) => choose(id, false))}
-        >
-          Bỏ lựa chọn
-        </button>
-      )}
-    </fieldset>
+    <div className="quiz-player-questions">
+      {attempt.questions.map((question, index) => {
+        const selected =
+          answers.find((row) => row.questionId === question.id)
+            ?.selectedChoiceIds ?? [];
+        const titleId = `quiz-${attempt.attemptId}-${question.id}-title`;
+        return (
+          <section
+            key={question.id}
+            className="quiz-player-question"
+            data-question-id={question.id}
+            data-current={selectedId === question.id}
+            tabIndex={-1}
+            aria-labelledby={titleId}
+            onFocusCapture={() => select(question.id)}
+          >
+            <header>
+              <h3 id={titleId}>Câu {String(index + 1).padStart(2, "0")}</h3>
+              <span>{question.points} điểm</span>
+            </header>
+            <p className="quiz-player-prompt">{question.prompt}</p>
+            <fieldset disabled={disabled}>
+              <legend className="sr-only">Các phương án câu {index + 1}</legend>
+              {question.choices.map((choice) => (
+                <label key={choice.id} className="quiz-player-choice">
+                  <input
+                    type={
+                      question.type === "SINGLE_CHOICE" ? "radio" : "checkbox"
+                    }
+                    name={`quiz-${attempt.attemptId}-${question.id}`}
+                    checked={selected.includes(choice.id)}
+                    onChange={(event) =>
+                      choose(question.id, choice.id, event.target.checked)
+                    }
+                  />
+                  <span>{choice.text}</span>
+                </label>
+              ))}
+              {selected.length > 0 && (
+                <button
+                  type="button"
+                  className="quiz-player-clear"
+                  onClick={() =>
+                    selected.forEach((id) => choose(question.id, id, false))
+                  }
+                >
+                  Bỏ lựa chọn
+                </button>
+              )}
+            </fieldset>
+          </section>
+        );
+      })}
+    </div>
   );
 }
 
@@ -711,10 +833,10 @@ export function QuizPlayer(props: {
       {...props}
       userId={user.id}
     >
-      <Quiz.Timer />
-      <Quiz.Navigation />
-      <Quiz.Question />
-      <Quiz.Submit />
+      <div className="quiz-player-layout">
+        <Quiz.Navigation />
+        <Quiz.Question />
+      </div>
     </Quiz>
   );
 }

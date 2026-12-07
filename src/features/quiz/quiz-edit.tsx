@@ -25,6 +25,7 @@ import { useQuizLocation } from "./use-quiz-location";
 import { useQuizEditor } from "./use-quiz-editor";
 import { useQuizQuestions } from "./use-quiz-questions";
 import { quizStatusLabels } from "./quiz-display";
+import { formatQuizDuration } from "./quiz-duration.utils";
 import type { SelectedQuizLocation } from "./quiz-configuration";
 import { quizPublishIssue } from "./quiz-configuration";
 import type { AuthoringData } from "@/features/courses/authoring-types";
@@ -204,9 +205,7 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
             )}
             <span>
               <Clock3 size={15} aria-hidden="true" />
-              {quiz.policy.durationSeconds % 60 === 0
-                ? `${quiz.policy.durationSeconds / 60} phút`
-                : `${quiz.policy.durationSeconds} giây`}
+              {formatQuizDuration(quiz.policy.durationSeconds)}
             </span>
             <span>
               <ListChecks size={15} aria-hidden="true" />

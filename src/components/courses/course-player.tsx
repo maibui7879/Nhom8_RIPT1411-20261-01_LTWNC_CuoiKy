@@ -338,6 +338,7 @@ export function CoursePlayer({
                 {!instructor && !chapter.locked && chapter.endSectionQuiz && (
                   <DetailModal
                     title="Quiz cuối chương"
+                    dialogClassName="quiz-player-modal"
                     triggerClassName="course-action"
                     trigger={
                       <>

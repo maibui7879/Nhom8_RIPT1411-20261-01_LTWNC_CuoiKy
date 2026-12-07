@@ -14,6 +14,7 @@ import {
   type AuthoringData,
 } from "@/features/courses/authoring-api";
 import { loadQuizAuthoring } from "./use-quiz-location";
+import { formatQuizDuration } from "./quiz-duration.utils";
 import {
   quizConfigurationSchema,
   quizPublishIssue,
@@ -210,7 +211,7 @@ export function useQuizEditor(quiz: QuizData) {
           "Loại Quiz",
           policy.quizType === "GRADED" ? "Có chấm điểm" : "Luyện tập",
         ],
-        ["Thời lượng", `${policy.durationSeconds} giây`],
+        ["Thời lượng", formatQuizDuration(policy.durationSeconds)],
         ["Điểm đạt", `${policy.passingScorePercent}%`],
         ["Số lần làm tối đa", policy.maxAttempts],
         [
