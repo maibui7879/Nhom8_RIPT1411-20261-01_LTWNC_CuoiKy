@@ -21,6 +21,7 @@ import { catalogPageHref, getCatalogQuery } from "../catalog-query";
 import { CatalogSearch } from "./catalog-search";
 import type { Course, CourseQuery, PageData } from "@/lib/types";
 import "./catalog.css";
+import "./catalog-course-grid.css";
 
 export function CatalogView({
   courses: loaded,
@@ -140,6 +141,7 @@ export function CatalogView({
     ? (courses.page - 1) * courses.limit + 1
     : 0;
   const end = Math.min(courses.total, start + courses.items.length - 1);
+  const dashboardGrid = basePath === paths.dashboard;
   return (
     <section
       id="catalog"
@@ -414,9 +416,20 @@ export function CatalogView({
               )}
             </div>
           ) : (
-            <ul className="catalog-result-list">
+            <ul
+              className={
+                dashboardGrid ? "catalog-course-grid" : "catalog-result-list"
+              }
+            >
               {courses.items.map((course) => (
-                <li key={course.id} className="catalog-result-item">
+                <li
+                  key={course.id}
+                  className={
+                    dashboardGrid
+                      ? "catalog-course-tile"
+                      : "catalog-result-item"
+                  }
+                >
                   <article className="catalog-card">
                     <Link
                       className="course-card-cover-link"
@@ -429,12 +442,16 @@ export function CatalogView({
                       />
                       {Boolean(course.category?.length) && (
                         <span className="course-card-category">
-                          {(typeof course.category === "string"
+                          {(Array.isArray(course.category)
                             ? course.category
-                            : (course.category ?? [])
-                          ).map((category) => (
-                            <span key={category}>{category.trim()}</span>
-                          ))}
+                            : course.category
+                              ? [course.category]
+                              : []
+                          )
+                            .slice(0, dashboardGrid ? 2 : undefined)
+                            .map((category) => (
+                              <span key={category}>{category.trim()}</span>
+                            ))}
                         </span>
                       )}
                     </Link>
@@ -442,7 +459,9 @@ export function CatalogView({
                       <h3>
                         <Link href={courseHref(course.id)}>{course.title}</Link>
                       </h3>
-                      <CourseInstructor instructorId={course.instructorId} />
+                      {!dashboardGrid && (
+                        <CourseInstructor instructorId={course.instructorId} />
+                      )}
                       <div className="catalog-course-meta">
                         {course.level && (
                           <span className="catalog-course-level">
@@ -474,7 +493,7 @@ export function CatalogView({
                         {course.subtitle ||
                           course.description.replace(/<[^>]*>/g, " ")}
                       </p>
-                      {Boolean(course.tags?.length) && (
+                      {!dashboardGrid && Boolean(course.tags?.length) && (
                         <div className="catalog-course-tags">
                           {course.tags?.slice(0, 3).map((tag) => (
                             <span key={tag}>{tag}</span>
@@ -483,6 +502,9 @@ export function CatalogView({
                       )}
                     </div>
                     <div className="course-card-footer">
+                      {dashboardGrid && (
+                        <CourseInstructor instructorId={course.instructorId} />
+                      )}
                       <Link
                         className="catalog-course-link"
                         href={courseHref(course.id)}
