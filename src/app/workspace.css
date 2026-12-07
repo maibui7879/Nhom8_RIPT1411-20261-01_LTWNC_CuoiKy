@@ -5890,12 +5890,16 @@ details[open] > summary > .admin-review-chevron {
 }
 .chapter-quiz-choice {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
 }
-.chapter-quiz-choice > input {
+.editor-form .chapter-quiz-choice > textarea {
   flex: 1;
   min-width: 0;
+  min-height: 100px;
+  max-height: 260px;
+  overflow-y: auto;
+  resize: vertical;
 }
 .course-editor .editor-form .chapter-quiz-correct input {
   width: 20px;

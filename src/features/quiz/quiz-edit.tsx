@@ -10,6 +10,7 @@ import {
   ListChecks,
   Send,
   LoaderCircle,
+  AlertTriangle,
 } from "lucide-react";
 import { quizService } from "@/services/quiz.service";
 import { paths } from "@/route/paths";
@@ -61,6 +62,15 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
     context.revisionMatches &&
     !context.positionMissing &&
     (courseStatus === "DRAFT" || courseStatus === "REJECTED");
+  const readOnlyReason =
+    quiz.status === "PUBLISHED"
+      ? "Quiz đã xuất bản, không thể chỉnh sửa."
+      : courseStatus === "IN_REVIEW"
+        ? "Không thể chỉnh sửa Quiz khi giáo trình đang chờ duyệt."
+        : quiz.status === "DRAFT" && courseStatus === "PUBLISHED"
+          ? "Không thể chỉnh sửa Quiz nháp trong khóa học đã xuất bản."
+          : "Quiz hoặc giáo trình đang ở trạng thái chỉ xem.";
+  const showReadOnlyNotice = context.isSuccess && !editable;
   const questions = useQuizQuestions(quiz, editable && !editor.requiresReload);
   const pending = editor.pending || questions.pending;
   const dirty = editor.form.formState.isDirty || questions.dirty;
@@ -71,7 +81,7 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
       : editor.requiresReload || questions.blocked
         ? "Tải lại dữ liệu để kiểm tra kết quả thao tác trước khi xuất bản."
         : !editable
-          ? "Quiz hoặc giáo trình hiện tại không cho phép xuất bản."
+          ? readOnlyReason
           : questions.pending || questions.query.isFetching
             ? "Đang tải hoặc lưu câu hỏi."
             : quizPublishIssue(quiz, questions.query.data);
@@ -154,8 +164,15 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
           gốc được giữ nguyên.
         </p>
       )}
-      {context.isSuccess && !editable && (
-        <p role="status">Quiz hoặc giáo trình đang ở trạng thái chỉ xem.</p>
+      {showReadOnlyNotice && (
+        <div
+          id="quiz-readonly-reason"
+          className="quiz-revision-notice quiz-readonly-notice"
+          role="alert"
+        >
+          <AlertTriangle size={20} aria-hidden="true" />
+          <span>{readOnlyReason}</span>
+        </div>
       )}
       <section className="quiz-edit-card" aria-label={quiz.title}>
         <div className="quiz-edit-context">
@@ -205,7 +222,11 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
                 className="course-action quiz-publish-button"
                 disabled={pending || !!publishReason}
                 aria-describedby={
-                  publishReason ? "quiz-publish-reason" : undefined
+                  publishReason
+                    ? showReadOnlyNotice && publishReason === readOnlyReason
+                      ? "quiz-readonly-reason"
+                      : "quiz-publish-reason"
+                    : undefined
                 }
                 onClick={() =>
                   void editor.publish({
@@ -228,15 +249,17 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
             )}
           </div>
         </div>
-        {quiz.status === "DRAFT" && publishReason && (
-          <p
-            id="quiz-publish-reason"
-            className="quiz-publish-notice"
-            role="status"
-          >
-            {publishReason}
-          </p>
-        )}
+        {quiz.status === "DRAFT" &&
+          publishReason &&
+          !(showReadOnlyNotice && publishReason === readOnlyReason) && (
+            <p
+              id="quiz-publish-reason"
+              className="quiz-publish-notice"
+              role="status"
+            >
+              {publishReason}
+            </p>
+          )}
         {editor.publishError && (
           <div className="quiz-publish-notice" role="alert">
             <p>{editor.publishError}</p>

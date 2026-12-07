@@ -107,8 +107,9 @@ export function QuestionFormFields({
               <label className="sr-only" htmlFor={`${prefix}-${choice.id}`}>
                 Nội dung lựa chọn {index + 1}
               </label>
-              <input
+              <textarea
                 id={`${prefix}-${choice.id}`}
+                rows={3}
                 value={choice.text}
                 required
                 maxLength={variant === "course" ? 2000 : undefined}

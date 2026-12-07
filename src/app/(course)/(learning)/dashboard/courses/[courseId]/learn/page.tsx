@@ -89,6 +89,7 @@ async function LearningPage({
   const tree = outline.chapters.map((chapter) => ({
     id: chapter.id,
     title: chapter.title,
+    endSectionQuiz: chapter.endSectionQuiz,
     locked: !canOpen(chapter.id),
     completed:
       access.chapters.find((row) => row.chapterId === chapter.id)?.status ===

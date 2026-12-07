@@ -4,6 +4,9 @@ import type {
   UpdateQuizRequest,
   CreateQuestionRequest,
   UpdateQuestionRequest,
+  AttemptQuery,
+  SaveAnswersRequest,
+  SubmitAttemptRequest,
 } from "@/lib/contracts/quiz";
 import type { PageQuery } from "@/lib/contracts/pagination";
 import { unwrapApiResponse } from "./api-result";
@@ -34,5 +37,23 @@ export const quizService = {
   },
   removeQuestion(questionId: string, expectedVersion: number) {
     return quizApi.removeQuestion(questionId, { expectedVersion });
+  },
+  startAttempt(quizId: string, key: string) {
+    return unwrapApiResponse(quizApi.startAttempt(quizId, key));
+  },
+  getAttempt(attemptId: string) {
+    return unwrapApiResponse(quizApi.getAttempt(attemptId));
+  },
+  listMyAttempts(query: AttemptQuery) {
+    return unwrapApiResponse(quizApi.listMyAttempts(query));
+  },
+  saveAnswers(attemptId: string, body: SaveAnswersRequest) {
+    return unwrapApiResponse(quizApi.saveAnswers(attemptId, body));
+  },
+  submitAttempt(attemptId: string, body: SubmitAttemptRequest, key: string) {
+    return unwrapApiResponse(quizApi.submitAttempt(attemptId, body, key));
+  },
+  getResult(attemptId: string) {
+    return unwrapApiResponse(quizApi.getResult(attemptId));
   },
 };
