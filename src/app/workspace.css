@@ -5889,6 +5889,21 @@ details[open] > summary > .admin-review-chevron {
   border: 1px solid #dce3ec;
   border-radius: 6px;
 }
+.chapter-quiz-question-form .quiz-question-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.chapter-quiz-question-form .quiz-question-heading > label {
+  margin: 0;
+}
+.chapter-quiz-question-form .quiz-question-heading > select {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+}
 .chapter-quiz-choice {
   display: flex;
   align-items: flex-start;

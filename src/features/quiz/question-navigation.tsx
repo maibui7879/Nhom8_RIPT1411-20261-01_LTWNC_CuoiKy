@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import "./quiz-management.css";
 
 // Used by both the question editor and the learner's quiz.
@@ -11,6 +12,7 @@ export function QuestionNavigation({
   offset = 0,
   answeredIds = [],
   questionStates,
+  children,
 }: {
   questions: { id: string }[];
   selectedId?: string;
@@ -19,6 +21,7 @@ export function QuestionNavigation({
   offset?: number;
   answeredIds?: string[];
   questionStates?: Record<string, "correct" | "incorrect" | "unanswered">;
+  children?: ReactNode;
 }) {
   return (
     <nav aria-label="Chọn câu hỏi" className="quiz-question-navigation">
@@ -49,6 +52,7 @@ export function QuestionNavigation({
           </button>
         );
       })}
+      {children}
     </nav>
   );
 }
