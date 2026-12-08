@@ -221,11 +221,7 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
                 type="button"
                 className="course-action quiz-publish-button"
                 disabled={pending || !!publishReason}
-                aria-describedby={
-                  showReadOnlyNotice && publishReason === readOnlyReason
-                    ? "quiz-readonly-reason"
-                    : undefined
-                }
+                aria-description={publishReason ?? undefined}
                 onClick={() =>
                   void editor.publish({
                     blockedReason: publishReason,

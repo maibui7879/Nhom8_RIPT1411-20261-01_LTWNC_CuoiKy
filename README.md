@@ -2,11 +2,11 @@
 
 Lumina LMS quản lý quá trình từ biên soạn khóa học đến cấp chứng chỉ. Giảng viên tạo nội dung và bài kiểm tra, quản trị viên duyệt khóa học, học viên ghi danh, học và xem kết quả. Repository này chứa giao diện Next.js; dữ liệu và phân quyền do các dịch vụ NestJS phía sau API Gateway xử lý.
 
-| Thành phần | Đường dẫn |
-| --- | --- |
-| Mã nguồn giao diện | [maibui7879/lms-fe](https://github.com/maibui7879/lms-fe) |
+| Thành phần                  | Đường dẫn                                                           |
+| --------------------------- | ------------------------------------------------------------------- |
+| Mã nguồn giao diện          | [maibui7879/lms-fe](https://github.com/maibui7879/lms-fe)           |
 | Mã nguồn API và script seed | [maibui7879/lms-backend](https://github.com/maibui7879/lms-backend) |
-| Cấu hình frontend | [.env.example](./.env.example) |
+| Cấu hình frontend           | [.env.example](./.env.example)                                      |
 
 ## 1. Cài đặt và chạy
 
@@ -43,19 +43,14 @@ npm run seed:admin -w @lms/identity-service
 npm run seed:course -w @lms/course-service
 ```
 
-[Seed quản trị viên](https://github.com/maibui7879/lms-backend/blob/main/services/identity-service/src/database/seeds/admin.seed.ts) tạo tài khoản quản trị. [Seed khóa học](https://github.com/maibui7879/lms-backend/blob/main/services/course-service/src/database/seeds/course.seed.ts) tạo một khóa **nháp** tên *Course development fixture*, không tạo tài khoản giảng viên tương ứng, quiz đã xuất bản hay lượt ghi danh. Vì vậy không dùng việc khóa nháp vắng mặt trong danh mục học viên để kết luận seed thất bại.
+[Seed quản trị viên](https://github.com/maibui7879/lms-backend/blob/main/services/identity-service/src/database/seeds/admin.seed.ts) tạo tài khoản quản trị. [Seed khóa học](https://github.com/maibui7879/lms-backend/blob/main/services/course-service/src/database/seeds/course.seed.ts) tạo một khóa **nháp** tên _Course development fixture_, không tạo tài khoản giảng viên tương ứng, quiz đã xuất bản hay lượt ghi danh. Vì vậy không dùng việc khóa nháp vắng mặt trong danh mục học viên để kết luận seed thất bại.
 
 ## 3. Tài khoản demo theo vai trò
 
 Thông tin dưới đây phân biệt tài khoản do seed tạo và tài khoản cần chuẩn bị trên môi trường demo. Không dùng mật khẩu quản trị mẫu trên hệ thống công khai.
 
-| Vai trò | Đăng nhập / cách chuẩn bị | Chức năng để chấm |
-| --- | --- | --- |
-| Quản trị viên | Trên DB demo mới, seed mặc định: `maibui7879@gmail.com` / `12345678`. | Duyệt yêu cầu giảng viên và khóa học. |
-| Giảng viên | Đăng ký bằng email demo nhận được OTP, xác thực, gửi yêu cầu trở thành giảng viên và dùng tài khoản quản trị duyệt yêu cầu. Đăng nhập lại bằng chính email và mật khẩu đã đăng ký. | Tạo chương, bài đọc/video, câu hỏi và quiz; gửi khóa học đi duyệt. |
-| Học viên | Đăng ký bằng một email demo khác, xác thực OTP và giữ vai trò học viên. | Ghi danh khóa đã duyệt, học, làm quiz, xem lại đáp án và yêu cầu chứng chỉ. |
-
-
-
-
-
+| Vai trò       | Đăng nhập / cách chuẩn bị                                                                                                                                                          | Chức năng để chấm                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Quản trị viên | Trên DB demo mới, seed mặc định: `maibui7879@gmail.com` / `12345678`.                                                                                                              | Duyệt yêu cầu giảng viên và khóa học.                                       |
+| Giảng viên    | Đăng ký bằng email demo nhận được OTP, xác thực, gửi yêu cầu trở thành giảng viên và dùng tài khoản quản trị duyệt yêu cầu. Đăng nhập lại bằng chính email và mật khẩu đã đăng ký. | Tạo chương, bài đọc/video, câu hỏi và quiz; gửi khóa học đi duyệt.          |
+| Học viên      | Đăng ký bằng một email demo khác, xác thực OTP và giữ vai trò học viên.                                                                                                            | Ghi danh khóa đã duyệt, học, làm quiz, xem lại đáp án và yêu cầu chứng chỉ. |
