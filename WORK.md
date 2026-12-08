@@ -2118,3 +2118,23 @@ liệu chưa commit của chủ dự án, không đưa env hoặc file AI agent 
 
 Bằng chứng mới: `D:/lms/output/lighthouse-learning-final-08-12-2026` gồm bảng,
 PDF, 27 báo cáo HTML/JSON gốc, ảnh so sánh và kết quả API/worker/backend test.
+
+## 08/12/2026 - Gộp tối ưu PRG-05 / INS-09 / CERT-02 về Learning
+
+Các commit tối ưu đã được cherry-pick vào `feat/learning/progress`, giữ riêng
+Dashboard (ảnh/tương phản), Báo cáo (bố cục tải) và Chứng chỉ (PDF worker/dự phòng).
+Mục bàn giao này cập nhật các dòng "chưa gộp/chưa push" ở hai vòng đo trước.
+Không đưa thay đổi `.env.example`, API Player hoặc các file đang sửa dở vào commit.
+
+Kiểm tra lại trên chính bản Learning sau gộp: 146 test Learning FE đạt, 2 test
+được đánh dấu skipped từ trước; lint toàn FE, format file thay đổi và production
+build đều đạt. Browser dùng tài khoản thật với backend `https://savlivo.online`:
+Dashboard nhận API Gợi ý 200; Báo cáo khóa thử có 105 học viên, bảng trang đầu
+20 người và biểu đồ hiện đúng; Chứng chỉ hiển thị PDF bằng worker. Không ghi
+nhận JavaScript/HTTP error hoặc tràn viewport 1350 px trên 3 màn trong lượt kiểm.
+Cách dự phòng cũng hiển thị đúng tiếng Việt, QR giải mã ra cùng URL với worker.
+
+Bằng chứng nằm ngoài repo tại `D:/lms/learning-fe-checks/2026-12-08/learning-merge/`.
+Các thời gian readyMs của smoke test là lúc đợi điều kiện kiểm tra dữ liệu,
+không phải chỉ số Lighthouse hay thời điểm bắt đầu hiện trang. Không chạy lại
+Lighthouse đủ 9 lượt trong lần gộp này; số đo hai vòng trước vẫn giữ nguyên.
