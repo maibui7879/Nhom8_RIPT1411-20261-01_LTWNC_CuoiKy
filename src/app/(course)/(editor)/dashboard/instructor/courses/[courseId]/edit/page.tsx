@@ -17,7 +17,12 @@ function initialSelectionFromQuery(search: {
   contentType?: string;
 }): CurriculumSelection | undefined {
   const { editor, editorId, contentType } = search;
-  if (editor === "course" || editor === "review" || editor === "completion" || editor === "new-chapter") {
+  if (
+    editor === "course" ||
+    editor === "review" ||
+    editor === "completion" ||
+    editor === "new-chapter"
+  ) {
     return { type: editor };
   }
   if (!editorId) return undefined;
@@ -26,10 +31,19 @@ function initialSelectionFromQuery(search: {
     return {
       type: editor,
       id: editorId,
-      ...(contentType === "VIDEO" || contentType === "READING" ? { contentType } : {}),
+      ...(contentType === "VIDEO" || contentType === "READING"
+        ? { contentType }
+        : {}),
     };
   }
-  if (editor === "chapter" || editor === "lesson" || editor === "item" || editor === "chapter-policy" || editor === "chapter-quiz" || editor === "lesson-quiz") {
+  if (
+    editor === "chapter" ||
+    editor === "lesson" ||
+    editor === "item" ||
+    editor === "chapter-policy" ||
+    editor === "chapter-quiz" ||
+    editor === "lesson-quiz"
+  ) {
     return { type: editor, id: editorId };
   }
   return undefined;

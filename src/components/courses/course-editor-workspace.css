@@ -312,7 +312,9 @@
     z-index: 51 !important;
   }
 
-  .course-editor > .editor-grid.editor-split-workspace > .editor-sidebar-resizer {
+  .course-editor
+    > .editor-grid.editor-split-workspace
+    > .editor-sidebar-resizer {
     display: none !important;
   }
 

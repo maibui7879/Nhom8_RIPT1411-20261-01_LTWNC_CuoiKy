@@ -139,10 +139,7 @@ function QuizRoot({
     quiz && usedAttempts !== null
       ? Math.max(0, quiz.policy.maxAttempts - usedAttempts)
       : null;
-  const canStart =
-    !historyError &&
-    attemptsLeft !== null &&
-    attemptsLeft > 0;
+  const canStart = !historyError && attemptsLeft !== null && attemptsLeft > 0;
 
   async function refreshHistory() {
     try {
@@ -351,9 +348,8 @@ function QuizRoot({
           initialAttemptId ??
           currentRows?.find((row) => row.attemptStatus === "IN_PROGRESS")
             ?.attemptId ??
-          currentRows?.find(
-            (row) => row.attemptId === draft.current.attemptId,
-          )?.attemptId ??
+          currentRows?.find((row) => row.attemptId === draft.current.attemptId)
+            ?.attemptId ??
           currentRows?.[0]?.attemptId ??
           null;
         let resumed: StartAttemptData | null = null;
@@ -912,7 +908,9 @@ function QuizRoot({
                 <Clock3 size={18} aria-hidden="true" />
                 <span>
                   <small>Thời lượng</small>
-                  <strong>{formatQuizDuration(quiz.policy.durationSeconds)}</strong>
+                  <strong>
+                    {formatQuizDuration(quiz.policy.durationSeconds)}
+                  </strong>
                 </span>
               </div>
               <div className="quiz-player-stat">
@@ -1450,7 +1448,11 @@ export function QuizPlayer(props: {
     try {
       const cleanupKey = "lms:quiz-attempts:cleanup-v3";
       if (!window.localStorage.getItem(cleanupKey)) {
-        for (let index = window.localStorage.length - 1; index >= 0; index -= 1) {
+        for (
+          let index = window.localStorage.length - 1;
+          index >= 0;
+          index -= 1
+        ) {
           const key = window.localStorage.key(index);
           if (key?.startsWith("lms:quiz-attempt")) {
             window.localStorage.removeItem(key);

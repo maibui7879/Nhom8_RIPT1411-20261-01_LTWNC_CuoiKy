@@ -114,7 +114,7 @@ export function QuizConfigurationStep({
             {fieldError("title")}
           </label>
           {!embedded && contentTypeSwitcher}
-      {!embedded && variant === "standalone" && (
+          {!embedded && variant === "standalone" && (
             <div
               className="quiz-configuration-location"
               aria-label="Vị trí Quiz đã chọn"
@@ -279,8 +279,7 @@ export function QuizConfigurationStep({
           <button type="submit" className="course-action" disabled={locked}>
             {pending
               ? "Đang xử lý…"
-              : (submitLabel ??
-                (createdQuizId ? "Đã tạo Quiz" : "Tạo Quiz"))}
+              : (submitLabel ?? (createdQuizId ? "Đã tạo Quiz" : "Tạo Quiz"))}
           </button>
         </div>
       </form>

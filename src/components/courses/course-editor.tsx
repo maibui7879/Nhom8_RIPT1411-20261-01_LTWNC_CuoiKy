@@ -589,7 +589,7 @@ export function CourseEditor({
               onBusyChange={setUploading}
               externalDirty={dirty}
               onPublished={setData}
-                initialTabId={focusQuizQuestions ? "questions" : undefined}
+              initialTabId={focusQuizQuestions ? "questions" : undefined}
               onBack={() =>
                 void select({
                   type: selection.type === "item" ? "lesson" : "chapter",

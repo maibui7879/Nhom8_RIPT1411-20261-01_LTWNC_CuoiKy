@@ -79,7 +79,9 @@ export function QuestionFormFields({
       close?.();
       toast.success("Đã thêm kỹ năng vào khóa học.");
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Không thêm được kỹ năng.");
+      toast.error(
+        cause instanceof Error ? cause.message : "Không thêm được kỹ năng.",
+      );
     } finally {
       setSkillBusy(false);
     }

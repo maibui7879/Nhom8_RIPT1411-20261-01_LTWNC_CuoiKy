@@ -70,7 +70,9 @@ export function QuizQuestionList({
               {rows.length === 0 ? (
                 <div className="quiz-empty-question-state">
                   <p role="status">Quiz chưa có câu hỏi</p>
-                  <span>Bắt đầu từ nút “Thêm câu hỏi” ở khu vực soạn bên phải.</span>
+                  <span>
+                    Bắt đầu từ nút “Thêm câu hỏi” ở khu vực soạn bên phải.
+                  </span>
                 </div>
               ) : (
                 <QuestionNavigation

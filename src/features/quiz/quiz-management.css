@@ -92,11 +92,19 @@
   font-size: 13px;
   font-weight: 500;
 }
-.my-quiz-card.is-passed .my-quiz-status { color: #16834d; }
+.my-quiz-card.is-passed .my-quiz-status {
+  color: #16834d;
+}
 .my-quiz-card.is-failed .my-quiz-status,
-.my-quiz-card.is-expired .my-quiz-status { color: #cf383e; }
-.my-quiz-card.is-in_progress .my-quiz-status { color: #007f99; }
-.my-quiz-card .course-breadcrumb { margin: 12px 0; }
+.my-quiz-card.is-expired .my-quiz-status {
+  color: #cf383e;
+}
+.my-quiz-card.is-in_progress .my-quiz-status {
+  color: #007f99;
+}
+.my-quiz-card .course-breadcrumb {
+  margin: 12px 0;
+}
 .my-quiz-card .course-breadcrumb ol {
   display: flex;
   flex-wrap: wrap;
@@ -167,12 +175,20 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 700px) {
-  .my-quizzes-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .my-quizzes-search { grid-column: 1 / -1; }
-  .my-quiz-card { padding: 12px; }
+  .my-quizzes-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .my-quizzes-search {
+    grid-column: 1 / -1;
+  }
+  .my-quiz-card {
+    padding: 12px;
+  }
 }
 @media (max-width: 420px) {
-  .my-quizzes-filters { grid-template-columns: minmax(0, 1fr); }
+  .my-quizzes-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .quiz-create-page {
   max-width: 900px;
@@ -377,7 +393,10 @@
   font-size: 14px;
   font-weight: 500;
 }
-.course-editor .course-quiz-composer .quiz-configuration-checks input[type="checkbox"] {
+.course-editor
+  .course-quiz-composer
+  .quiz-configuration-checks
+  input[type="checkbox"] {
   flex: 0 0 auto;
   width: 18px;
   height: 18px;
@@ -1368,13 +1387,17 @@
   border-color: #007f99;
   color: #fff;
 }
-.quiz-player.is-review .quiz-question-navigation button.is-correct:not([aria-pressed="true"]),
+.quiz-player.is-review
+  .quiz-question-navigation
+  button.is-correct:not([aria-pressed="true"]),
 .quiz-player-navigation-key .is-correct {
   background: #e1f3ef;
   border-color: #84c7b7;
   color: #176c58;
 }
-.quiz-player.is-review .quiz-question-navigation button.is-incorrect:not([aria-pressed="true"]),
+.quiz-player.is-review
+  .quiz-question-navigation
+  button.is-incorrect:not([aria-pressed="true"]),
 .quiz-player-navigation-key .is-incorrect {
   background: #fff0ee;
   border-color: #e3a19b;
@@ -1521,11 +1544,13 @@
   font-size: 12px;
   font-weight: 600;
 }
-.quiz-player-question[data-review-state="correct"] .quiz-review-question-status {
+.quiz-player-question[data-review-state="correct"]
+  .quiz-review-question-status {
   background: #e8f7f2;
   color: #176c58;
 }
-.quiz-player-question[data-review-state="incorrect"] .quiz-review-question-status {
+.quiz-player-question[data-review-state="incorrect"]
+  .quiz-review-question-status {
   background: #fff0ee;
   color: #b42318;
 }
@@ -2354,10 +2379,16 @@
 }
 .course-editor .quiz-question-compose .chapter-quiz-skill-list > legend,
 .course-editor .quiz-question-compose .chapter-quiz-skill-list > p,
-.course-editor .quiz-question-compose .chapter-quiz-skill-list > .quiz-skill-manager {
+.course-editor
+  .quiz-question-compose
+  .chapter-quiz-skill-list
+  > .quiz-skill-manager {
   grid-column: 1 / -1;
 }
-.course-editor .quiz-question-compose .chapter-quiz-skill-list > .editor-checkbox {
+.course-editor
+  .quiz-question-compose
+  .chapter-quiz-skill-list
+  > .editor-checkbox {
   position: relative;
   display: flex;
   align-items: center;
@@ -2372,23 +2403,38 @@
   cursor: pointer;
   line-height: 1.35;
   overflow-wrap: anywhere;
-  transition: border-color 120ms ease, background-color 120ms ease;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
 }
-.course-editor .quiz-question-compose .chapter-quiz-skill-list > .editor-checkbox:hover {
+.course-editor
+  .quiz-question-compose
+  .chapter-quiz-skill-list
+  > .editor-checkbox:hover {
   border-color: #7dbac7;
   background: #eaf4f6;
 }
-.course-editor .quiz-question-compose .chapter-quiz-skill-list > .editor-checkbox:has(input:checked) {
+.course-editor
+  .quiz-question-compose
+  .chapter-quiz-skill-list
+  > .editor-checkbox:has(input:checked) {
   border-color: #007f99;
   background: #e5f4f7;
   color: #006d82;
   font-weight: 600;
 }
-.course-editor .quiz-question-compose .chapter-quiz-skill-list > .editor-checkbox:has(input:focus-visible) {
+.course-editor
+  .quiz-question-compose
+  .chapter-quiz-skill-list
+  > .editor-checkbox:has(input:focus-visible) {
   outline: 2px solid #007f99;
   outline-offset: 2px;
 }
-.course-editor .quiz-question-compose .chapter-quiz-skill-list > .editor-checkbox input {
+.course-editor
+  .quiz-question-compose
+  .chapter-quiz-skill-list
+  > .editor-checkbox
+  input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -2493,7 +2539,10 @@
   flex: 0 1 280px;
   min-width: 0;
 }
-.course-editor .quiz-question-compose .quiz-question-type .app-dropdown-trigger {
+.course-editor
+  .quiz-question-compose
+  .quiz-question-type
+  .app-dropdown-trigger {
   width: 100%;
   min-height: 38px;
   padding: 8px 12px;
@@ -2504,7 +2553,9 @@
   font-size: 14px !important;
   font-weight: 500 !important;
 }
-.course-editor .quiz-question-compose label:not(.sr-only):not(.chapter-quiz-correct) {
+.course-editor
+  .quiz-question-compose
+  label:not(.sr-only):not(.chapter-quiz-correct) {
   font-size: 14px !important;
   font-weight: 500 !important;
 }
@@ -2522,7 +2573,9 @@
     flex-basis: auto;
   }
 }
-.course-editor .quiz-question-compose input:not([type="radio"]):not([type="checkbox"]),
+.course-editor
+  .quiz-question-compose
+  input:not([type="radio"]):not([type="checkbox"]),
 .course-editor .quiz-question-compose select,
 .course-editor .quiz-question-compose textarea {
   background: #fff !important;
@@ -2568,11 +2621,17 @@
 .course-editor .quiz-question-compose .chapter-quiz-choice > button:hover {
   color: #b94e4e;
 }
-.course-editor .quiz-question-compose .chapter-quiz-skill-list > .editor-checkbox {
+.course-editor
+  .quiz-question-compose
+  .chapter-quiz-skill-list
+  > .editor-checkbox {
   border: 1px solid #9fb3c2;
   background: #fff;
 }
-.course-editor .quiz-question-compose .chapter-quiz-skill-list > .editor-checkbox:hover {
+.course-editor
+  .quiz-question-compose
+  .chapter-quiz-skill-list
+  > .editor-checkbox:hover {
   border-color: #5f9eae;
   background: #f7fbfc;
 }
