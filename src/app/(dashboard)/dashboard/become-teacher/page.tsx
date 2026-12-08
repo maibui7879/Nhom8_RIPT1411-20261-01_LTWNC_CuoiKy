@@ -26,6 +26,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { usersApi } from "@/features/users/api";
 import { parseTeacherApplication } from "@/features/users/parse-teacher-application";
 import type { RoleRequestData, UserProfile } from "@/features/users/types";
+import { getTeacherApplicationStatus } from "@/features/users/teacher-application-status";
 import { ApiClientError } from "@/lib/api-client";
 import { paths } from "@/route/paths";
 import { useAuthStore } from "@/store/auth-store";
@@ -109,13 +110,9 @@ export default function BecomeTeacherPage() {
   });
 
   const bioValue = useWatch({ control, name: "bioAndReason" }) ?? "";
-  const actualRole = authUser?.role ?? storeRole;
-
-  const accountHasInstructorRole =
-    actualRole === "INSTRUCTOR" ||
-    actualRole === "ADMIN" ||
-    profile?.role === "INSTRUCTOR" ||
-    profile?.role === "ADMIN";
+  const actualRole = profile?.role ?? authUser?.role ?? storeRole;
+  const { approvedRequest, pendingRequest, applicationApproved } =
+    getTeacherApplicationStatus(actualRole, requests);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -179,18 +176,6 @@ export default function BecomeTeacherPage() {
   }, [refreshSession, setValue]);
 
   const latestRequest = requests[0] ?? null;
-  const isApprovedRequest = (request: RoleRequestData) =>
-    request.status.trim().toUpperCase() === "APPROVED" ||
-    Boolean(request.reviewedAt);
-  const approvedRequest = requests.find(isApprovedRequest) ?? null;
-  const pendingRequest =
-    requests.find(
-      (request) =>
-        request.status.trim().toUpperCase() === "PENDING" &&
-        !isApprovedRequest(request),
-    ) ?? null;
-  const applicationApproved =
-    accountHasInstructorRole || approvedRequest !== null;
 
   const onSubmit = async (values: TeacherApplicationValues) => {
     setServerError(null);
