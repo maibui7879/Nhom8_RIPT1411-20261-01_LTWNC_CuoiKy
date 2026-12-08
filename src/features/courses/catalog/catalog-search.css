@@ -91,12 +91,18 @@
   flex: none;
   font-weight: 600;
 }
-.catalog-category-input input {
+.catalog-section .catalog-category-input input,
+.catalog-section .catalog-category-input input:focus,
+.catalog-section .catalog-category-input input:focus-visible {
+  width: 0;
   min-width: 0;
   flex: 1;
   min-height: 30px;
+  padding: 0;
   border: 0;
+  border-radius: 0;
   outline: 0;
+  box-shadow: none;
   color: #172436;
   background: transparent;
   font-size: 13px;

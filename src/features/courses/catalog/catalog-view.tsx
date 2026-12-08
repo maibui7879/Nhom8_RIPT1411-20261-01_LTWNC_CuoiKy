@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -21,6 +21,7 @@ import { catalogPageHref, getCatalogQuery } from "../catalog-query";
 import { CatalogSearch } from "./catalog-search";
 import type { Course, CourseQuery, PageData } from "@/lib/types";
 import "./catalog.css";
+import "./catalog-course-grid.css";
 
 export function CatalogView({
   courses: loaded,
@@ -86,6 +87,47 @@ export function CatalogView({
       : []),
   ];
   const recommendationTrack = useRef<HTMLUListElement>(null);
+  const [recommendationScroll, setRecommendationScroll] = useState({
+    previous: false,
+    next: false,
+  });
+  useEffect(() => {
+    const track = recommendationTrack.current;
+    if (!track) return;
+    function updateScroll() {
+      if (!track) return;
+      const previous = track.scrollLeft > 1;
+      const next = track.scrollLeft < track.scrollWidth - track.clientWidth - 1;
+      setRecommendationScroll((current) =>
+        current.previous === previous && current.next === next
+          ? current
+          : { previous, next },
+      );
+    }
+    const observer = new ResizeObserver(updateScroll);
+    observer.observe(track);
+    if (track.firstElementChild) observer.observe(track.firstElementChild);
+    track.addEventListener("scroll", updateScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      track.removeEventListener("scroll", updateScroll);
+    };
+  }, [recommendations]);
+  function scrollRecommendations(direction: -1 | 1) {
+    const track = recommendationTrack.current;
+    if (!track) return;
+    const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
+    const cardWidth =
+      track.firstElementChild?.getBoundingClientRect().width ?? 0;
+    const step = cardWidth + gap || track.clientWidth;
+    const distance = Math.max(1, Math.floor(track.clientWidth / step)) * step;
+    track.scrollBy({
+      left: direction * distance,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }
   const recommendationDrag = useRef({
     active: false,
     startX: 0,
@@ -99,6 +141,7 @@ export function CatalogView({
     ? (courses.page - 1) * courses.limit + 1
     : 0;
   const end = Math.min(courses.total, start + courses.items.length - 1);
+  const dashboardGrid = basePath === paths.dashboard;
   return (
     <section
       id="catalog"
@@ -120,48 +163,21 @@ export function CatalogView({
               <h2 id="catalog-recommendations-title">Gợi ý cho bạn</h2>
               <p>8 khóa học mới và phù hợp để bạn bắt đầu.</p>
             </div>
-            <div className="catalog-recommendations-controls">
-              <button
-                type="button"
-                aria-label="Xem gợi ý trước"
-                onClick={() =>
-                  recommendationTrack.current?.scrollBy({
-                    left: -320,
-                    behavior: "smooth",
-                  })
-                }
-              >
-                <ChevronLeft size={18} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Xem gợi ý tiếp theo"
-                onClick={() =>
-                  recommendationTrack.current?.scrollBy({
-                    left: 320,
-                    behavior: "smooth",
-                  })
-                }
-              >
-                <ChevronRight size={18} aria-hidden="true" />
-              </button>
-            </div>
           </div>
           <div className="catalog-recommendations-viewport">
             <button
               type="button"
               className="catalog-recommendations-arrow is-previous"
               aria-label="Xem gợi ý trước"
-              onClick={() =>
-                recommendationTrack.current?.scrollBy({
-                  left: -320,
-                  behavior: "smooth",
-                })
-              }
+              aria-controls="catalog-recommendation-track"
+              hidden={!recommendationScroll.previous}
+              disabled={!recommendationScroll.previous}
+              onClick={() => scrollRecommendations(-1)}
             >
               <ChevronLeft size={20} aria-hidden="true" />
             </button>
             <ul
+              id="catalog-recommendation-track"
               className="catalog-recommendation-track"
               ref={recommendationTrack}
               onPointerDown={(event) => {
@@ -216,12 +232,10 @@ export function CatalogView({
               type="button"
               className="catalog-recommendations-arrow is-next"
               aria-label="Xem gợi ý tiếp theo"
-              onClick={() =>
-                recommendationTrack.current?.scrollBy({
-                  left: 320,
-                  behavior: "smooth",
-                })
-              }
+              aria-controls="catalog-recommendation-track"
+              hidden={!recommendationScroll.next}
+              disabled={!recommendationScroll.next}
+              onClick={() => scrollRecommendations(1)}
             >
               <ChevronRight size={20} aria-hidden="true" />
             </button>
@@ -402,9 +416,20 @@ export function CatalogView({
               )}
             </div>
           ) : (
-            <ul className="catalog-result-list">
+            <ul
+              className={
+                dashboardGrid ? "catalog-course-grid" : "catalog-result-list"
+              }
+            >
               {courses.items.map((course) => (
-                <li key={course.id} className="catalog-result-item">
+                <li
+                  key={course.id}
+                  className={
+                    dashboardGrid
+                      ? "catalog-course-tile"
+                      : "catalog-result-item"
+                  }
+                >
                   <article className="catalog-card">
                     <Link
                       className="course-card-cover-link"
@@ -417,12 +442,16 @@ export function CatalogView({
                       />
                       {Boolean(course.category?.length) && (
                         <span className="course-card-category">
-                          {(typeof course.category === "string"
+                          {(Array.isArray(course.category)
                             ? course.category
-                            : (course.category ?? [])
-                          ).map((category) => (
-                            <span key={category}>{category.trim()}</span>
-                          ))}
+                            : course.category
+                              ? [course.category]
+                              : []
+                          )
+                            .slice(0, dashboardGrid ? 2 : undefined)
+                            .map((category) => (
+                              <span key={category}>{category.trim()}</span>
+                            ))}
                         </span>
                       )}
                     </Link>
@@ -430,7 +459,9 @@ export function CatalogView({
                       <h3>
                         <Link href={courseHref(course.id)}>{course.title}</Link>
                       </h3>
-                      <CourseInstructor instructorId={course.instructorId} />
+                      {!dashboardGrid && (
+                        <CourseInstructor instructorId={course.instructorId} />
+                      )}
                       <div className="catalog-course-meta">
                         {course.level && (
                           <span className="catalog-course-level">
@@ -462,7 +493,7 @@ export function CatalogView({
                         {course.subtitle ||
                           course.description.replace(/<[^>]*>/g, " ")}
                       </p>
-                      {Boolean(course.tags?.length) && (
+                      {!dashboardGrid && Boolean(course.tags?.length) && (
                         <div className="catalog-course-tags">
                           {course.tags?.slice(0, 3).map((tag) => (
                             <span key={tag}>{tag}</span>
@@ -471,6 +502,9 @@ export function CatalogView({
                       )}
                     </div>
                     <div className="course-card-footer">
+                      {dashboardGrid && (
+                        <CourseInstructor instructorId={course.instructorId} />
+                      )}
                       <Link
                         className="catalog-course-link"
                         href={courseHref(course.id)}

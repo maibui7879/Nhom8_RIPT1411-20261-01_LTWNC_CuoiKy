@@ -1942,3 +1942,78 @@ pixel. Dữ liệu thử không cần trùng số liệu của ảnh mẫu. Khô
 test suite trong lượt tạo dữ liệu này. Source biểu đồ và tài liệu thuộc
 đợt bàn giao INS-09 trên `feat/learning/progress`; dữ liệu thử đã nằm trong
 database của khóa thử, các script seed và ảnh bằng chứng giữ ngoài Git.
+
+## PRG-05 – Sửa viền focus lồng trong ô danh mục (07/12/2026)
+
+**File:** src/features/courses/catalog/catalog-search.css.
+Ô Danh mục trên Dashboard có khung ngoài dùng focus-within, nhưng input
+bên trong đồng thời nhận outline xanh vuông từ kiểu focus chung. Vì thế
+khi đặt con trỏ vào, ô nhập nhỏ nổi bật hơn khung ngoài.
+
+Đã đặt kiểu riêng cho input ở cả trạng thái thường/focus/focus-visible:
+không viền, không outline/bóng riêng, nền trong suốt, padding bằng không
+và co giãn đúng trong khung. Khung ngoài tiếp tục hiển thị viền xanh và
+bóng nhẹ khi focus, nên người dùng bàn phím vẫn nhận ra vị trí đang nhập.
+Không thay logic gợi ý danh mục, chọn danh mục hay gửi bộ lọc/API.
+
+Đã xem trực tiếp browser Codex khi input đang focus: outline/border của
+input đều bằng 0, khung ngoài vẫn có viền xanh và giao diện chỉ còn một
+khung thống nhất. Prettier và git diff --check qua. Không thêm/chạy test
+suite, chưa commit/push; giữ feat/learning/progress.
+
+## PRG-05 – Nút cuộn ngang dãy khóa học (07/12/2026)
+
+**File:** src/features/courses/catalog/catalog-view.tsx và catalog.css.
+Dãy Gợi ý cho bạn đã có nút trước/sau nhưng kiểu chung ẩn bằng
+display:none !important. Đã hiện một cặp nút tròn ở hai mép dãy, bỏ cặp
+nút trùng ở tiêu đề. Nút chỉ cuộn track ngang, không chuyển trang hay gọi
+API. Khoảng cuộn tính từ chiều rộng thẻ, khoảng cách và số thẻ đang vừa
+khung, thay cho số pixel cố định. Người bật giảm chuyển động dùng cuộn
+ngay thay vì smooth; thao tác kéo có sẵn tiếp tục được giữ.
+
+Theo yêu cầu bổ sung, ở đầu dãy ẩn nút trái, ở cuối dãy ẩn nút phải;
+cuộn ngược lại thì nút xuất hiện lại. Nếu tất cả thẻ vừa khung thì không
+có nút. Theo dõi scroll và ResizeObserver để cập nhật khi đổi chiều rộng
+khung; dùng sai số một pixel để nhận đúng điểm cuối ở mức zoom khác nhau.
+
+Đã thao tác trên browser Codex: bấm phải làm thay đổi scrollLeft, bấm
+trái quay lại; ở đầu có nút phải và không có nút trái, giữa dãy có cả hai.
+Ở cuối scrollLeft 1488,8 trên max 1489, nút phải có hidden/display:none;
+bấm trái thì nút phải hiện lại. TypeScript và ESLint qua khi thêm nút;
+điều chỉnh ẩn nút qua ESLint, Prettier. Không chạy thêm unit suite, chưa
+commit/push, giữ feat/learning/progress.
+
+## PRG-05 – Kết quả khóa học dạng lưới thẻ dọc (07/12/2026)
+
+**File:** src/features/courses/catalog/catalog-view.tsx và
+catalog-course-grid.css. Áp dụng cho kết quả dưới bộ lọc ở Dashboard
+(/dashboard); danh sách dùng chung trên các route khác giữ bố cục cũ.
+
+Theo ảnh Figma chủ dự án gửi, thay hàng ngang chiếm toàn chiều rộng bằng
+thẻ dọc: ảnh 16:9 ở trên, tên khóa hai dòng, cấp độ/ngôn ngữ và mô tả
+ngắn bên dưới, giảng viên cùng link Xem chi tiết ở cuối. Hiển thị tối đa
+hai nhãn danh mục trên ảnh; không lặp tags trong thẻ nhỏ. Khóa thiếu ảnh
+giữ placeholder CourseCover hiện có, không thêm ảnh hoặc dữ liệu giả.
+
+Lưới dùng ba cột khi đủ rộng, hai cột khi khối <=760px và một cột khi
+<=480px. Chiều cao thẻ cùng hàng được căn đều; tiêu đề/mô tả giới hạn hai
+dòng và tên giảng viên co giãn để không đẩy tràn thẻ. Giữ nguyên API,
+query lọc, phân trang và trạng thái tải riêng của CatalogWorkspace.
+
+Không thêm học phí, giá gốc, số học viên, thời lượng, sao đánh giá hoặc
+nhãn Bán chạy/Trending trong mẫu vì CourseData hiện chưa trả các trường
+đó. Danh mục dạng chuỗi cũ được chuẩn hóa thành mảng trước khi vẽ nhãn.
+
+TypeScript, ESLint và định dạng qua. Lượt này công cụ báo local browser
+access unavailable nên chưa xác nhận trực quan trong trình duyệt sau
+chỉnh lưới; không ghi nhận ảnh nghiệm thu mới. Không thêm/chạy test suite,
+không sửa backend, chưa commit/push; giữ feat/learning/progress.
+
+### Bàn giao PRG-05 ngày 07/12/2026
+
+Theo yêu cầu chủ dự án, đợt bàn giao tách commit cho sửa focus ô danh mục,
+nút cuộn ngang tự ẩn ở đầu/cuối, và lưới thẻ khóa học của Dashboard. Bao
+gồm các cập nhật main đã nhận tới 0e21bbd trên chính nhánh Learning. Những
+dòng chưa commit/push ở các mục trên ghi trạng thái tại lúc sửa code.
+Không sửa thứ tự ưu tiên Tiếp tục học tập trong đợt này. Env, file hướng
+dẫn/cấu hình AI và Player cũ giữ ngoài commit; không push sang main.
