@@ -36,6 +36,27 @@ it("renders real data without invented ratings, price or duration", () => {
     screen.queryByText(/rating|đánh giá|giờ|miễn phí/i),
   ).not.toBeInTheDocument();
 });
+
+it("renders horizontal card categories below the title, not over the cover", () => {
+  const horizontalCourse = {
+    ...course,
+    category: ["Mobile", "React Native"],
+  };
+  render(
+    <CatalogView
+      courses={{ items: [horizontalCourse], total: 1, page: 1, limit: 6 }}
+      query={{}}
+      basePath="/dashboard/courses"
+    />,
+  );
+
+  const category = screen.getByText("Mobile");
+  expect(category).toHaveClass("course-card-category-inline");
+  expect(
+    screen.getByRole("link", { name: "Course title - Xem khóa học" }),
+  ).not.toContainElement(category);
+});
+
 it("offers filter recovery when no matching courses exist", () => {
   render(
     <CatalogView

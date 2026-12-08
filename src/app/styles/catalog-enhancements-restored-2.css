@@ -175,6 +175,18 @@
   line-height: 1.35;
 }
 
+.catalog-result-item .course-card-category-inline {
+  max-width: 100%;
+  color: #235a6a;
+  background: #f5fbfd;
+  border: 1px solid #d5e5eb;
+  border-radius: 4px;
+  margin: 8px 5px 0 0;
+  padding: 4px 7px;
+  font-size: 10px;
+  display: inline-flex;
+}
+
 .catalog-result-item .course-card-footer {
   border-top: 0;
   border-left: 1px solid #edf1f4;

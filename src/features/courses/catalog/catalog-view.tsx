@@ -431,101 +431,121 @@ export function CatalogView({
                 dashboardGrid ? "catalog-course-grid" : "catalog-result-list"
               }
             >
-              {courses.items.map((course) => (
-                <li
-                  key={course.id}
-                  className={
-                    dashboardGrid
-                      ? "catalog-course-tile"
-                      : "catalog-result-item"
-                  }
-                >
-                  <article className="catalog-card">
-                    <Link
-                      className="course-card-cover-link"
-                      href={courseHref(course.id)}
-                      aria-label={`${course.title} - Xem khóa học`}
-                    >
-                      <CourseCover
-                        src={course.thumbnailUrl}
-                        title={course.title}
-                      />
-                      {Boolean(course.category?.length) && (
-                        <span className="course-card-category">
-                          {(Array.isArray(course.category)
-                            ? course.category
-                            : course.category
-                              ? [course.category]
-                              : []
-                          )
-                            .slice(0, dashboardGrid ? 2 : undefined)
-                            .map((category) => (
-                              <span key={category}>{category.trim()}</span>
+              {courses.items.map((course) => {
+                const categories = (
+                  Array.isArray(course.category)
+                    ? course.category
+                    : course.category
+                      ? [course.category]
+                      : []
+                )
+                  .map((category) => category.trim())
+                  .filter(Boolean);
+
+                return (
+                  <li
+                    key={course.id}
+                    className={
+                      dashboardGrid
+                        ? "catalog-course-tile"
+                        : "catalog-result-item"
+                    }
+                  >
+                    <article className="catalog-card">
+                      <Link
+                        className="course-card-cover-link"
+                        href={courseHref(course.id)}
+                        aria-label={`${course.title} - Xem khóa học`}
+                      >
+                        <CourseCover
+                          src={course.thumbnailUrl}
+                          title={course.title}
+                        />
+                        {dashboardGrid && categories.length > 0 && (
+                          <span className="course-card-category">
+                            {categories.slice(0, 2).map((category) => (
+                              <span key={category}>{category}</span>
                             ))}
-                        </span>
-                      )}
-                    </Link>
-                    <div className="catalog-course-copy">
-                      <h3>
-                        <Link href={courseHref(course.id)}>{course.title}</Link>
-                      </h3>
-                      {!dashboardGrid && (
-                        <CourseInstructor instructorId={course.instructorId} />
-                      )}
-                      <div className="catalog-course-meta">
-                        {course.level && (
-                          <span className="catalog-course-level">
-                            {
-                              {
-                                BEGINNER: "Cơ bản",
-                                INTERMEDIATE: "Trung cấp",
-                                ADVANCED: "Nâng cao",
-                                ALL_LEVELS: "Mọi trình độ",
-                              }[course.level]
-                            }
                           </span>
                         )}
-                        {course.language && (
-                          <span className="catalog-course-language">
-                            <Globe2 size={13} aria-hidden="true" />
-                            {(
+                      </Link>
+                      <div className="catalog-course-copy">
+                        <h3>
+                          <Link href={courseHref(course.id)}>
+                            {course.title}
+                          </Link>
+                        </h3>
+                        {!dashboardGrid &&
+                          categories.map((category) => (
+                            <span
+                              className="course-card-category-inline"
+                              key={category}
+                            >
+                              {category}
+                            </span>
+                          ))}
+                        {!dashboardGrid && (
+                          <CourseInstructor
+                            instructorId={course.instructorId}
+                          />
+                        )}
+                        <div className="catalog-course-meta">
+                          {course.level && (
+                            <span className="catalog-course-level">
                               {
-                                vi: "Tiếng Việt",
-                                en: "Tiếng Anh",
-                                "vi-VN": "Tiếng Việt",
-                                "en-US": "Tiếng Anh",
-                              } as Record<string, string>
-                            )[course.language] ?? course.language}
-                          </span>
+                                {
+                                  BEGINNER: "Cơ bản",
+                                  INTERMEDIATE: "Trung cấp",
+                                  ADVANCED: "Nâng cao",
+                                  ALL_LEVELS: "Mọi trình độ",
+                                }[course.level]
+                              }
+                            </span>
+                          )}
+                          {course.language && (
+                            <span className="catalog-course-language">
+                              <Globe2 size={13} aria-hidden="true" />
+                              {(
+                                {
+                                  vi: "Tiếng Việt",
+                                  en: "Tiếng Anh",
+                                  "vi-VN": "Tiếng Việt",
+                                  "en-US": "Tiếng Anh",
+                                } as Record<string, string>
+                              )[course.language] ?? course.language}
+                            </span>
+                          )}
+                        </div>
+                        <p>
+                          {course.subtitle ||
+                            course.description.replace(/<[^>]*>/g, " ")}
+                        </p>
+                        {!dashboardGrid && Boolean(course.tags?.length) && (
+                          <div className="catalog-course-tags">
+                            {course.tags?.slice(0, 3).map((tag) => (
+                              <span key={tag}>{tag}</span>
+                            ))}
+                          </div>
                         )}
                       </div>
-                      <p>
-                        {course.subtitle ||
-                          course.description.replace(/<[^>]*>/g, " ")}
-                      </p>
-                      {!dashboardGrid && Boolean(course.tags?.length) && (
-                        <div className="catalog-course-tags">
-                          {course.tags?.slice(0, 3).map((tag) => (
-                            <span key={tag}>{tag}</span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <div className="course-card-footer">
-                      {dashboardGrid && (
-                        <CourseInstructor instructorId={course.instructorId} />
-                      )}
-                      <Link
-                        className="catalog-course-link"
-                        href={courseHref(course.id)}
-                      >
-                        Xem chi tiết{" "}
-                        <ArrowUpRight size={16} aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </article>
-                </li>
-              ))}
+                      <div className="course-card-footer">
+                        {dashboardGrid && (
+                          <CourseInstructor
+                            instructorId={course.instructorId}
+                          />
+                        )}
+                        <Link
+                          className="catalog-course-link"
+                          href={courseHref(course.id)}
+                        >
+                          Xem chi tiết{" "}
+                          <ArrowUpRight size={16} aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </article>
+                  </li>
+                );
+              })}
             </ul>
           )}
           {pages > 1 && (
