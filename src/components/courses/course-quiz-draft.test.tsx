@@ -48,6 +48,10 @@ const showModal = Object.getOwnPropertyDescriptor(
   HTMLDialogElement.prototype,
   "showModal",
 );
+const scrollIntoView = Object.getOwnPropertyDescriptor(
+  HTMLElement.prototype,
+  "scrollIntoView",
+);
 const closeDialog = Object.getOwnPropertyDescriptor(
   HTMLDialogElement.prototype,
   "close",
@@ -62,6 +66,10 @@ beforeEach(() => {
   questions = [];
   questionWrites = [];
   publishRequests = [];
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
   sessionStorage.clear();
   quiz = null;
   posts = [];
@@ -264,6 +272,13 @@ afterEach(() => {
   cleanup();
   sessionStorage.clear();
   vi.unstubAllGlobals();
+  if (scrollIntoView)
+    Object.defineProperty(
+      HTMLElement.prototype,
+      "scrollIntoView",
+      scrollIntoView,
+    );
+  else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   for (const [key, descriptor] of [
     ["showModal", showModal],
     ["close", closeDialog],
@@ -351,9 +366,7 @@ it.each(["LESSON", "SECTION_END"] as const)(
         screen.queryByRole("textbox", { name: "Tên nội dung" }),
       ).not.toBeInTheDocument();
     await user.click(await screen.findByRole("tab", { name: "Câu hỏi (0)" }));
-    expect(
-      screen.getByRole("button", { name: "Thêm câu hỏi mới" }),
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Thêm câu hỏi" })).toBeEnabled();
     await user.click(screen.getByRole("tab", { name: "Cấu hình Quiz" }));
     expect(screen.getByRole("button", { name: "Lưu cấu hình" })).toBeEnabled();
     expect(posts).toHaveLength(0);
@@ -473,9 +486,7 @@ it.each([
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu cấu hình" })).toBeDisabled();
     await user.click(screen.getByRole("tab", { name: "Câu hỏi (1)" }));
-    expect(
-      screen.getByRole("button", { name: "Thêm câu hỏi mới" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Thêm câu hỏi" })).toBeDisabled();
     expect(data.course.status).toBe(inRevision ? "PUBLISHED" : "DRAFT");
     expect(data.revision?.status ?? "DRAFT").toBe("DRAFT");
     if (placement === "SECTION_END") {
@@ -507,7 +518,7 @@ it("saves Learning Item metadata independently and preserves an unsaved question
     }),
   );
   await user.click(await screen.findByRole("tab", { name: "Câu hỏi (0)" }));
-  await user.click(screen.getByRole("button", { name: "Thêm câu hỏi mới" }));
+  await user.click(screen.getByRole("button", { name: "Thêm câu hỏi" }));
   fireEvent.change(screen.getByLabelText("Nội dung câu hỏi"), {
     target: { value: "Chưa lưu câu này" },
   });
@@ -555,12 +566,10 @@ async function create(user: ReturnType<typeof userEvent.setup>) {
     screen.getByRole("textbox", { name: "Tiêu đề Quiz" }),
     "Quiz JSX",
   );
-  await user.click(screen.getByRole("button", { name: "Tạo Quiz nháp" }));
+  await user.click(screen.getByRole("button", { name: "Tạo Quiz" }));
   const modal = await screen.findByRole("alertdialog");
   expect(posts).toHaveLength(0);
-  await user.click(
-    within(modal).getByRole("button", { name: "Tạo Quiz nháp" }),
-  );
+  await user.click(within(modal).getByRole("button", { name: "Tạo Quiz" }));
 }
 
 it("opens the shared configuration from Lesson's Quiz tab and creates exactly one draft learning item", async () => {
@@ -612,7 +621,7 @@ it("opens Chapter's button and saves endSectionQuiz without creating a learning 
   ]);
   expect(items).toHaveLength(0);
   expect(
-    screen.queryByRole("button", { name: "Tạo Quiz nháp" }),
+    screen.queryByRole("button", { name: "Tạo Quiz" }),
   ).not.toBeInTheDocument();
   expect(posts).toHaveLength(1);
   const tree = document.getElementById("editor-tree")!;
@@ -628,6 +637,7 @@ it("opens Chapter's button and saves endSectionQuiz without creating a learning 
     within(tree).getByRole("button", { name: "Thêm bài học" }),
   ).toBeInTheDocument();
   await user.click(quizRow);
+  await user.click(screen.getByRole("tab", { name: "Cấu hình Quiz" }));
   expect(screen.getByRole("textbox", { name: "Tiêu đề Quiz" })).toHaveValue(
     "Quiz JSX",
   );
@@ -727,7 +737,7 @@ it("keeps creating blocked when Course is in review", async () => {
   const { user } = mount();
   await user.click(screen.getByRole("button", { name: "Thêm bài kiểm tra" }));
   await screen.findByRole("heading", { name: "Cấu hình Quiz" });
-  expect(screen.getByRole("button", { name: "Tạo Quiz nháp" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Tạo Quiz" })).toBeDisabled();
   expect(posts).toHaveLength(0);
 });
 
@@ -748,14 +758,14 @@ it("keeps the Video upload and Reading editor reachable from the content tabs", 
 it("validates before posting and leaves a canceled confirmation without a Quiz or reference", async () => {
   const { user } = mount();
   await openLessonQuiz(user);
-  await user.click(screen.getByRole("button", { name: "Tạo Quiz nháp" }));
+  await user.click(screen.getByRole("button", { name: "Tạo Quiz" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Nhập tiêu đề Quiz",
   );
   fireEvent.change(screen.getByRole("textbox", { name: /^Tiêu đề Quiz/ }), {
     target: { value: "Quiz JSX" },
   });
-  await user.click(screen.getByRole("button", { name: "Tạo Quiz nháp" }));
+  await user.click(screen.getByRole("button", { name: "Tạo Quiz" }));
   await user.click(
     within(await screen.findByRole("alertdialog")).getByRole("button", {
       name: "Hủy",
@@ -780,6 +790,7 @@ it.each(["LESSON", "SECTION_END"] as const)(
     }
     await create(user);
     await screen.findByRole("tab", { name: "Câu hỏi (0)" });
+    await user.click(screen.getByRole("tab", { name: "Cấu hình Quiz" }));
     const duration = screen.getByRole("spinbutton", {
       name: "Thời lượng (phút)",
     });
@@ -792,7 +803,7 @@ it.each(["LESSON", "SECTION_END"] as const)(
     );
     await waitFor(() => expect(quiz!.policy.durationSeconds).toBe(1200));
     await user.click(screen.getByRole("tab", { name: "Câu hỏi (0)" }));
-    await user.click(screen.getByRole("button", { name: "Thêm câu hỏi mới" }));
+    await user.click(screen.getByRole("button", { name: "Thêm câu hỏi" }));
     fireEvent.change(screen.getByLabelText("Nội dung câu hỏi"), {
       target: { value: "JSX là gì?" },
     });
@@ -892,8 +903,6 @@ it.each(["LESSON", "SECTION_END"] as const)(
     await locked.user.click(
       await screen.findByRole("tab", { name: "Câu hỏi (0)" }),
     );
-    expect(
-      screen.getByRole("button", { name: "Thêm câu hỏi mới" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Thêm câu hỏi" })).toBeDisabled();
   },
 );

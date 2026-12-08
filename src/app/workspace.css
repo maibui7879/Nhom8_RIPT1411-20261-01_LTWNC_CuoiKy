@@ -2220,6 +2220,35 @@
   padding-left: 18px;
   color: #526a79;
 }
+.learning-layout .shell-workspace {
+  margin-left: 0;
+}
+.learning-layout .shell-header {
+  height: 52px;
+  z-index: 50;
+  box-shadow: none;
+}
+.learning-layout .course-learning-shell {
+  min-height: calc(100dvh - 52px);
+}
+.learning-layout .course-learning-header {
+  top: 52px;
+  min-height: 56px;
+  padding-block: 8px;
+  background: #f8f8ff;
+}
+.learning-layout .course-learning-heading p {
+  display: none;
+}
+@media (min-width: 768px) {
+  .learning-layout .course-learning-header {
+    height: 56px;
+  }
+  .learning-layout .learning-curriculum {
+    top: 108px;
+    height: calc(100dvh - 108px);
+  }
+}
 .course-learning-shell {
   min-height: 100dvh;
   background: #f8f8ff;
@@ -3509,6 +3538,10 @@
   .has-reading > .learning-discussions-panel {
     position: sticky;
     top: 88px;
+  }
+  .learning-layout .has-video > .learning-viewer-content,
+  .learning-layout .has-reading > .learning-discussions-panel {
+    top: 124px;
   }
   .has-discussion > .learning-discussions-panel {
     max-height: max(160px, calc(100dvh - 200px));

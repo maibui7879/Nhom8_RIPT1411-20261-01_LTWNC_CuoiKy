@@ -134,12 +134,17 @@ export const learningApi = {
     );
   },
 
-  getQuizScores(courseId: string, mine = true, query?: PageQuery) {
+  getQuizScores(
+    courseId: string,
+    mine = true,
+    query?: PageQuery,
+    signal?: AbortSignal,
+  ) {
     return authenticatedApiRequest<
       ApiResponse<PageData<LearnerAssessmentSummary>>
     >(
       `/api/v1/learning/courses/${encodeURIComponent(courseId)}/${mine ? "me/" : ""}quiz-scores`,
-      { query },
+      { query, signal },
     );
   },
 

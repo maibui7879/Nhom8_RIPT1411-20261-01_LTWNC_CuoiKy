@@ -259,12 +259,14 @@ async function openQuestions(
   );
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Thêm câu hỏi mới" }),
+      screen.getByRole("button", {
+        name: count ? "Thêm câu hỏi mới" : "Thêm câu hỏi",
+      }),
     ).toBeEnabled(),
   );
 }
 async function startNew(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("button", { name: "Thêm câu hỏi mới" }));
+  await user.click(screen.getByRole("button", { name: "Thêm câu hỏi" }));
   fireEvent.change(screen.getByLabelText("Nội dung câu hỏi"), {
     target: { value: "Câu hỏi mới?" },
   });
@@ -297,9 +299,8 @@ it("keeps an opened question clean and preserves its correct answer on a no-op t
   expect(
     screen.queryByText("Chưa lưu", { exact: true }),
   ).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Loại câu hỏi"), {
-    target: { value: "SINGLE_CHOICE" },
-  });
+  await user.click(screen.getByRole("combobox", { name: "Loại câu hỏi" }));
+  await user.click(screen.getByRole("option", { name: "Một đáp án đúng" }));
   expect(
     screen.getByRole("radio", { name: "Lựa chọn 1 là đáp án đúng" }),
   ).toBeChecked();
@@ -516,10 +517,8 @@ it("creates a multiple-choice question, adds/removes choices and updates count w
   const user = mount();
   await openQuestions(user, 0);
   await startNew(user);
-  await user.selectOptions(
-    screen.getByLabelText("Loại câu hỏi"),
-    "MULTIPLE_CHOICE",
-  );
+  await user.click(screen.getByRole("combobox", { name: "Loại câu hỏi" }));
+  await user.click(screen.getByRole("option", { name: "Nhiều đáp án đúng" }));
   await user.click(screen.getByRole("button", { name: "+ Thêm lựa chọn" }));
   fireEvent.change(screen.getByLabelText("Nội dung lựa chọn 3"), {
     target: { value: "Đáp án C" },
@@ -556,7 +555,7 @@ it("blocks invalid input before confirming and supports canceling confirmation",
   questions = [];
   const user = mount();
   await openQuestions(user, 0);
-  await user.click(screen.getByRole("button", { name: "Thêm câu hỏi mới" }));
+  await user.click(screen.getByRole("button", { name: "Thêm câu hỏi" }));
   await user.click(screen.getByRole("button", { name: "Lưu câu hỏi" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Nhập nội dung câu hỏi.",
@@ -603,7 +602,7 @@ it("deletes through confirmation with expectedVersion and updates the question c
   );
   await screen.findByRole("tab", { name: "Câu hỏi (0)" });
   expect(deletes).toEqual([{ expectedVersion: 3 }]);
-  expect(await screen.findByText("Quiz chưa có câu hỏi.")).toBeInTheDocument();
+  expect(await screen.findByText("Quiz chưa có câu hỏi")).toBeInTheDocument();
 });
 
 it("keeps question content and answers when POST is rejected", async () => {
@@ -777,12 +776,16 @@ it.each(["empty", "invalid-answer", "dirty-config", "dirty-question"] as const)(
     expect(
       screen.getByRole("button", { name: "Xuất bản Quiz" }),
     ).toBeDisabled();
-    expect(document.getElementById("quiz-publish-reason")).toHaveTextContent(
-      kind === "empty"
-        ? "ít nhất một câu hỏi"
-        : kind === "invalid-answer"
-          ? "Câu 1"
-          : "Lưu cấu hình",
+    expect(
+      screen.getByRole("button", { name: "Xuất bản Quiz" }),
+    ).toHaveAccessibleDescription(
+      expect.stringContaining(
+        kind === "empty"
+          ? "ít nhất một câu hỏi"
+          : kind === "invalid-answer"
+            ? "Câu 1"
+            : "Lưu cấu hình",
+      ),
     );
     expect(publishes).toHaveLength(0);
   },

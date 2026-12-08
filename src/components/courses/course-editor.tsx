@@ -297,11 +297,12 @@ export function CourseEditor({
     target: ContentOrderTarget,
     siblings: { id: string }[],
     index: number,
-    delta: number,
+    destination: number,
   ) {
     if (!(await leave())) return;
     const ids = siblings.map((row) => row.id);
-    [ids[index], ids[index + delta]] = [ids[index + delta], ids[index]];
+    const [moved] = ids.splice(index, 1);
+    ids.splice(destination, 0, moved);
     setDirty(false);
     const body = {
       orderedIds: ids,
@@ -330,7 +331,7 @@ export function CourseEditor({
           type="button"
           disabled={disabled || index === 0}
           aria-label={`Đưa ${title} lên`}
-          onClick={() => void move(target, siblings, index, -1)}
+          onClick={() => void move(target, siblings, index, index - 1)}
         >
           <ArrowUp size={14} />
         </button>
@@ -338,7 +339,7 @@ export function CourseEditor({
           type="button"
           disabled={disabled || index === siblings.length - 1}
           aria-label={`Đưa ${title} xuống`}
-          onClick={() => void move(target, siblings, index, 1)}
+          onClick={() => void move(target, siblings, index, index + 1)}
         >
           <ArrowDown size={14} />
         </button>
@@ -490,6 +491,7 @@ export function CourseEditor({
               void remove(kind, itemId, version)
             }
             renderOrder={ordering}
+            onMove={move}
           />
         }
       >

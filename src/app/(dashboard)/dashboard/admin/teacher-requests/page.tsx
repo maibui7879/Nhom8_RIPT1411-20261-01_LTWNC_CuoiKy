@@ -21,6 +21,7 @@ import type {
 import { ApiClientError } from "@/lib/api-client";
 import { paths } from "@/route/paths";
 import { toast } from "@/components/shared/toast";
+import { usePagination } from "@/hooks/use-pagination";
 
 function formatDateTimeVi(iso: string): string {
   const d = new Date(iso);
@@ -106,6 +107,7 @@ export default function TeacherRequestsPage() {
       );
     });
   }, [allRequests, statusFilter, search]);
+  const pagination = usePagination(filteredRequests, 10);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-10">
@@ -216,7 +218,10 @@ export default function TeacherRequestsPage() {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                pagination.reset();
+              }}
               placeholder="Tìm kiếm theo tên ứng viên, email hoặc chuyên môn..."
               className="w-full rounded-xl border border-[#e7edf1] bg-[#f8fbfc] py-2.5 pl-10 pr-3.5 text-sm outline-none focus:border-[#00738c] focus:bg-white"
             />
@@ -258,7 +263,10 @@ export default function TeacherRequestsPage() {
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setStatusFilter(tab.key)}
+                onClick={() => {
+                  setStatusFilter(tab.key);
+                  pagination.reset();
+                }}
                 className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-semibold transition ${
                   active
                     ? "bg-[#00738c] text-white"
@@ -317,7 +325,7 @@ export default function TeacherRequestsPage() {
                   </td>
                 </tr>
               ) : (
-                filteredRequests.map((req) => (
+                pagination.pageItems.map((req) => (
                   <tr key={req.id} className="hover:bg-slate-50/70">
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
@@ -384,6 +392,35 @@ export default function TeacherRequestsPage() {
           </table>
         </div>
       </div>
+      {!loading && !error && filteredRequests.length > 0 && (
+        <nav
+          className="flex flex-wrap items-center justify-between gap-3"
+          aria-label="Phân trang yêu cầu giảng viên"
+        >
+          <span className="text-sm text-[#637381]">
+            Trang {pagination.page} / {pagination.pageCount} ·{" "}
+            {filteredRequests.length} hồ sơ
+          </span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={pagination.previousPage}
+              disabled={pagination.page <= 1}
+              className="rounded-lg border border-[#e7edf1] px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Trang trước
+            </button>
+            <button
+              type="button"
+              onClick={pagination.nextPage}
+              disabled={pagination.page >= pagination.pageCount}
+              className="rounded-lg border border-[#e7edf1] px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Trang sau
+            </button>
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

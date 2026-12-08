@@ -4,15 +4,23 @@ import { requireUser } from "@/lib/require-user";
 import { paths } from "@/route/paths";
 import Loading from "@/app/loading";
 
-async function AuthenticatedContent({ children }: { children: ReactNode }) {
+type LayoutProps = { children: ReactNode; learning?: boolean };
+
+async function AuthenticatedContent({ children, learning }: LayoutProps) {
   const user = await requireUser(paths.dashboard);
-  return <MainLayout initialUser={user}>{children}</MainLayout>;
+  return (
+    <MainLayout initialUser={user} learning={learning}>
+      {children}
+    </MainLayout>
+  );
 }
 
-export function AuthenticatedMainLayout({ children }: { children: ReactNode }) {
+export function AuthenticatedMainLayout({ children, learning }: LayoutProps) {
   return (
     <Suspense fallback={<Loading />}>
-      <AuthenticatedContent>{children}</AuthenticatedContent>
+      <AuthenticatedContent learning={learning}>
+        {children}
+      </AuthenticatedContent>
     </Suspense>
   );
 }

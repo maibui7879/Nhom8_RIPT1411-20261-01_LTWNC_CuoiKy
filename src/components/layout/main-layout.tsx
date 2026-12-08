@@ -277,9 +277,11 @@ export function AccountMenu({
 export function MainLayout({
   children,
   initialUser,
+  learning = false,
 }: {
   children: ReactNode;
   initialUser?: AuthUser;
+  learning?: boolean;
 }) {
   const router = useRouter();
   const storedSession = useAuthStore((state) => state.session);
@@ -298,7 +300,7 @@ export function MainLayout({
   const setActiveViewRole = useAuthStore((state) => state.setActiveViewRole);
   const { confirm } = useAlertModal();
   const role = session ? (activeViewRole ?? session.user.role) : null;
-  const showHeaderSearch = role === "STUDENT";
+  const showHeaderSearch = role === "STUDENT" && !learning;
   const navigation = getDashboardNavigation(role);
 
   useEffect(() => {
@@ -473,41 +475,63 @@ export function MainLayout({
 
   if (!session) return null;
 
+  const Content = learning ? "div" : "main";
+
   return (
-    <div className={`dashboard-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
+    <div
+      className={`dashboard-shell ${learning ? "learning-layout" : collapsed ? "sidebar-collapsed" : ""}`}
+    >
       <a href="#dashboard-content" className="shell-skip-link">
         Đến nội dung chính
       </a>
-      <aside className="shell-sidebar">{sidebar(collapsed)}</aside>
-      <dialog
-        ref={mobileMenu}
-        className="shell-mobile-dialog"
-        aria-label="Menu điều hướng"
-        onCancel={(event) => {
-          event.preventDefault();
-          mobileMenu.current?.close();
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") mobileMenu.current?.close();
-        }}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) mobileMenu.current?.close();
-        }}
-      >
-        <div className="shell-mobile-sidebar">{sidebar(false, true)}</div>
-      </dialog>
+      {!learning && (
+        <>
+          <aside className="shell-sidebar">{sidebar(collapsed)}</aside>
+          <dialog
+            ref={mobileMenu}
+            className="shell-mobile-dialog"
+            aria-label="Menu điều hướng"
+            onCancel={(event) => {
+              event.preventDefault();
+              mobileMenu.current?.close();
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") mobileMenu.current?.close();
+            }}
+            onClick={(event) => {
+              if (event.target === event.currentTarget)
+                mobileMenu.current?.close();
+            }}
+          >
+            <div className="shell-mobile-sidebar">{sidebar(false, true)}</div>
+          </dialog>
+        </>
+      )}
       <div className="shell-workspace">
         <header className="shell-header">
           <div className="shell-header-location">
-            <button
-              type="button"
-              className="shell-icon-button shell-mobile-trigger"
-              aria-label="Mở menu"
-              aria-haspopup="dialog"
-              onClick={() => mobileMenu.current?.showModal()}
-            >
-              <Menu size={21} aria-hidden="true" />
-            </button>
+            {learning && (
+              <Link
+                href={paths.dashboard}
+                className="shell-brand"
+                aria-label="Lumina LMS — Tổng quan"
+              >
+                <span className="shell-brand-name">
+                  Lumina<span>LMS</span>
+                </span>
+              </Link>
+            )}
+            {!learning && (
+              <button
+                type="button"
+                className="shell-icon-button shell-mobile-trigger"
+                aria-label="Mở menu"
+                aria-haspopup="dialog"
+                onClick={() => mobileMenu.current?.showModal()}
+              >
+                <Menu size={21} aria-hidden="true" />
+              </button>
+            )}
             {showHeaderSearch && (
               <form
                 role="search"
@@ -612,9 +636,13 @@ export function MainLayout({
             </>
           </div>
         </header>
-        <main id="dashboard-content" tabIndex={-1} className="shell-content">
+        <Content
+          id="dashboard-content"
+          tabIndex={-1}
+          className={learning ? "learning-content" : "shell-content"}
+        >
           {children}
-        </main>
+        </Content>
       </div>
     </div>
   );

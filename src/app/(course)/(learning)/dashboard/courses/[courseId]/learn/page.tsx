@@ -9,6 +9,7 @@ import { courseService } from "@/services/course.service";
 import { paths } from "@/route/paths";
 import { CoursePlayer } from "@/components/courses/course-player";
 import Loading from "@/app/loading";
+import { AuthenticatedMainLayout } from "@/components/layout/authenticated-main-layout";
 
 export const metadata = { title: "Học khóa học" };
 async function LearningPage({
@@ -135,8 +136,10 @@ export default function Page(props: {
   searchParams: Promise<{ item?: string | string[] }>;
 }) {
   return (
-    <Suspense fallback={<Loading />}>
-      <LearningPage {...props} />
-    </Suspense>
+    <AuthenticatedMainLayout learning>
+      <Suspense fallback={<Loading />}>
+        <LearningPage {...props} />
+      </Suspense>
+    </AuthenticatedMainLayout>
   );
 }

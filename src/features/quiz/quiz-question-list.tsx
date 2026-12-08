@@ -30,7 +30,7 @@ export function QuizQuestionList({
   useEffect(() => {
     if (state.selection !== "new") return;
     requestAnimationFrame(() => {
-      questionEditorRef.current?.scrollIntoView({
+      questionEditorRef.current?.scrollIntoView?.({
         behavior: "smooth",
         block: "start",
       });

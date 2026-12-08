@@ -237,12 +237,10 @@ async function configure(user: ReturnType<typeof userEvent.setup>) {
   );
 }
 async function confirmCreation(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("button", { name: "Tạo Quiz nháp" }));
+  await user.click(screen.getByRole("button", { name: "Tạo Quiz" }));
   const modal = await screen.findByRole("alertdialog");
   expect(requests).toHaveLength(0);
-  await user.click(
-    within(modal).getByRole("button", { name: "Tạo Quiz nháp" }),
-  );
+  await user.click(within(modal).getByRole("button", { name: "Tạo Quiz" }));
 }
 
 it("moves the stepper, keeps configuration and location across Back, and posts the complete policy once", async () => {
@@ -276,7 +274,7 @@ it("moves the stepper, keeps configuration and location across Back, and posts t
     screen.getByRole("spinbutton", { name: "Thời lượng (phút)" }),
   ).toHaveValue(61);
   await confirmCreation(user);
-  await screen.findByRole("button", { name: "Đã tạo Quiz nháp" });
+  await screen.findByRole("button", { name: "Đã tạo Quiz" });
   expect(requests).toEqual([
     {
       courseId,
@@ -297,22 +295,18 @@ it("moves the stepper, keeps configuration and location across Back, and posts t
     },
   ]);
   expect(requests[0]).not.toHaveProperty("revisionId");
-  expect(screen.getByLabelText("Thông báo")).toHaveTextContent(
-    "Đã tạo Quiz nháp.",
-  );
+  expect(screen.getByLabelText("Thông báo")).toHaveTextContent("Đã tạo Quiz.");
   await user.click(screen.getByRole("button", { name: "Quay lại" }));
   expect(screen.getByRole("combobox", { name: "Chương" })).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
-  expect(
-    screen.getByRole("button", { name: "Đã tạo Quiz nháp" }),
-  ).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Đã tạo Quiz" })).toBeDisabled();
   expect(requests).toHaveLength(1);
 });
 
 it("cancels confirmation without posting and preserves the form", async () => {
   const user = mount();
   await configure(user);
-  await user.click(screen.getByRole("button", { name: "Tạo Quiz nháp" }));
+  await user.click(screen.getByRole("button", { name: "Tạo Quiz" }));
   await user.click(
     within(await screen.findByRole("alertdialog")).getByRole("button", {
       name: "Hủy",
@@ -322,7 +316,7 @@ it("cancels confirmation without posting and preserves the form", async () => {
   expect(screen.getByRole("textbox", { name: "Tiêu đề Quiz" })).toHaveValue(
     "  Kiểm tra React  ",
   );
-  expect(screen.getByRole("button", { name: "Tạo Quiz nháp" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Tạo Quiz" })).toBeEnabled();
 });
 
 it("blocks invalid numbers and blank titles before opening confirmation", async () => {
@@ -343,7 +337,7 @@ it("blocks invalid numbers and blank titles before opening confirmation", async 
     screen.getByRole("spinbutton", { name: "Số lần làm tối đa" }),
     { target: { value: "0" } },
   );
-  await user.click(screen.getByRole("button", { name: "Tạo Quiz nháp" }));
+  await user.click(screen.getByRole("button", { name: "Tạo Quiz" }));
   expect(await screen.findAllByRole("alert")).toHaveLength(4);
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   expect(requests).toHaveLength(0);
@@ -357,22 +351,20 @@ it("applies PRACTICE's completion rule and sends the selected lesson and review 
     screen.getByRole("textbox", { name: "Tiêu đề Quiz" }),
     "Luyện JSX",
   );
-  await user.selectOptions(
-    screen.getByRole("combobox", { name: "Loại Quiz" }),
-    "PRACTICE",
-  );
+  await user.click(screen.getByRole("combobox", { name: "Loại Quiz" }));
+  await user.click(screen.getByRole("option", { name: "Luyện tập" }));
   expect(
     screen.getByRole("checkbox", { name: "Bắt buộc để hoàn thành khóa học" }),
   ).not.toBeChecked();
   expect(
     screen.getByRole("checkbox", { name: "Bắt buộc để hoàn thành khóa học" }),
   ).toBeDisabled();
-  await user.selectOptions(
+  await user.click(
     screen.getByRole("combobox", { name: "Xem lại đáp án và lời giải" }),
-    "NEVER",
   );
+  await user.click(screen.getByRole("option", { name: "Không cho xem lại" }));
   await confirmCreation(user);
-  await screen.findByRole("button", { name: "Đã tạo Quiz nháp" });
+  await screen.findByRole("button", { name: "Đã tạo Quiz" });
   expect(requests[0]).toMatchObject({
     placement: "LESSON",
     lessonId,
@@ -400,7 +392,7 @@ it("disables repeat submission and Back while the create request is in flight", 
     screen.getByRole("textbox", { name: "Tiêu đề Quiz" }).closest("form")!,
   );
   resolve(await success(requests[0]));
-  await screen.findByRole("button", { name: "Đã tạo Quiz nháp" });
+  await screen.findByRole("button", { name: "Đã tạo Quiz" });
   expect(requests).toHaveLength(1);
 });
 
@@ -421,18 +413,18 @@ it("shows a definite API rejection, retains input and permits a corrected retry"
   expect(screen.getByLabelText("Thông báo")).toHaveTextContent(
     "Cấu hình không hợp lệ.",
   );
-  expect(screen.getByRole("button", { name: "Tạo Quiz nháp" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Tạo Quiz" })).toBeEnabled();
   expect(screen.getByRole("textbox", { name: "Tiêu đề Quiz" })).toHaveValue(
     "  Kiểm tra React  ",
   );
   createResponse = success;
-  await user.click(screen.getByRole("button", { name: "Tạo Quiz nháp" }));
+  await user.click(screen.getByRole("button", { name: "Tạo Quiz" }));
   await user.click(
     within(await screen.findByRole("alertdialog")).getByRole("button", {
-      name: "Tạo Quiz nháp",
+      name: "Tạo Quiz",
     }),
   );
-  await screen.findByRole("button", { name: "Đã tạo Quiz nháp" });
+  await screen.findByRole("button", { name: "Đã tạo Quiz" });
   expect(requests).toHaveLength(2);
 });
 
@@ -449,14 +441,10 @@ it.each(["network", "server"])(
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Đã chặn gửi lại để tránh tạo trùng",
     );
-    expect(
-      screen.getByRole("button", { name: "Tạo Quiz nháp" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Tạo Quiz" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Quay lại" }));
     await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
-    expect(
-      screen.getByRole("button", { name: "Tạo Quiz nháp" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Tạo Quiz" })).toBeDisabled();
     expect(requests).toHaveLength(1);
   },
 );
@@ -482,7 +470,7 @@ it("creates a published course revision through the existing modal and passes it
     "Quiz revision",
   );
   await confirmCreation(user);
-  await screen.findByRole("button", { name: "Đã tạo Quiz nháp" });
+  await screen.findByRole("button", { name: "Đã tạo Quiz" });
   expect(requests[0].revisionId).toBe(revisionId);
   expect(revisionRequests).toBe(1);
 });

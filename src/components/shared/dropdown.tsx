@@ -50,7 +50,7 @@ export function Dropdown<T extends string>({
     if (expanded)
       document
         .getElementById(`${listId}-${highlighted}`)
-        ?.scrollIntoView({ block: "nearest" });
+        ?.scrollIntoView?.({ block: "nearest" });
   }, [expanded, highlighted, listId]);
   function show(last = false) {
     const first = options.findIndex((option) => !option.disabled);

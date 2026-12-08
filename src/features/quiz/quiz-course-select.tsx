@@ -56,7 +56,7 @@ export function QuizCourseSelect({
     if (expanded && activeIndex >= 0)
       document
         .getElementById(`${listId}-${activeIndex}`)
-        ?.scrollIntoView({ block: "nearest" });
+        ?.scrollIntoView?.({ block: "nearest" });
   }, [expanded, activeIndex, listId]);
 
   function selectCourse(course: Course) {
