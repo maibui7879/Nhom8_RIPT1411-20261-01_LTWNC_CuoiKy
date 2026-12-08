@@ -2017,3 +2017,47 @@ gồm các cập nhật main đã nhận tới 0e21bbd trên chính nhánh Learn
 dòng chưa commit/push ở các mục trên ghi trạng thái tại lúc sửa code.
 Không sửa thứ tự ưu tiên Tiếp tục học tập trong đợt này. Env, file hướng
 dẫn/cấu hình AI và Player cũ giữ ngoài commit; không push sang main.
+
+## 08/12/2026 - Minh chứng Lighthouse PRG-05 / INS-09 / CERT-02
+
+Vị trí code:
+
+- `src/lib/cloudinary/delivery.ts`, `src/components/courses/course-cover.tsx`,
+  `src/components/courses/course-instructor.tsx`, `src/app/workspace.css`: ảnh phân phối
+  Cloudinary theo kích thước hiển thị và tương phản chữ của shell.
+- `src/features/learning/reports/course-report.tsx`, `learner-table.tsx`, `reports.css`:
+  giữ chỗ khi tải thống kê/biểu đồ/học viên, vùng bảng cuộn và heading truy cập.
+- `src/features/learning/certificates/certificate-pdf-preview.tsx`, `certificate-pdf.tsx`,
+  `certificates.css`: khung PDF ổn định, canvas theo kích thước hiển thị/DPR; PDF tải
+  về không thay đổi.
+
+Đã đo Lighthouse 13.7.0 bằng Chrome với FE production local cổng 5174, backend thật
+`https://savlivo.online`, đăng nhập tài khoản thử, khóa báo cáo 105 học viên.
+3 màn x 2 phiên bản x 3 lượt = 18 lượt; bảng lấy trung vị từng chỉ số, không chọn
+lượt cao nhất. Trước là commit `b793701`; sau là cùng code với bản tối ưu ở nhánh
+local `perf/learning-lighthouse`. Không dùng next dev để kết luận hiệu năng.
+
+| Màn                | Performance trước / sau | Accessibility trước / sau | CLS trước / sau |
+| ------------------ | ----------------------- | ------------------------- | --------------- |
+| Dashboard học viên | 95 / 95                 | 97 / 97                   | 0 / 0           |
+| Báo cáo giảng viên | 86 / 95                 | 95 / 100                  | 0,2336 / 0,0074 |
+| Chứng chỉ          | 84 / 87                 | 97 / 100                  | 0,1148 / 0,0095 |
+
+Ví dụ dễ hiểu: trước đây phần biểu đồ đang tải chỉ chiếm một dòng chữ, khi biểu
+đồ xuất hiện thì bảng phía dưới bị đẩy xuống. Nay có chỗ được dành sẵn nên vị trí
+nội dung ổn định hơn. Canvas chỉ đổi cách xem PDF trên màn hình, không tạo lại
+hoặc sửa nội dung giấy chứng chỉ đã cấp.
+
+Giới hạn: không phải mọi chỉ số đều nhanh hơn. Báo cáo có LCP trung vị 0,988 s lên
+1,124 s, Speed Index 1,225 s lên 1,738 s và TBT 0 lên 62 ms; Chứng chỉ có TBT
+235,9 lên 249,4 ms. Lợi ích rõ nhất là giảm xê dịch bố cục và sửa accessibility;
+không suy diễn điểm tổng tăng thành mọi thao tác đều nhanh hơn.
+
+API `/api/v1/learning/me/recommendations` trả 504 ở cả hai phiên bản; chưa sửa BE
+trong đợt này và không che lỗi để nâng điểm. Dashboard còn cảnh báo tương phản ở
+vùng danh mục/khám phá. Chưa đo Mobile hoặc React Profiler. Chưa push/deploy nhánh
+này; chưa thể kết luận toàn bộ hiệu năng hệ thống đã đóng.
+
+Bằng chứng HTML/JSON, ảnh trước/sau, bảng CSV và PDF nằm ngoài repo tại
+`D:/lms/output/lighthouse-learning-08-12-2026`. Lint toàn repo, format file thay đổi
+và production build đã đạt. Không đưa env, credential hoặc file AI agent vào Git.
