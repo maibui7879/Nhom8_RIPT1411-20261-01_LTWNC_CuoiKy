@@ -390,7 +390,7 @@ export function CoursePlayer({
                 {progress.completedRequiredItems}/{progress.totalRequiredItems}{" "}
                 nội dung bắt buộc
               </span>
-              <strong>{progress.progressPercent}%</strong>
+              <strong>{Math.round(progress.progressPercent)}%</strong>
             </div>
             <progress
               aria-label="Tiến độ khóa học"
