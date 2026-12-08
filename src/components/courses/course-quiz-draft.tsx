@@ -276,7 +276,7 @@ function CourseQuizDraftForm({
     }
   }
   return (
-    <>
+    <div className="course-quiz-composer">
       {onContentType && (
         <div
           className="editor-content-types"
@@ -344,6 +344,6 @@ function CourseQuizDraftForm({
           ) : null
         }
       />
-    </>
+    </div>
   );
 }

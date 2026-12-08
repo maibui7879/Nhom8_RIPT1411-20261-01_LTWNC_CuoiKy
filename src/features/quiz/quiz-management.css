@@ -151,6 +151,20 @@
 .course-quiz-panel .quiz-form-actions {
   flex-wrap: wrap;
 }
+.course-quiz-composer {
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e0e7ef;
+  border-radius: 8px;
+}
+.course-quiz-composer .editor-content-types {
+  margin: 0;
+}
+.course-quiz-composer .course-quiz-panel {
+  min-width: 0;
+}
 .quiz-configuration-fields {
   border: 0;
   padding: 0;
