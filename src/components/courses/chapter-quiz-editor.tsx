@@ -18,6 +18,10 @@ import type {
 import { ApiClientError } from "@/lib/api-client";
 import { toast } from "@/components/shared/toast";
 import { ChapterQuizQuestionForm } from "./chapter-quiz-question-form";
+import {
+  formatQuizDuration,
+  minutesToSeconds,
+} from "@/features/quiz/quiz-duration.utils";
 
 export function ChapterQuizEditor({
   courseId,
@@ -169,7 +173,7 @@ export function ChapterQuizEditor({
             policy: {
               quizType: "GRADED",
               requiredForCompletion: true,
-              durationSeconds: Number(form.get("minutes")) * 60,
+              durationSeconds: minutesToSeconds(Number(form.get("minutes"))),
               passingScorePercent: Number(form.get("passing")),
               maxAttempts: Number(form.get("attempts")),
               shuffleQuestions: form.get("shuffleQuestions") === "on",
@@ -368,8 +372,9 @@ export function ChapterQuizEditor({
                 : quiz.status === "PUBLISHED"
                   ? "Đã xuất bản — chỉ xem"
                   : "Đã lưu trữ"}{" "}
-              · {questions.length} câu hỏi · {quiz.policy.durationSeconds / 60}{" "}
-              phút · Điểm đạt {quiz.policy.passingScorePercent}%
+              · {questions.length} câu hỏi ·{" "}
+              {formatQuizDuration(quiz.policy.durationSeconds)}
+              {" · "}Điểm đạt {quiz.policy.passingScorePercent}%
             </p>
             {!attached && (
               <button

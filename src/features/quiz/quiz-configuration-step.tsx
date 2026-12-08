@@ -1,9 +1,10 @@
 "use client";
 
-import { useWatch, type UseFormReturn } from "react-hook-form";
+import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import type { ReactNode } from "react";
 import "./quiz-management.css";
 import { QuizStepper } from "./quiz-stepper";
+import { minutesToSeconds, secondsToMinutes } from "./quiz-duration.utils";
 import type {
   QuizConfigurationValues,
   SelectedQuizLocation,
@@ -146,13 +147,29 @@ export function QuizConfigurationStep({
               </select>
             </label>
             <label className="quiz-field">
-              Thời lượng (giây)
-              <input
-                type="number"
-                min={1}
-                step={1}
-                {...register("durationSeconds", { valueAsNumber: true })}
-                {...fieldAccessibility("durationSeconds")}
+              Thời lượng (phút)
+              <Controller
+                name="durationSeconds"
+                control={control}
+                render={({ field }) => (
+                  <input
+                    {...field}
+                    type="number"
+                    min={secondsToMinutes(1)}
+                    step="any"
+                    value={
+                      Number.isFinite(field.value)
+                        ? secondsToMinutes(field.value)
+                        : ""
+                    }
+                    onChange={(event) =>
+                      field.onChange(
+                        minutesToSeconds(event.target.valueAsNumber),
+                      )
+                    }
+                    {...fieldAccessibility("durationSeconds")}
+                  />
+                )}
               />
               {fieldError("durationSeconds")}
             </label>

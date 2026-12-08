@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -20,6 +21,7 @@ import {
 import { CourseContent, safeMediaUrl } from "./course-content";
 import { CoursePatchNotices } from "./course-patch-notices";
 import { CourseDiscussions } from "./course-discussions";
+import { DetailModal } from "@/components/modals/detail-modal";
 import { learningService } from "@/services/learning.service";
 import { paths } from "@/route/paths";
 import type {
@@ -30,6 +32,13 @@ import type {
   LessonProgress,
 } from "@/features/courses/learning-types";
 import { ApiClientError } from "@/lib/api-client";
+import type { SectionEndQuizRef } from "@/lib/contracts/course";
+
+const QuizPlayer = dynamic(
+  () =>
+    import("@/features/quiz/quiz-player").then((module) => module.QuizPlayer),
+  { loading: () => <p role="status">Đang mở Quiz…</p> },
+);
 
 interface ChapterTree {
   id: string;
@@ -37,6 +46,7 @@ interface ChapterTree {
   locked: boolean;
   completed: boolean;
   lockReason?: ChapterAccessReason | null;
+  endSectionQuiz?: SectionEndQuizRef | null;
   lessons: {
     id: string;
     title: string;
@@ -430,6 +440,27 @@ export function CoursePlayer({
                     </div>
                   ))
                 )}
+                {!instructor && !chapter.locked && chapter.endSectionQuiz && (
+                  <DetailModal
+                    title="Quiz cuối chương"
+                    dialogClassName="quiz-player-modal"
+                    triggerClassName="course-action"
+                    trigger={
+                      <>
+                        <ClipboardCheck size={16} aria-hidden="true" /> Quiz
+                        cuối chương
+                      </>
+                    }
+                  >
+                    <QuizPlayer
+                      quizId={chapter.endSectionQuiz.quizId}
+                      assessmentVersion={
+                        chapter.endSectionQuiz.assessmentVersion
+                      }
+                      onSubmitted={() => router.refresh()}
+                    />
+                  </DetailModal>
+                )}
               </details>
             ))}
           </nav>
@@ -561,16 +592,22 @@ export function CoursePlayer({
                         }
                       />
                     </section>
-                  ) : (
+                  ) : instructor ? (
                     <section className="learning-quiz-notice">
                       <ClipboardCheck size={28} aria-hidden="true" />
                       <h3>Bài kiểm tra</h3>
                       <p>
-                        Trình làm quiz chưa được tích hợp. Kết quả quiz sẽ được
-                        backend dùng để xác nhận hoàn thành.
+                        Mở Quiz bằng tài khoản học viên đã ghi danh để làm bài.
                       </p>
                     </section>
-                  )}
+                  ) : item?.type === "QUIZ" ? (
+                    <QuizPlayer
+                      key={item.id}
+                      quizId={item.quizId}
+                      assessmentVersion={item.assessmentVersion}
+                      onSubmitted={() => router.refresh()}
+                    />
+                  ) : null}
                   {!instructor && (
                     <section
                       className="learning-completion"

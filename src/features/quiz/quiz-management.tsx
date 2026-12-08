@@ -17,6 +17,7 @@ import { useInstructorQuizzes } from "./use-instructor-quizzes";
 import { useQuizListLocation } from "./use-quiz-location";
 import type { InstructorQuizListItemData } from "@/lib/contracts/quiz";
 import { quizStatusLabels } from "./quiz-display";
+import { formatQuizDuration } from "./quiz-duration.utils";
 import "./quiz-management.css";
 
 function QuizLocation({ quiz }: { quiz: InstructorQuizListItemData }) {
@@ -173,9 +174,7 @@ function QuizList() {
                         </span>
                         <span>
                           <Clock3 size={16} aria-hidden="true" />
-                          {quiz.policy.durationSeconds % 60 === 0
-                            ? `${quiz.policy.durationSeconds / 60} phút`
-                            : `${quiz.policy.durationSeconds} giây`}
+                          {formatQuizDuration(quiz.policy.durationSeconds)}
                         </span>
                       </div>
                       <div className="quiz-card-actions">
