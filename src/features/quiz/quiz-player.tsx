@@ -10,7 +10,13 @@ import {
 } from "react";
 import { create } from "zustand";
 import { persist as persistStore } from "zustand/middleware";
-import { AlertTriangle, Clock3 } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronRight,
+  Clock3,
+  XCircle,
+} from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useAlertModal } from "@/components/modals/alert-modal";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
@@ -20,6 +26,8 @@ import type {
   QuizAnswer,
   QuizData,
   StartAttemptData,
+  QuizAttemptSummaryData,
+  QuizReviewData,
 } from "@/lib/contracts/quiz";
 import type { QuizResultV2Data } from "@/lib/contracts/quiz-result";
 import { quizService } from "@/services/quiz.service";
@@ -49,8 +57,12 @@ type QuizContextValue = {
   disabled: boolean;
   pending: boolean;
   submit: () => Promise<void>;
+  review: QuizReviewData | null;
 };
 const QuizContext = createContext<QuizContextValue | null>(null);
+const scoreFormat = new Intl.NumberFormat("vi-VN", {
+  maximumFractionDigits: 2,
+});
 
 function useQuiz() {
   const value = useContext(QuizContext);
@@ -63,12 +75,14 @@ function QuizRoot({
   userId,
   assessmentVersion,
   onSubmitted,
+  onReturnToLesson,
   children,
 }: {
   quizId: string;
   userId: string;
   assessmentVersion: number;
   onSubmitted?: () => void;
+  onReturnToLesson?: () => void;
   children: ReactNode;
 }) {
   const { confirm } = useAlertModal();
@@ -93,12 +107,114 @@ function QuizRoot({
   const [selectedId, select] = useState("");
   const [remaining, setRemaining] = useState(0);
   const [result, setResult] = useState<QuizResultV2Data | null>(null);
+  const [viewedAttempt, setViewedAttempt] = useState<StartAttemptData | null>(
+    null,
+  );
+  const [review, setReview] = useState<QuizReviewData | null>(null);
+  const [history, setHistory] = useState<QuizAttemptSummaryData[] | null>(null);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [storageError, setStorageError] = useState(false);
   const [saved, setSaved] = useState(true);
+  const usedAttempts =
+    history === null || historyError
+      ? null
+      : history.filter((row) => row.assessmentVersion === assessmentVersion)
+          .length;
+  const attemptsLeft =
+    quiz && usedAttempts !== null
+      ? Math.max(0, quiz.policy.maxAttempts - usedAttempts)
+      : null;
+  const canStart =
+    quiz?.status === "PUBLISHED" &&
+    !historyError &&
+    attemptsLeft !== null &&
+    attemptsLeft > 0;
+
+  async function refreshHistory() {
+    try {
+      const rows = await quizService.loadMyAttempts(quizId);
+      setHistory(rows);
+      setHistoryError(null);
+      return rows;
+    } catch {
+      setHistoryError("Không tải được lịch sử và số lượt còn lại.");
+      return null;
+    }
+  }
+
+  async function viewAttempt(attemptId: string) {
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
+    setReview(null);
+    setError(null);
+    try {
+      const value = await quizService.getAttempt(attemptId);
+      if (value.userId !== userId || value.quizId !== quizId)
+        throw new Error("Lượt làm không thuộc tài khoản hoặc Quiz này.");
+      if (
+        value.attemptStatus === "IN_PROGRESS" &&
+        value.assessmentVersion === assessmentVersion
+      ) {
+        accept(value, true);
+        setResult(null);
+        setViewedAttempt(null);
+      } else {
+        const outcome = await quizService.getResult(attemptId);
+        setViewedAttempt(value);
+        setResult(outcome);
+      }
+      await refreshHistory();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Không xem được lượt làm.",
+      );
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+
+  async function openReview() {
+    if (
+      busy.current ||
+      !result ||
+      !viewedAttempt ||
+      result.gradingStatus !== "GRADED" ||
+      viewedAttempt.policySnapshot.reviewPolicy !== "AFTER_SUBMISSION"
+    )
+      return;
+    busy.current = true;
+    setPending(true);
+    setReview(null);
+    setError(null);
+    try {
+      const data = await quizService.getReview(result.attemptId);
+      if (
+        data.attemptId !== result.attemptId ||
+        data.assessmentVersion !== viewedAttempt.assessmentVersion
+      )
+        throw new Error("Dữ liệu xem lại không khớp lượt làm.");
+      // Correct answers and explanations come only from this authorized endpoint.
+      setReview(data);
+      select(data.questions[0]?.questionId ?? "");
+    } catch (cause) {
+      setError(
+        cause instanceof ApiClientError && cause.status === 403
+          ? "Bạn chưa được phép xem lại lượt làm này."
+          : cause instanceof Error
+            ? cause.message
+            : "Không tải được bài làm để xem lại.",
+      );
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
 
   function persist(patch: Partial<Draft>) {
     draft.current = { ...draft.current, ...patch };
@@ -165,6 +281,7 @@ function QuizRoot({
       );
     if (
       restore &&
+      value.attemptStatus === "IN_PROGRESS" &&
       local.attemptId === value.attemptId &&
       local.revision !== value.revision
     )
@@ -218,27 +335,21 @@ function QuizRoot({
             "Không đọc được bản lưu lượt làm. Hãy kiểm tra bộ nhớ trình duyệt trước khi tiếp tục.",
           );
         }
-        const data = await quizService.get(quizId);
+        const [data, rows] = await Promise.all([
+          quizService.get(quizId),
+          refreshHistory(),
+        ]);
         if (data.assessmentVersion !== assessmentVersion)
           throw new Error("Phiên bản Quiz đã thay đổi. Tải lại giáo trình.");
-        let attemptId = draft.current.attemptId;
-        if (!attemptId) {
-          // Find an unfinished attempt even when this browser has no local draft.
-          for (let page = 1; ; page++) {
-            const history = await quizService.listMyAttempts({
-              quizId,
-              page,
-              limit: 100,
-            });
-            attemptId =
-              history.items.find(
-                (row) =>
-                  row.attemptStatus === "IN_PROGRESS" &&
-                  row.assessmentVersion === assessmentVersion,
-              )?.attemptId ?? null;
-            if (attemptId || page * history.limit >= history.total) break;
-          }
-        }
+        const currentRows = rows?.filter(
+          (row) => row.assessmentVersion === assessmentVersion,
+        );
+        const attemptId =
+          currentRows?.find((row) => row.attemptStatus === "IN_PROGRESS")
+            ?.attemptId ??
+          draft.current.attemptId ??
+          currentRows?.[0]?.attemptId ??
+          null;
         const resumed = attemptId
           ? await quizService.getAttempt(attemptId)
           : null;
@@ -249,7 +360,10 @@ function QuizRoot({
         if (!active) return;
         setQuiz(data);
         if (resumed) accept(resumed, true);
-        if (outcome) setResult(outcome);
+        if (outcome) {
+          setViewedAttempt(resumed);
+          setResult(outcome);
+        }
       } catch (cause) {
         if (active)
           setError(
@@ -277,6 +391,50 @@ function QuizRoot({
       window.removeEventListener("focus", tick);
     };
   }, [attempt, result]);
+
+  useEffect(() => {
+    if (!attempt || result || remaining > 0) return;
+    let active = true;
+    let timer: number | undefined;
+    async function updateExpiredAttempt() {
+      if (busy.current) {
+        timer = window.setTimeout(updateExpiredAttempt, 1000);
+        return;
+      }
+      try {
+        if (saving.current) await saving.current.catch(() => {});
+        if (!active) return;
+        const value = await quizService.getAttempt(attempt!.attemptId);
+        if (!active) return;
+        if (value.attemptStatus === "IN_PROGRESS") {
+          accept(value, true);
+          if (secondsLeft(value) <= 0)
+            timer = window.setTimeout(updateExpiredAttempt, 2000);
+          return;
+        }
+        const outcome = await quizService.getResult(value.attemptId);
+        if (!active) return;
+        accept(value, false);
+        setViewedAttempt(value);
+        setResult(outcome);
+        setReview(null);
+        void refreshHistory();
+        onSubmitted?.();
+      } catch {
+        if (active)
+          setError(
+            "Chưa cập nhật được kết quả hết giờ. Chọn Tải lại bài làm để thử lại.",
+          );
+      }
+    }
+    void updateExpiredAttempt();
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+    // Poll only after the deadline; the backend decides when expiry/grading completes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt?.attemptId, remaining > 0, result]);
 
   async function saveAnswers() {
     while (saving.current) await saving.current;
@@ -339,7 +497,7 @@ function QuizRoot({
   }, [answers, attempt, result, blocked, pending, remaining > 0]);
 
   async function start() {
-    if (busy.current || !quiz) return;
+    if (busy.current || !quiz || !canStart) return;
     busy.current = true;
     setPending(true);
     try {
@@ -364,8 +522,13 @@ function QuizRoot({
       const value = await quizService.startAttempt(quizId, key);
       accept(value, false);
       setResult(null);
-      if (value.attemptStatus !== "IN_PROGRESS")
+      setViewedAttempt(null);
+      setReview(null);
+      if (value.attemptStatus !== "IN_PROGRESS") {
+        setViewedAttempt(value);
         setResult(await quizService.getResult(value.attemptId));
+      }
+      await refreshHistory();
       toast.success("Đã mở lượt làm Quiz.");
     } catch (cause) {
       fail(cause);
@@ -405,7 +568,10 @@ function QuizRoot({
       if (keepAnswers && value.attemptStatus === "IN_PROGRESS")
         await saveAnswers();
       if (value.attemptStatus !== "IN_PROGRESS") {
+        setViewedAttempt(value);
         setResult(await quizService.getResult(value.attemptId));
+        setReview(null);
+        await refreshHistory();
         onSubmitted?.();
       }
       toast.info("Đã tải lại bài làm.");
@@ -452,9 +618,16 @@ function QuizRoot({
         key,
       );
       setResult(outcome);
+      setViewedAttempt({
+        ...value,
+        attemptStatus: outcome.attemptStatus,
+        gradingStatus: outcome.gradingStatus,
+      });
+      setReview(null);
       setError(null);
       persist({ answers: [], submitKey: null });
       toast.success("Đã nộp bài Quiz.");
+      await refreshHistory();
       onSubmitted?.();
     } catch (cause) {
       fail(cause);
@@ -499,13 +672,41 @@ function QuizRoot({
     setAnswers(next);
   }
 
+  const displayAttempt =
+    review && viewedAttempt
+      ? {
+          ...viewedAttempt,
+          questions: review.questions.map((row) => ({
+            id: row.questionId,
+            type: row.type,
+            prompt: row.prompt,
+            choices: row.choices,
+            points: row.maxPoints,
+          })),
+        }
+      : attempt;
+  const displayAnswers = review
+    ? review.questions.map((row) => ({
+        questionId: row.questionId,
+        selectedChoiceIds: row.selectedChoiceIds,
+      }))
+    : answers;
+  const resultPolicy = viewedAttempt?.policySnapshot;
+  const canReview =
+    result?.gradingStatus === "GRADED" &&
+    resultPolicy?.reviewPolicy === "AFTER_SUBMISSION";
+  const resultPercent =
+    result?.gradingStatus === "GRADED" && result.maxScore > 0
+      ? (result.score / result.maxScore) * 100
+      : null;
+
   if (loading) return <LoadingSpinner label="Đang tải Quiz…" />;
   return (
     <section
-      className={`quiz-player${attempt && !result ? " is-active" : ""}`}
+      className={`quiz-player${displayAttempt && (!result || review) ? " is-active" : ""}${review ? " is-review" : ""}`}
       aria-label="Bài kiểm tra"
     >
-      {(!attempt || result) && <h2>{quiz?.title ?? "Quiz"}</h2>}
+      {!displayAttempt && !result && <h2>{quiz?.title ?? "Quiz"}</h2>}
       {storageError && (
         <p className="quiz-player-notice" role="alert">
           <AlertTriangle size={18} aria-hidden="true" />
@@ -521,125 +722,416 @@ function QuizRoot({
           <span>{error}</span>
         </p>
       )}
-      {!quiz ? (
-        <button type="button" onClick={() => window.location.reload()}>
-          Tải lại trang
-        </button>
-      ) : result ? (
-        <div role="status">
-          {result.gradingStatus === "GRADED" ? (
-            <p>
-              Điểm: {result.score} / {result.maxScore} ·{" "}
-              {result.passed ? "Đạt" : "Chưa đạt"}
-            </p>
-          ) : (
-            <p>
-              {result.attemptStatus === "EXPIRED"
-                ? "Lượt làm đã hết hạn."
-                : "Bài đã nộp, chưa có điểm."}
-            </p>
-          )}
-          <button
-            type="button"
-            className="course-action"
-            disabled={pending || quiz.status !== "PUBLISHED"}
-            onClick={() => void start()}
-          >
-            {pending ? "Đang xử lý…" : "Làm lượt mới"}
+      <div className={result && !review ? "quiz-result-layout" : undefined}>
+        {!quiz ? (
+          <button type="button" onClick={() => window.location.reload()}>
+            Tải lại trang
           </button>
-        </div>
-      ) : !attempt ? (
-        <>
-          <p>
-            Thời lượng: {formatQuizDuration(quiz.policy.durationSeconds)} · Điểm
-            đạt: {quiz.policy.passingScorePercent}% · Tối đa{" "}
-            {quiz.policy.maxAttempts} lượt
-          </p>
-          <button
-            type="button"
-            className="course-action"
-            disabled={pending || quiz.status !== "PUBLISHED"}
-            onClick={() => void start()}
-          >
-            {pending ? "Đang xử lý…" : "Bắt đầu Quiz"}
-          </button>
-        </>
-      ) : (
-        <QuizContext.Provider
-          value={{
-            attempt,
-            answers,
-            selectedId,
-            select: (id) => {
-              select(id);
-              persist({ selectedId: id });
-            },
-            choose,
-            remaining,
-            disabled:
-              pending ||
-              blocked ||
-              remaining <= 0 ||
-              attempt.attemptStatus !== "IN_PROGRESS",
-            pending,
-            submit,
-          }}
-        >
-          <div className="quiz-player-content">
-            <header className="quiz-player-header">
-              <div className="quiz-player-heading">
-                <h2 title={quiz.title}>{quiz.title}</h2>
-                {answers.length > 0 && (
-                  <p className="quiz-player-save-status" role="status">
-                    {saved
-                      ? "Đã lưu đáp án"
-                      : blocked
-                        ? "Chưa lưu được đáp án"
-                        : "Đang lưu đáp án…"}
-                  </p>
+        ) : result && !review ? (
+          <div className="quiz-result">
+            <div
+              className={`quiz-result-summary ${result.gradingStatus === "GRADED" ? (result.passed ? "is-passed" : "is-failed") : ""}`}
+              role="status"
+            >
+              {result.gradingStatus === "GRADED" ? (
+                <>
+                  <div
+                    className="quiz-result-ring"
+                    role="img"
+                    aria-label={
+                      resultPercent !== null
+                        ? `Phần trăm điểm: ${scoreFormat.format(resultPercent)}%`
+                        : "Chưa có phần trăm điểm"
+                    }
+                  >
+                    <svg viewBox="0 0 128 128" aria-hidden="true">
+                      <circle
+                        className="quiz-result-ring-track"
+                        cx="64"
+                        cy="64"
+                        r="54"
+                      />
+                      <circle
+                        className="quiz-result-ring-value"
+                        cx="64"
+                        cy="64"
+                        r="54"
+                        pathLength="100"
+                        opacity={
+                          resultPercent !== null && resultPercent > 0 ? 1 : 0
+                        }
+                        strokeDasharray={`${Math.min(100, Math.max(0, resultPercent ?? 0))} 100`}
+                        transform="rotate(-90 64 64)"
+                      />
+                    </svg>
+                    <strong aria-hidden="true">
+                      {resultPercent !== null
+                        ? `${scoreFormat.format(resultPercent)}%`
+                        : "—"}
+                    </strong>
+                  </div>
+                  <div className="quiz-result-info">
+                    <h3>
+                      {result.passed ? (
+                        <CheckCircle2 size={24} aria-hidden="true" />
+                      ) : (
+                        <XCircle size={24} aria-hidden="true" />
+                      )}
+                      {result.passed ? "Đạt yêu cầu" : "Chưa đạt"}
+                    </h3>
+                    <p className="quiz-result-score">
+                      {scoreFormat.format(result.score)}{" "}
+                      <span>/ {scoreFormat.format(result.maxScore)} điểm</span>
+                    </p>
+                    <dl className="quiz-result-metrics">
+                      <div>
+                        <dt>Điểm yêu cầu để đạt</dt>
+                        <dd>
+                          {resultPolicy
+                            ? `${scoreFormat.format(resultPolicy.passingScorePercent)}%`
+                            : "—"}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                </>
+              ) : (
+                <h3>
+                  {result.attemptStatus === "EXPIRED"
+                    ? "Đã hết giờ, đang chờ kết quả"
+                    : "Bài đã nộp, chưa có điểm"}
+                </h3>
+              )}
+              {result.attemptStatus === "EXPIRED" &&
+                result.gradingStatus === "GRADED" && (
+                  <p>Lượt làm kết thúc do hết thời gian.</p>
                 )}
-              </div>
-              <div className="quiz-player-header-actions">
-                <Quiz.Timer />
-                <Quiz.Submit />
-              </div>
-            </header>
-            {remaining <= 0 && (
-              <p className="quiz-player-notice" role="alert">
-                <AlertTriangle size={18} aria-hidden="true" />
-                <span>
-                  Đã hết thời gian làm bài. Không thể sửa đáp án hoặc nộp bài.
-                </span>
-              </p>
-            )}
-            {(blocked ||
-              remaining <= 0 ||
-              attempt.attemptStatus !== "IN_PROGRESS") && (
-              <div className="quiz-player-recovery">
+            </div>
+            {viewedAttempt &&
+              viewedAttempt.assessmentVersion !== assessmentVersion && (
+                <p>
+                  Đang xem kết quả phiên bản Quiz{" "}
+                  {viewedAttempt.assessmentVersion}.
+                </p>
+              )}
+            <div className="quiz-result-actions">
+              {canReview && (
                 <button
                   type="button"
                   className="instructor-secondary-action"
                   disabled={pending}
-                  onClick={() => void sync()}
+                  onClick={() => void openReview()}
                 >
-                  Tải lại bài làm
+                  Xem lại bài làm
                 </button>
-                {blocked && !saved && remaining > 0 && (
-                  <button
-                    type="button"
-                    className="course-action"
-                    disabled={pending}
-                    onClick={() => void sync(true)}
-                  >
-                    Lưu lại đáp án
-                  </button>
+              )}
+              {result.gradingStatus !== "GRADED" && (
+                <button
+                  type="button"
+                  className="instructor-secondary-action"
+                  disabled={pending}
+                  onClick={() => void viewAttempt(result.attemptId)}
+                >
+                  Cập nhật kết quả
+                </button>
+              )}
+              {canStart && (
+                <button
+                  type="button"
+                  className="course-action"
+                  disabled={pending}
+                  onClick={() => void start()}
+                >
+                  Làm lượt mới
+                </button>
+              )}
+              {onReturnToLesson && (
+                <button
+                  type="button"
+                  className="instructor-secondary-action"
+                  disabled={pending}
+                  onClick={onReturnToLesson}
+                >
+                  Quay lại bài học
+                </button>
+              )}
+            </div>
+            {attemptsLeft === 0 && (
+              <p role="status">
+                Bạn đã dùng hết số lượt làm cho phiên bản Quiz này.
+              </p>
+            )}
+            {result.gradingStatus === "GRADED" &&
+              resultPolicy?.reviewPolicy === "NEVER" && (
+                <p>
+                  Giảng viên không cho phép xem lại đáp án và lời giải của lượt
+                  này.
+                </p>
+              )}
+          </div>
+        ) : !displayAttempt ? (
+          <>
+            <p>
+              Thời lượng: {formatQuizDuration(quiz.policy.durationSeconds)} ·
+              Điểm đạt: {quiz.policy.passingScorePercent}% · Tối đa{" "}
+              {quiz.policy.maxAttempts} lượt
+            </p>
+            <button
+              type="button"
+              className="course-action"
+              disabled={pending || !canStart}
+              onClick={() => void start()}
+            >
+              {pending ? "Đang xử lý…" : "Bắt đầu Quiz"}
+            </button>
+          </>
+        ) : (
+          <QuizContext.Provider
+            value={{
+              attempt: displayAttempt,
+              answers: displayAnswers,
+              selectedId,
+              select: (id) => {
+                select(id);
+                if (!review) persist({ selectedId: id });
+              },
+              choose,
+              remaining,
+              disabled:
+                pending ||
+                !!review ||
+                blocked ||
+                remaining <= 0 ||
+                displayAttempt.attemptStatus !== "IN_PROGRESS",
+              pending,
+              submit,
+              review,
+            }}
+          >
+            <div className="quiz-player-content">
+              <header className="quiz-player-header">
+                <div className="quiz-player-heading">
+                  <h2 title={quiz.title}>{quiz.title}</h2>
+                  {review && (
+                    <p className="quiz-player-save-status">
+                      Xem lại bài làm · Chỉ đọc
+                    </p>
+                  )}
+                  {!review && answers.length > 0 && (
+                    <p className="quiz-player-save-status" role="status">
+                      {saved
+                        ? "Đã lưu đáp án"
+                        : blocked
+                          ? "Chưa lưu được đáp án"
+                          : "Đang lưu đáp án…"}
+                    </p>
+                  )}
+                </div>
+                <div className="quiz-player-header-actions">
+                  {review ? (
+                    <button
+                      type="button"
+                      className="instructor-secondary-action"
+                      onClick={() => setReview(null)}
+                    >
+                      Quay lại kết quả
+                    </button>
+                  ) : (
+                    <>
+                      <Quiz.Timer />
+                      <Quiz.Submit />
+                    </>
+                  )}
+                </div>
+              </header>
+              {!review && remaining <= 0 && (
+                <p className="quiz-player-notice" role="alert">
+                  <AlertTriangle size={18} aria-hidden="true" />
+                  <span>
+                    Đã hết thời gian làm bài. Không thể sửa đáp án hoặc nộp bài.
+                  </span>
+                </p>
+              )}
+              {!review &&
+                (blocked ||
+                  remaining <= 0 ||
+                  displayAttempt.attemptStatus !== "IN_PROGRESS") && (
+                  <div className="quiz-player-recovery">
+                    <button
+                      type="button"
+                      className="instructor-secondary-action"
+                      disabled={pending}
+                      onClick={() => void sync()}
+                    >
+                      Tải lại bài làm
+                    </button>
+                    {blocked && !saved && remaining > 0 && (
+                      <button
+                        type="button"
+                        className="course-action"
+                        disabled={pending}
+                        onClick={() => void sync(true)}
+                      >
+                        Lưu lại đáp án
+                      </button>
+                    )}
+                  </div>
+                )}
+              {children}
+            </div>
+          </QuizContext.Provider>
+        )}
+        {quiz && !review && (result || !attempt) && (
+          <section
+            className="quiz-attempt-history"
+            aria-label="Lịch sử lượt làm"
+          >
+            <header className="quiz-attempt-history-heading">
+              <div>
+                <h3>Lịch sử lượt làm</h3>
+                {usedAttempts !== null && (
+                  <p>
+                    Đã sử dụng {usedAttempts}/{quiz.policy.maxAttempts} lượt ở
+                    phiên bản hiện tại
+                  </p>
                 )}
               </div>
+              {attemptsLeft !== null && (
+                <div className="quiz-attempt-remaining">
+                  <strong>{attemptsLeft} lượt</strong>
+                  <span>Còn lại</span>
+                </div>
+              )}
+            </header>
+            {usedAttempts !== null && quiz.policy.maxAttempts > 0 && (
+              <progress
+                className="quiz-attempt-progress"
+                value={usedAttempts}
+                max={quiz.policy.maxAttempts}
+                aria-label={`Đã sử dụng ${usedAttempts} trên ${quiz.policy.maxAttempts} lượt làm`}
+              />
             )}
-            {children}
-          </div>
-        </QuizContext.Provider>
-      )}
+            {historyError && (
+              <p role="alert">
+                {historyError}{" "}
+                <button
+                  type="button"
+                  className="quiz-player-clear"
+                  disabled={pending}
+                  onClick={() => void refreshHistory()}
+                >
+                  Thử lại
+                </button>
+              </p>
+            )}
+            {history && history.length === 0 && <p>Chưa có lượt làm.</p>}
+            {history && history.length > 0 && (
+              <ol className="quiz-attempt-cards">
+                {history.map((row, index) => {
+                  const score =
+                    row.gradingStatus === "GRADED" &&
+                    row.score !== null &&
+                    row.maxScore !== null
+                      ? { value: row.score, total: row.maxScore }
+                      : null;
+                  const percent =
+                    score && score.total > 0
+                      ? (score.value / score.total) * 100
+                      : null;
+                  const viewing = row.attemptId === result?.attemptId;
+                  return (
+                    <li
+                      key={row.attemptId}
+                      className={`quiz-attempt-card${score ? (row.passed ? " is-passed" : " is-failed") : ""}`}
+                      aria-current={viewing ? "true" : undefined}
+                    >
+                      <div className="quiz-attempt-card-main">
+                        <span className="quiz-attempt-icon" aria-hidden="true">
+                          {score ? (
+                            row.passed ? (
+                              <CheckCircle2 size={22} />
+                            ) : (
+                              <XCircle size={22} />
+                            )
+                          ) : (
+                            <Clock3 size={22} />
+                          )}
+                        </span>
+                        <div className="quiz-attempt-details">
+                          <div className="quiz-attempt-title">
+                            <h4>Lượt làm {history.length - index}</h4>
+                          </div>
+                          <time dateTime={row.startedAt}>
+                            {new Date(row.startedAt).toLocaleString("vi-VN", {
+                              timeZone: "Asia/Ho_Chi_Minh",
+                            })}
+                          </time>
+                          {row.assessmentVersion !== assessmentVersion && (
+                            <small>Phiên bản {row.assessmentVersion}</small>
+                          )}
+                        </div>
+                        <div className="quiz-attempt-score">
+                          <p>
+                            {score ? (
+                              <>
+                                <strong>
+                                  {scoreFormat.format(score.value)}
+                                </strong>{" "}
+                                / {scoreFormat.format(score.total)}
+                              </>
+                            ) : (
+                              "—"
+                            )}
+                          </p>
+                          <span>
+                            {score
+                              ? row.passed
+                                ? "Đạt yêu cầu"
+                                : "Chưa đạt"
+                              : row.attemptStatus === "IN_PROGRESS"
+                                ? "Đang làm"
+                                : "Chưa có điểm"}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="quiz-attempt-card-footer">
+                        <span>
+                          {row.attemptStatus === "IN_PROGRESS"
+                            ? "Đang làm"
+                            : row.attemptStatus === "EXPIRED"
+                              ? "Hết giờ"
+                              : "Đã nộp bài"}
+                          {percent !== null &&
+                            ` · ${scoreFormat.format(percent)}% điểm`}
+                        </span>
+                        {(row.attemptStatus !== "IN_PROGRESS" ||
+                          row.assessmentVersion === assessmentVersion) && (
+                          <button
+                            type="button"
+                            className="quiz-attempt-view"
+                            disabled={pending || viewing}
+                            aria-label={`${viewing ? "Đang xem" : row.attemptStatus === "IN_PROGRESS" ? "Tiếp tục" : "Xem kết quả"} lượt làm ${history.length - index}`}
+                            onClick={() => void viewAttempt(row.attemptId)}
+                          >
+                            {viewing
+                              ? "Đang xem"
+                              : row.attemptStatus === "IN_PROGRESS"
+                                ? "Tiếp tục làm"
+                                : "Xem kết quả"}
+                            {!viewing && (
+                              <ChevronRight size={16} aria-hidden="true" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
+        )}
+      </div>
     </section>
   );
 }
@@ -662,7 +1154,7 @@ function QuizTimer() {
 }
 
 function QuizNavigation() {
-  const { attempt, answers, selectedId, select, pending } = useQuiz();
+  const { attempt, answers, selectedId, select, pending, review } = useQuiz();
   const navigation = useRef<HTMLElement>(null);
   return (
     <aside
@@ -707,6 +1199,20 @@ function QuizNavigation() {
         answeredIds={answers
           .filter((row) => row.selectedChoiceIds.length)
           .map((row) => row.questionId)}
+        questionStates={
+          review
+            ? Object.fromEntries(
+                review.questions.map((row) => [
+                  row.questionId,
+                  row.selectedChoiceIds.length === 0
+                    ? "unanswered"
+                    : row.pointsAwarded === row.maxPoints
+                      ? "correct"
+                      : "incorrect",
+                ]),
+              )
+            : undefined
+        }
       />
       <div
         className="quiz-player-navigation-key"
@@ -716,10 +1222,23 @@ function QuizNavigation() {
           <i className="is-current" aria-hidden="true" />
           Đang chọn
         </span>
-        <span>
-          <i className="is-answered" aria-hidden="true" />
-          Đã trả lời
-        </span>
+        {review ? (
+          <>
+            <span>
+              <i className="is-correct" aria-hidden="true" />
+              Đúng
+            </span>
+            <span>
+              <i className="is-incorrect" aria-hidden="true" />
+              Sai
+            </span>
+          </>
+        ) : (
+          <span>
+            <i className="is-answered" aria-hidden="true" />
+            Đã trả lời
+          </span>
+        )}
         <span>
           <i aria-hidden="true" />
           Chưa trả lời
@@ -730,7 +1249,8 @@ function QuizNavigation() {
 }
 
 function QuizQuestion() {
-  const { attempt, answers, selectedId, select, choose, disabled } = useQuiz();
+  const { attempt, answers, selectedId, select, choose, disabled, review } =
+    useQuiz();
   return (
     <div className="quiz-player-questions">
       {attempt.questions.map((question, index) => {
@@ -738,25 +1258,60 @@ function QuizQuestion() {
           answers.find((row) => row.questionId === question.id)
             ?.selectedChoiceIds ?? [];
         const titleId = `quiz-${attempt.attemptId}-${question.id}-title`;
+        const reviewed = review?.questions.find(
+          (row) => row.questionId === question.id,
+        );
+        const state = reviewed
+          ? selected.length === 0
+            ? "unanswered"
+            : reviewed.pointsAwarded === reviewed.maxPoints
+              ? "correct"
+              : "incorrect"
+          : undefined;
         return (
           <section
             key={question.id}
             className="quiz-player-question"
             data-question-id={question.id}
             data-current={selectedId === question.id}
+            data-review-state={state}
             tabIndex={-1}
             aria-labelledby={titleId}
             onFocusCapture={() => select(question.id)}
           >
             <header>
               <h3 id={titleId}>Câu {String(index + 1).padStart(2, "0")}</h3>
-              <span>{question.points} điểm</span>
+              <span>
+                {reviewed
+                  ? `${scoreFormat.format(reviewed.pointsAwarded)} / ${scoreFormat.format(reviewed.maxPoints)}`
+                  : question.points}{" "}
+                điểm
+              </span>
             </header>
             <p className="quiz-player-prompt">{question.prompt}</p>
+            {reviewed && (
+              <p className="quiz-review-question-status">
+                {state === "correct"
+                  ? "Đúng"
+                  : state === "incorrect"
+                    ? "Sai"
+                    : "Chưa trả lời"}
+              </p>
+            )}
             <fieldset disabled={disabled}>
               <legend className="sr-only">Các phương án câu {index + 1}</legend>
               {question.choices.map((choice) => (
-                <label key={choice.id} className="quiz-player-choice">
+                <label
+                  key={choice.id}
+                  className="quiz-player-choice"
+                  data-correct={reviewed?.correctChoiceIds.includes(choice.id)}
+                  data-incorrect={
+                    reviewed
+                      ? selected.includes(choice.id) &&
+                        !reviewed.correctChoiceIds.includes(choice.id)
+                      : undefined
+                  }
+                >
                   <input
                     type={
                       question.type === "SINGLE_CHOICE" ? "radio" : "checkbox"
@@ -768,9 +1323,22 @@ function QuizQuestion() {
                     }
                   />
                   <span>{choice.text}</span>
+                  {reviewed &&
+                    (selected.includes(choice.id) ||
+                      reviewed.correctChoiceIds.includes(choice.id)) && (
+                      <small className="quiz-review-choice-label">
+                        {reviewed.correctChoiceIds.includes(choice.id)
+                          ? "Đáp án đúng"
+                          : "Bạn đã chọn"}
+                        {reviewed.correctChoiceIds.includes(choice.id) &&
+                        selected.includes(choice.id)
+                          ? " · Bạn đã chọn"
+                          : ""}
+                      </small>
+                    )}
                 </label>
               ))}
-              {selected.length > 0 && (
+              {!review && selected.length > 0 && (
                 <button
                   type="button"
                   className="quiz-player-clear"
@@ -782,6 +1350,12 @@ function QuizQuestion() {
                 </button>
               )}
             </fieldset>
+            {reviewed?.explanation && (
+              <div className="quiz-review-explanation">
+                <strong>Lời giải</strong>
+                <p>{reviewed.explanation}</p>
+              </div>
+            )}
           </section>
         );
       })}
@@ -814,6 +1388,7 @@ export function QuizPlayer(props: {
   quizId: string;
   assessmentVersion: number;
   onSubmitted?: () => void;
+  onReturnToLesson?: () => void;
 }) {
   const { user, loading } = useAuth();
   useEffect(() => {

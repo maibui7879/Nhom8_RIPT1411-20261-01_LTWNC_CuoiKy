@@ -107,6 +107,12 @@ export function CoursePlayer({
     .filter((chapter) => !chapter.locked)
     .flatMap((chapter) => chapter.lessons.flatMap((lesson) => lesson.items));
   const index = available.findIndex((entry) => entry.id === item?.id);
+  const lessonItem =
+    chapters
+      .flatMap((chapter) => chapter.lessons)
+      .find((lesson) => lesson.id === item?.lessonId)
+      ?.items.find((entry) => entry.type !== "QUIZ") ??
+    available.find((entry) => entry.type !== "QUIZ");
   async function complete(lesson = false) {
     if (!item || pending || instructor || !progress) return;
     setPending(true);
@@ -339,6 +345,7 @@ export function CoursePlayer({
                   <DetailModal
                     title="Quiz cuối chương"
                     dialogClassName="quiz-player-modal"
+                    onClose={() => router.refresh()}
                     triggerClassName="course-action"
                     trigger={
                       <>
@@ -347,13 +354,17 @@ export function CoursePlayer({
                       </>
                     }
                   >
-                    <QuizPlayer
-                      quizId={chapter.endSectionQuiz.quizId}
-                      assessmentVersion={
-                        chapter.endSectionQuiz.assessmentVersion
-                      }
-                      onSubmitted={() => router.refresh()}
-                    />
+                    {(close) =>
+                      chapter.endSectionQuiz ? (
+                        <QuizPlayer
+                          quizId={chapter.endSectionQuiz.quizId}
+                          assessmentVersion={
+                            chapter.endSectionQuiz.assessmentVersion
+                          }
+                          onReturnToLesson={close}
+                        />
+                      ) : null
+                    }
                   </DetailModal>
                 )}
               </details>
@@ -501,7 +512,11 @@ export function CoursePlayer({
                       key={item.id}
                       quizId={item.quizId}
                       assessmentVersion={item.assessmentVersion}
-                      onSubmitted={() => router.refresh()}
+                      onReturnToLesson={
+                        lessonItem
+                          ? () => router.push(itemHref(lessonItem.id))
+                          : undefined
+                      }
                     />
                   ) : null}
                   {!instructor && (

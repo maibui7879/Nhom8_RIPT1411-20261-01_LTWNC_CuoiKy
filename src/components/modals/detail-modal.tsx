@@ -70,17 +70,23 @@ export function DetailModal({
   triggerClassName,
   onOpen,
   dialogClassName,
+  onClose,
 }: {
   title: string;
   subtitle?: string;
   trigger: ReactNode;
-  children: ReactNode;
+  children: ReactNode | ((close: () => void) => ReactNode);
   triggerClassName?: string;
   onOpen?: () => void;
   dialogClassName?: string;
+  onClose?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  function close() {
+    setOpen(false);
+    onClose?.();
+  }
   return (
     <>
       <button
@@ -101,10 +107,10 @@ export function DetailModal({
           id={id}
           title={title}
           subtitle={subtitle}
-          onClose={() => setOpen(false)}
+          onClose={close}
           dialogClassName={dialogClassName}
         >
-          {children}
+          {typeof children === "function" ? children(close) : children}
         </DetailDialog>
       )}
     </>
