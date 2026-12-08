@@ -2138,3 +2138,22 @@ Bằng chứng nằm ngoài repo tại `D:/lms/learning-fe-checks/2026-12-08/lea
 Các thời gian readyMs của smoke test là lúc đợi điều kiện kiểm tra dữ liệu,
 không phải chỉ số Lighthouse hay thời điểm bắt đầu hiện trang. Không chạy lại
 Lighthouse đủ 9 lượt trong lần gộp này; số đo hai vòng trước vẫn giữ nguyên.
+
+
+## 09/12/2026 - Đồng bộ Learning với main, xử lý xung đột
+
+Đã merge main `94c1be7` vào Learning. Git không có xung đột nội dung ở FE;
+nhận các cập nhật main về xuất bảng điểm CSV, AbortSignal lấy điểm Quiz,
+phân trang và vị trí Quiz, đồng thời giữ tối ưu PRG-05/INS-09/CERT-02 đã làm.
+Không thay env hoặc thêm file AI agent.
+
+Kiểm tra sau merge: 168 test thuộc Learning, vị trí Quiz và hook phân trang đạt;
+2 test được đánh dấu skipped từ trước. Lint toàn FE, production build đạt.
+Ba màn chạy với backend thật không HTTP/JavaScript error, Gợi ý trả 200.
+PDF worker và renderer dự phòng đều hiện đúng tiếng Việt, giải mã cùng QR.
+Xuất tiến độ CSV đủ 105 dòng/105 học viên/12 cột. Xuất bảng điểm CSV có
+205 dòng/105 học viên/17 cột, do một học viên có thể có nhiều kết quả Quiz.
+
+Bằng chứng: `D:/lms/learning-fe-checks/2026-12-08/main-conflict/`.
+Bản production kiểm tra chạy cổng 5176; không đo lại Lighthouse trong lượt này.
+Các thay đổi local chưa commit của chủ dự án được giữ ngoài commit merge.
