@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   useEffect,
@@ -40,6 +39,7 @@ import { usersApi } from "@/features/users/api";
 import { useAuthStore } from "@/store/auth-store";
 import { toast } from "@/components/shared/toast";
 import { useAlertModal } from "@/components/modals/alert-modal";
+import { UserAvatar } from "./user-avatar";
 
 type RouteClickHandler = (
   event: MouseEvent<HTMLAnchorElement>,
@@ -189,20 +189,7 @@ export function AccountMenu({
           <span>{roleLabels[user.role]}</span>
         </span>
 
-        <span className="shell-avatar overflow-hidden" aria-hidden="true">
-          {user.avatarUrl ? (
-            <Image
-              src={user.avatarUrl}
-              alt={name}
-              width={40}
-              height={40}
-              unoptimized
-              className="shell-avatar object-cover"
-            />
-          ) : (
-            name.charAt(0).toUpperCase()
-          )}
-        </span>
+        <UserAvatar name={name} avatarUrl={user.avatarUrl} />
 
         <ChevronDown size={14} aria-hidden="true" />
       </summary>
