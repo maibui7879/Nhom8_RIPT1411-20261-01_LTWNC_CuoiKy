@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Lexend } from "next/font/google";
 import "./globals.css";
 import "./styles/foundation.css";
+import "./workspace.css";
 import "./density.css";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { Toaster } from "@/components/shared/toast";
