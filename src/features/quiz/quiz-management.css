@@ -41,10 +41,12 @@
 .my-quizzes-search > svg {
   position: absolute;
   left: 12px;
-  top: 14px;
+  top: 50%;
+  transform: translateY(-50%);
   color: #6d7f95;
+  pointer-events: none;
 }
-.my-quizzes-search input {
+.quiz-field.my-quizzes-search input {
   padding-left: 38px;
 }
 .my-quizzes-list {
@@ -1764,6 +1766,7 @@
   list-style: none;
 }
 .quiz-attempt-card {
+  position: relative;
   display: grid;
   gap: 12px;
   padding: 14px;
@@ -1772,8 +1775,16 @@
   background: #fff;
 }
 .quiz-attempt-card[aria-current="true"] {
-  border-color: #7dbac7;
+  border-color: #007f99;
   background: #f7fbfc;
+  box-shadow: 0 0 0 1px #007f99;
+}
+.quiz-attempt-card:has(.quiz-attempt-view:enabled):hover {
+  border-color: #007f99;
+}
+.quiz-attempt-card:has(.quiz-attempt-view:focus-visible) {
+  outline: 2px solid #007f99;
+  outline-offset: 3px;
 }
 .quiz-attempt-card-main {
   display: grid;
@@ -1840,6 +1851,15 @@
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+.quiz-attempt-view::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  content: "";
+}
+.quiz-attempt-view:enabled::after {
+  cursor: pointer;
 }
 @media (max-width: 640px) {
   .quiz-attempt-history-heading {
