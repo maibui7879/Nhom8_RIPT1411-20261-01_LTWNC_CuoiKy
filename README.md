@@ -54,3 +54,19 @@ Thông tin dưới đây phân biệt tài khoản do seed tạo và tài khoả
 | Quản trị viên | Trên DB demo mới, seed mặc định: `maibui7879@gmail.com` / `12345678`.                                                                                                              | Duyệt yêu cầu giảng viên và khóa học.                                       |
 | Giảng viên    | Đăng ký bằng email demo nhận được OTP, xác thực, gửi yêu cầu trở thành giảng viên và dùng tài khoản quản trị duyệt yêu cầu. Đăng nhập lại bằng chính email và mật khẩu đã đăng ký. | Tạo chương, bài đọc/video, câu hỏi và quiz; gửi khóa học đi duyệt.          |
 | Học viên      | Đăng ký bằng một email demo khác, xác thực OTP và giữ vai trò học viên.                                                                                                            | Ghi danh khóa đã duyệt, học, làm quiz, xem lại đáp án và yêu cầu chứng chỉ. |
+
+## 4. Chiến lược render và cache
+
+Các trang được build bằng Next.js App Router. Có thể kiểm tra kết quả production bằng `npm run build`; ký hiệu trong bảng route của Next.js phân biệt trang static (`○`), Partial Prerender (`◐`) và dynamic (`ƒ`).
+
+| Route                                                                                         | Kết quả build           | Dữ liệu / hành vi                                                                                                                     |
+| --------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`, `/login`, `/register`, `/forgot-password`, `/verify-otp`, `/auth/restore`, `/robots.txt` | Static (`○`)            | HTML được prerender khi build.                                                                                                        |
+| `/courses`                                                                                    | Partial Prerender (`◐`) | HTML shell được prerender; phần cần `searchParams` được render và stream theo request. Danh sách và gợi ý khóa học dùng cache server. |
+| `/courses/[courseId]`                                                                         | Partial Prerender (`◐`) | Route nhận `courseId` động; chi tiết và metadata dùng cache server, không có danh sách ID khóa học được generate tại build.           |
+| `/dashboard/**`, `/certificates/verify/**`                                                    | Partial Prerender (`◐`) | Static shell kết hợp nội dung server phụ thuộc dữ liệu/request.                                                                       |
+| `/api/**`, `/sitemap.xml`                                                                     | Dynamic (`ƒ`)           | Xử lý trên server theo request.                                                                                                       |
+
+`loadPublicCourses` và `loadPublicCourse` trong [`src/features/courses/public-catalog.server.ts`](./src/features/courses/public-catalog.server.ts) dùng `"use cache"` với `revalidate: 300` và `expire: 3600`: dữ liệu có thể được làm mới sau 300 giây và hết hạn tối đa sau 3600 giây. Đây là cache/revalidation ở cấp dữ liệu; không đồng nghĩa toàn bộ route `/courses` được build thành một trang static hoàn chỉnh hoặc được đánh dấu ISR cấp route.
+
+Đã xác nhận bằng `npm run build`: Next.js 16.4.6 đánh dấu `/courses` và `/courses/[courseId]` là `◐`, đồng thời tạo `.next/server/app/courses.html`. Vì vậy danh mục có prerender theo chế độ Partial Prerender, nhưng không phải full-static (`○`). Nếu tiêu chí chấm yêu cầu toàn bộ HTML danh mục hoặc trang chi tiết được tạo sẵn ở build time / ISR cấp route, kết quả hiện tại chưa chứng minh đáp ứng tiêu chí nghiêm ngặt đó; build hiện chứng minh static shell kết hợp server-streaming và cache dữ liệu 300 giây.

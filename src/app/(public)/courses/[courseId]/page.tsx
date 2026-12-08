@@ -1,13 +1,28 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, BookOpen, Globe2, Layers, LogIn } from "lucide-react";
 import { CourseContent } from "@/components/courses/course-content";
 import { CourseCover } from "@/components/courses/course-cover";
 import { CourseInstructor } from "@/components/courses/course-instructor";
-import { loadPublicCourse } from "@/features/courses/public-catalog.server";
+import {
+  loadPublicCourse,
+  loadPublicCourses,
+} from "@/features/courses/public-catalog.server";
 import { ApiClientError } from "@/lib/api-client";
 import { loginForCourse, paths } from "@/route/paths";
+
+export const ensureStatic = "navigation";
+
+export async function generateStaticParams() {
+  const params: { courseId: string }[] = [];
+  for (let page = 1; ; page++) {
+    const courses = await loadPublicCourses({ page, limit: 50 });
+    params.push(...courses.items.map(({ id }) => ({ courseId: id })));
+    if (page * courses.limit >= courses.total) return params;
+  }
+}
 
 async function getCourse(courseId: string) {
   try {
@@ -42,7 +57,13 @@ export default async function PublicCourseDetailPage({
 }: {
   params: Promise<{ courseId: string }>;
 }) {
-  const course = await getCourse((await params).courseId);
+  return <PublicCourseDetail courseId={(await params).courseId} />;
+}
+
+async function PublicCourseDetail({ courseId }: { courseId: string }) {
+  "use cache";
+  cacheLife({ revalidate: 300, expire: 3600 });
+  const course = await getCourse(courseId);
   const categories = course.category ?? [];
 
   return (

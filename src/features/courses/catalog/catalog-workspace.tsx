@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { paths } from "@/route/paths";
 import {
   QueryClient,
   QueryClientProvider,
@@ -28,6 +28,28 @@ type Props = {
 const key = (basePath: string, query: CourseQuery) =>
   ["course-catalog", basePath, query] as const;
 
+const subscribeToHydration = () => () => {};
+
+export function PublicCatalogWorkspace(props: Props) {
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
+  if (hydrated)
+    return <CatalogWorkspace {...props} courseHref={paths.publicCourse} />;
+  return (
+    <CatalogView
+      courses={props.initialData}
+      recommendations={props.initialRecommendations}
+      query={props.initialQuery}
+      basePath={props.basePath}
+      headingLevel={props.headingLevel}
+      courseHref={paths.publicCourse}
+    />
+  );
+}
+
 export function CatalogWorkspace(props: Props) {
   const [client] = useState(
     () =>
@@ -49,6 +71,15 @@ export function CatalogWorkspace(props: Props) {
   );
 }
 
+function subscribeToSearch(notify: () => void) {
+  window.addEventListener("popstate", notify);
+  window.addEventListener("catalog:navigate", notify);
+  return () => {
+    window.removeEventListener("popstate", notify);
+    window.removeEventListener("catalog:navigate", notify);
+  };
+}
+
 function Workspace({
   initialData,
   initialRecommendations,
@@ -58,8 +89,15 @@ function Workspace({
   headingLevel,
   courseHref,
 }: Props) {
-  const search = useSearchParams();
-  const query = getCatalogQuery(Object.fromEntries(search.entries()));
+  const search = useSyncExternalStore(
+    subscribeToSearch,
+    () => window.location.search,
+    () => null,
+  );
+  const query =
+    search === null
+      ? initialQuery
+      : getCatalogQuery(Object.fromEntries(new URLSearchParams(search)));
   const client = useQueryClient();
   const sameInitialQuery =
     JSON.stringify(query) === JSON.stringify(initialQuery);
@@ -91,6 +129,7 @@ function Workspace({
 
   function navigate(href: string) {
     window.history.pushState(null, "", href);
+    window.dispatchEvent(new Event("catalog:navigate"));
     // Submitting the same search again is an explicit request to update that result.
     const url = new URL(href, window.location.origin);
     const next = getCatalogQuery(

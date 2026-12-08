@@ -9,7 +9,7 @@ export async function loadPublicCourses(query: CourseQuery) {
   cacheLife({ revalidate: 300, expire: 3600 });
   const response = await apiRequest<ApiResponse<PageData<Course>>>(
     "/api/v1/courses",
-    { query, cache: "force-cache" },
+    { query },
   );
   return response.data;
 }
@@ -19,7 +19,6 @@ export async function loadPublicCourse(courseId: string) {
   cacheLife({ revalidate: 300, expire: 3600 });
   const response = await apiRequest<ApiResponse<Course>>(
     `/api/v1/courses/${encodeURIComponent(courseId)}`,
-    { cache: "force-cache" },
   );
   return response.data;
 }
