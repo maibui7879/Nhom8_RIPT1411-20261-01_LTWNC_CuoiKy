@@ -8,7 +8,6 @@ export function CertificatePdfPreview({ pdf }: { pdf: Blob }) {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [description, setDescription] = useState("");
-  const [ratio, setRatio] = useState<number>();
   useEffect(() => {
     let cancelled = false;
     let document: PDFDocumentLoadingTask | undefined;
@@ -27,10 +26,13 @@ export function CertificatePdfPreview({ pdf }: { pdf: Blob }) {
           throw new Error("Unexpected certificate pages");
         const page = await parsed.getPage(1);
         if (cancelled || !canvas.current) return;
+        const width = canvas.current.parentElement?.clientWidth || 600;
+        const density = Math.min(window.devicePixelRatio || 1, 2);
         const viewport = page.getViewport({
-          scale: 1600 / page.getViewport({ scale: 1 }).width,
+          scale:
+            Math.min(1600, Math.ceil(width * density)) /
+            page.getViewport({ scale: 1 }).width,
         });
-        setRatio(viewport.width / viewport.height);
         canvas.current.width = Math.ceil(viewport.width);
         canvas.current.height = Math.ceil(viewport.height);
         render = page.render({ canvas: canvas.current, viewport });
@@ -53,11 +55,7 @@ export function CertificatePdfPreview({ pdf }: { pdf: Blob }) {
     };
   }, [pdf]);
   return (
-    <div
-      className="certificates-pdf-viewer"
-      style={{ aspectRatio: ready ? ratio : undefined }}
-      aria-busy={!ready && !failed}
-    >
+    <div className="certificates-pdf-viewer" aria-busy={!ready && !failed}>
       {failed ? (
         <p role="alert">
           Chưa hiển thị được bản xem trước. Bạn có thể tải PDF hoặc mở bản lớn ở

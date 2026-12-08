@@ -24,14 +24,14 @@ function PdfContent() {
 
   if (!state)
     return (
-      <div className="certificates-pdf-placeholder">
+      <div className="certificates-pdf-placeholder certificates-pdf-frame">
         <FileText size={28} aria-hidden="true" />
         <CertificateLoading>Đang tải bản PDF của chứng chỉ…</CertificateLoading>
       </div>
     );
   if ("error" in state)
     return (
-      <div className="certificates-pdf-placeholder">
+      <div className="certificates-pdf-placeholder certificates-pdf-frame">
         <CertificateError error={state.error} retry={retry} />
       </div>
     );
