@@ -63,18 +63,22 @@ export function QuestionFormFields({
     >
       <fieldset disabled={disabled}>
         <legend>{initial ? "Sửa câu hỏi" : "Thêm câu hỏi"}</legend>
-        <label htmlFor={`${prefix}-type`}>Loại câu hỏi</label>
-        <select
-          id={`${prefix}-type`}
-          value={type}
-          onChange={(event) => {
-            form.changeType(event.target.value as typeof type);
-          }}
-        >
-          <option value="SINGLE_CHOICE">Một đáp án đúng</option>
-          <option value="MULTIPLE_CHOICE">Nhiều đáp án đúng</option>
-        </select>
-        <label htmlFor={`${prefix}-prompt`}>Nội dung câu hỏi</label>
+        <div className="quiz-question-heading">
+          <label htmlFor={`${prefix}-prompt`}>Nội dung câu hỏi</label>
+          <label className="sr-only" htmlFor={`${prefix}-type`}>
+            Loại câu hỏi
+          </label>
+          <select
+            id={`${prefix}-type`}
+            value={type}
+            onChange={(event) => {
+              form.changeType(event.target.value as typeof type);
+            }}
+          >
+            <option value="SINGLE_CHOICE">Một đáp án đúng</option>
+            <option value="MULTIPLE_CHOICE">Nhiều đáp án đúng</option>
+          </select>
+        </div>
         <textarea
           id={`${prefix}-prompt`}
           required

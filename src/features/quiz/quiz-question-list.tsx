@@ -27,16 +27,6 @@ export function QuizQuestionList({
   const readOnly = disabled || !state.canWrite;
   return (
     <div className="quiz-questions-workspace">
-      <div className="quiz-questions-toolbar">
-        <button
-          type="button"
-          className="course-action"
-          disabled={readOnly}
-          onClick={() => void state.choose("new")}
-        >
-          <Plus size={16} aria-hidden="true" /> Thêm câu hỏi mới
-        </button>
-      </div>
       <aside className="quiz-questions-sidebar" aria-label="Danh sách câu hỏi">
         <h2>
           Danh sách câu hỏi{typeof total === "number" ? ` (${total})` : ""}
@@ -53,20 +43,28 @@ export function QuizQuestionList({
         ) : (
           rows && (
             <>
-              {rows.length === 0 ? (
-                <p role="status">Quiz chưa có câu hỏi.</p>
-              ) : (
-                <QuestionNavigation
-                  questions={rows.slice((page - 1) * 20, page * 20)}
-                  offset={(page - 1) * 20}
-                  selectedId={selected?.id}
-                  disabled={state.pending || disabled}
-                  onSelect={(id) => {
-                    const question = rows.find((row) => row.id === id);
-                    if (question) void state.choose(question);
-                  }}
-                />
-              )}
+              {rows.length === 0 && <p role="status">Quiz chưa có câu hỏi.</p>}
+              <QuestionNavigation
+                questions={rows.slice((page - 1) * 20, page * 20)}
+                offset={(page - 1) * 20}
+                selectedId={selected?.id}
+                disabled={state.pending || disabled}
+                onSelect={(id) => {
+                  const question = rows.find((row) => row.id === id);
+                  if (question) void state.choose(question);
+                }}
+              >
+                <button
+                  type="button"
+                  className="quiz-question-add"
+                  aria-label="Thêm câu hỏi mới"
+                  aria-pressed={state.selection === "new"}
+                  disabled={readOnly}
+                  onClick={() => void state.choose("new")}
+                >
+                  <Plus size={20} aria-hidden="true" />
+                </button>
+              </QuestionNavigation>
               {(total ?? 0) > 20 && (
                 <nav
                   className="quiz-course-pages"

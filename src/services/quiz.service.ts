@@ -7,6 +7,7 @@ import type {
   AttemptQuery,
   SaveAnswersRequest,
   SubmitAttemptRequest,
+  QuizAttemptSummaryData,
 } from "@/lib/contracts/quiz";
 import type { PageQuery } from "@/lib/contracts/pagination";
 import { unwrapApiResponse } from "./api-result";
@@ -47,6 +48,18 @@ export const quizService = {
   listMyAttempts(query: AttemptQuery) {
     return unwrapApiResponse(quizApi.listMyAttempts(query));
   },
+  async loadMyAttempts(quizId: string) {
+    const items: QuizAttemptSummaryData[] = [];
+    for (let page = 1; ; page++) {
+      const { data } = await quizApi.listMyAttempts({
+        quizId,
+        page,
+        limit: 100,
+      });
+      items.push(...data.items);
+      if (page * data.limit >= data.total) return items;
+    }
+  },
   saveAnswers(attemptId: string, body: SaveAnswersRequest) {
     return unwrapApiResponse(quizApi.saveAnswers(attemptId, body));
   },
@@ -55,5 +68,8 @@ export const quizService = {
   },
   getResult(attemptId: string) {
     return unwrapApiResponse(quizApi.getResult(attemptId));
+  },
+  getReview(attemptId: string) {
+    return unwrapApiResponse(quizApi.getReview(attemptId));
   },
 };

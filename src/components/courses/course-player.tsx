@@ -3,7 +3,7 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   BookOpen,
   CheckCircle2,
@@ -14,9 +14,10 @@ import {
   LockKeyhole,
   PlayCircle,
   ClipboardCheck,
+  MessageSquare,
   Pencil,
+  PanelRightClose,
   PanelRightOpen,
-  X,
 } from "lucide-react";
 import { CourseContent, safeMediaUrl } from "./course-content";
 import { CoursePatchNotices } from "./course-patch-notices";
@@ -25,7 +26,6 @@ import { DetailModal } from "@/components/modals/detail-modal";
 import { learningService } from "@/services/learning.service";
 import { paths } from "@/route/paths";
 import type {
-  ChapterAccessReason,
   CourseProgress,
   LearningItem,
   LearningResume,
@@ -45,7 +45,6 @@ interface ChapterTree {
   title: string;
   locked: boolean;
   completed: boolean;
-  lockReason?: ChapterAccessReason | null;
   endSectionQuiz?: SectionEndQuizRef | null;
   lessons: {
     id: string;
@@ -62,7 +61,6 @@ const icons = { VIDEO: PlayCircle, READING: FileText, QUIZ: ClipboardCheck };
 
 export function CoursePlayer({
   courseId,
-  courseInstructorId,
   title,
   chapters,
   progress,
@@ -73,7 +71,8 @@ export function CoursePlayer({
   instructor = false,
 }: {
   courseId: string;
-  courseInstructorId: string;
+  /** Kept for compatibility with course pages that pass instructor context. */
+  courseInstructorId?: string;
   title: string;
   chapters: ChapterTree[];
   progress: CourseProgress | null;
@@ -89,65 +88,8 @@ export function CoursePlayer({
 }) {
   const router = useRouter();
   const [menu, setMenu] = useState(false);
-  const curriculum = useRef<HTMLElement>(null);
-  const curriculumTrigger = useRef<HTMLButtonElement>(null);
-  const curriculumTitle = useId();
-  useEffect(() => {
-    if (!menu) return;
-    const panel = curriculum.current;
-    const trigger = curriculumTrigger.current;
-    const media = window.matchMedia("(max-width: 767px)");
-    if (!panel || !media.matches) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const background = [
-      document.querySelector(".course-learning-header"),
-      document.getElementById("learning-content"),
-    ].filter((node): node is HTMLElement => node instanceof HTMLElement);
-    const previousInert = background.map((node) => node.inert);
-    background.forEach((node) => {
-      node.inert = true;
-    });
-    panel
-      .querySelector<HTMLButtonElement>(".learning-curriculum-close")
-      ?.focus();
-    const close = () => setMenu(false);
-    const keydown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        close();
-      }
-      if (event.key !== "Tab") return;
-      const elements = Array.from(
-        panel.querySelectorAll<HTMLElement>(
-          'a[href], button:not(:disabled), summary, [tabindex="0"]',
-        ),
-      ).filter((node) => node.getClientRects().length > 0);
-      const first = elements[0];
-      const last = elements[elements.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last?.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first?.focus();
-      }
-    };
-    panel.addEventListener("keydown", keydown);
-    media.addEventListener("change", close);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      background.forEach((node, index) => {
-        node.inert = previousInert[index];
-      });
-      panel.removeEventListener("keydown", keydown);
-      media.removeEventListener("change", close);
-      trigger?.focus();
-    };
-  }, [menu]);
   const [discussionOpen, setDiscussionOpen] = useState(true);
   const discussionId = useId();
-  const discussionTrigger = useRef<HTMLButtonElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resumeMessage, setResumeMessage] = useState<string | null>(null);
@@ -167,27 +109,12 @@ export function CoursePlayer({
     .filter((chapter) => !chapter.locked)
     .flatMap((chapter) => chapter.lessons.flatMap((lesson) => lesson.items));
   const index = available.findIndex((entry) => entry.id === item?.id);
-  const currentLesson = chapters
-    .flatMap((chapter) => chapter.lessons)
-    .find((lesson) => lesson.id === item?.lessonId);
-  const requiredItems =
-    currentLesson?.items.filter((entry) => entry.required) ?? [];
-  const missingItems = requiredItems.filter(
-    (entry) =>
-      !lessonProgress?.items.some(
-        (row) => row.learningItemId === entry.id && row.status === "COMPLETED",
-      ),
-  );
-  const singleVideo =
-    currentLesson?.items.filter((entry) => entry.type === "VIDEO").length === 1;
-  const lockMessages: Record<ChapterAccessReason, string> = {
-    ENROLLMENT_REQUIRED: "Bạn cần nhập học để học chương này.",
-    COURSE_NOT_PUBLISHED: "Khóa học chưa được xuất bản.",
-    PREVIOUS_CHAPTER_NOT_COMPLETED:
-      "Hoàn thành các bài học và điều kiện kiểm tra của chương trước để mở chương này.",
-    PREREQUISITE_NOT_COMPLETED:
-      "Bạn chưa hoàn thành điều kiện tiên quyết của chương này.",
-  };
+  const lessonItem =
+    chapters
+      .flatMap((chapter) => chapter.lessons)
+      .find((lesson) => lesson.id === item?.lessonId)
+      ?.items.find((entry) => entry.type !== "QUIZ") ??
+    available.find((entry) => entry.type !== "QUIZ");
   async function complete(lesson = false) {
     if (!item || pending || instructor || !progress) return;
     setPending(true);
@@ -309,8 +236,6 @@ export function CoursePlayer({
         <button
           type="button"
           className="course-curriculum-toggle"
-          ref={curriculumTrigger}
-          aria-haspopup="dialog"
           aria-expanded={menu}
           aria-controls="learning-curriculum"
           onClick={() => setMenu(!menu)}
@@ -320,39 +245,42 @@ export function CoursePlayer({
         </button>
       </header>
       <div className="course-learning-grid">
-        {menu && (
-          <button
-            type="button"
-            className="learning-curriculum-backdrop"
-            aria-label="Đóng giáo trình"
-            tabIndex={-1}
-            onClick={() => setMenu(false)}
-          />
-        )}
         <aside
-          ref={curriculum}
-          role={menu ? "dialog" : undefined}
-          aria-modal={menu ? true : undefined}
-          aria-labelledby={curriculumTitle}
           id="learning-curriculum"
           className={`learning-curriculum ${menu ? "is-open" : ""}`}
         >
           <div className="learning-progress">
-            <h2 id={curriculumTitle}>Nội dung khóa học</h2>
-            <button
-              type="button"
-              className="learning-curriculum-close"
-              aria-label="Đóng giáo trình"
-              onClick={() => setMenu(false)}
-            >
-              <X size={20} aria-hidden="true" />
-            </button>
+            <h2>Nội dung khóa học</h2>
           </div>
-          <CoursePatchNotices
-            key={courseId}
-            courseId={courseId}
-            variant="sidebar"
-          />
+          {!instructor && (
+            <>
+              <CoursePatchNotices
+                key={courseId}
+                courseId={courseId}
+                variant="sidebar"
+              />
+              <DetailModal
+                title="Thảo luận khóa học"
+                dialogClassName="discussion-modal"
+                triggerClassName="learning-updates-trigger"
+                trigger={
+                  <>
+                    <MessageSquare size={18} aria-hidden="true" />
+                    <span>Thảo luận khóa học</span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </>
+                }
+              >
+                <CourseDiscussions
+                  key={courseId}
+                  courseId={courseId}
+                  view={instructor ? "MANAGEMENT" : "LEARNING"}
+                  title="Tất cả thảo luận"
+                  chapters={chapters}
+                />
+              </DetailModal>
+            </>
+          )}
           <nav aria-label="Giáo trình khóa học">
             {chapters.map((chapter, i) => (
               <details
@@ -371,38 +299,18 @@ export function CoursePlayer({
                   ) : (
                     <BookOpen size={16} aria-hidden="true" />
                   )}
-                  <span
-                    className="learning-sidebar-title"
-                    title={chapter.title}
-                  >
-                    <small className="learning-chapter-number">
-                      Chương {i + 1}
-                    </small>
-                    {chapter.title.replace(
-                      /^\s*Chương\s+\d+\s*[:.\-–]?\s*/i,
-                      "",
-                    )}
+                  <span>
+                    Chương {i + 1}: {chapter.title}
                   </span>
-                  <ChevronRight
-                    className="learning-chapter-chevron"
-                    size={14}
-                    aria-hidden="true"
-                  />
                 </summary>
                 {chapter.locked ? (
                   <p className="learning-locked-note">
-                    {chapter.lockReason
-                      ? lockMessages[chapter.lockReason]
-                      : "Chương chưa đủ điều kiện mở. Kiểm tra tiến độ học tập của khóa học."}
+                    Chương đang bị khóa theo điều kiện học tập của khóa học.
                   </p>
                 ) : (
                   chapter.lessons.map((lesson) => (
                     <div key={lesson.id} className="learning-tree-lesson">
-                      <h3 title={lesson.title}>
-                        <span className="learning-sidebar-title">
-                          {lesson.title}
-                        </span>
-                      </h3>
+                      <h3>{lesson.title}</h3>
                       <ul>
                         {lesson.items.map((entry) => {
                           const Icon = icons[entry.type];
@@ -416,12 +324,7 @@ export function CoursePlayer({
                                 onClick={() => setMenu(false)}
                               >
                                 <Icon size={16} aria-hidden="true" />
-                                <span
-                                  className="learning-sidebar-title"
-                                  title={entry.title}
-                                >
-                                  {entry.title}
-                                </span>
+                                <span>{entry.title}</span>
                                 {lessonProgress?.items.some(
                                   (row) =>
                                     row.learningItemId === entry.id &&
@@ -444,6 +347,7 @@ export function CoursePlayer({
                   <DetailModal
                     title="Quiz cuối chương"
                     dialogClassName="quiz-player-modal"
+                    onClose={() => router.refresh()}
                     triggerClassName="course-action"
                     trigger={
                       <>
@@ -452,13 +356,17 @@ export function CoursePlayer({
                       </>
                     }
                   >
-                    <QuizPlayer
-                      quizId={chapter.endSectionQuiz.quizId}
-                      assessmentVersion={
-                        chapter.endSectionQuiz.assessmentVersion
-                      }
-                      onSubmitted={() => router.refresh()}
-                    />
+                    {(close) =>
+                      chapter.endSectionQuiz ? (
+                        <QuizPlayer
+                          quizId={chapter.endSectionQuiz.quizId}
+                          assessmentVersion={
+                            chapter.endSectionQuiz.assessmentVersion
+                          }
+                          onReturnToLesson={close}
+                        />
+                      ) : null
+                    }
                   </DetailModal>
                 )}
               </details>
@@ -489,24 +397,25 @@ export function CoursePlayer({
                     {item!.required ? "Nội dung bắt buộc" : "Nội dung bổ sung"}
                   </span>
                 </header>
-                {!discussionOpen && (
-                  <div className="learning-viewer-toolbar">
-                    <button
-                      ref={discussionTrigger}
-                      type="button"
-                      className="learning-discussion-toggle"
-                      aria-expanded={discussionOpen}
-                      aria-controls={discussionId}
-                      onClick={() => setDiscussionOpen((open) => !open)}
-                    >
+                <div className="learning-viewer-toolbar">
+                  <button
+                    type="button"
+                    className="learning-discussion-toggle"
+                    aria-expanded={discussionOpen}
+                    aria-controls={discussionId}
+                    onClick={() => setDiscussionOpen((open) => !open)}
+                  >
+                    {discussionOpen ? (
+                      <PanelRightClose size={16} aria-hidden="true" />
+                    ) : (
                       <PanelRightOpen size={16} aria-hidden="true" />
-                      Mở hỏi đáp
-                    </button>
-                  </div>
-                )}
+                    )}
+                    {discussionOpen ? "Đóng thảo luận" : "Mở thảo luận"}
+                  </button>
+                </div>
               </div>
               <div
-                className={`learning-viewer-grid ${item!.type === "VIDEO" ? "has-video has-discussion" : item!.type === "READING" ? "has-reading has-discussion" : ""} ${discussionOpen ? "" : "discussion-closed"}`}
+                className={`learning-viewer-grid has-discussion ${item!.type === "VIDEO" ? "has-video" : item!.type === "READING" ? "has-reading" : "has-quiz"} ${discussionOpen ? "" : "discussion-closed"}`}
               >
                 <div className="learning-viewer-content">
                   {item!.type === "VIDEO" ? (
@@ -605,69 +514,42 @@ export function CoursePlayer({
                       key={item.id}
                       quizId={item.quizId}
                       assessmentVersion={item.assessmentVersion}
-                      onSubmitted={() => router.refresh()}
+                      onReturnToLesson={
+                        lessonItem
+                          ? () => router.push(itemHref(lessonItem.id))
+                          : undefined
+                      }
                     />
                   ) : null}
                   {!instructor && (
-                    <section
-                      className="learning-completion"
-                      aria-label="Tiến độ bài học"
-                    >
-                      <p role="status">
-                        {lessonProgress?.status === "COMPLETED"
-                          ? "Đã hoàn thành bài học"
-                          : missingItems.length
-                            ? `Còn ${missingItems.length}/${requiredItems.length} nội dung bắt buộc chưa hoàn thành trong bài học.`
-                            : "Các nội dung bắt buộc đã hoàn thành. Xác nhận hoàn thành bài học để cập nhật tiến độ."}
-                      </p>
-                      {missingItems.length > 0 &&
-                        missingItems[0].id !== item!.id && (
-                          <Link href={itemHref(missingItems[0].id)}>
-                            Đến nội dung chưa hoàn thành:{" "}
-                            {missingItems[0].title}
-                          </Link>
-                        )}
-                      <div className="learning-item-actions">
+                    <div className="learning-item-actions">
+                      <button type="button" onClick={() => void savePosition()}>
+                        Lưu vị trí học
+                      </button>
+                      {item!.type !== "QUIZ" && (
+                        <button
+                          className="course-action"
+                          type="button"
+                          disabled={pending || done}
+                          onClick={() => void complete()}
+                        >
+                          {done
+                            ? "Đã hoàn thành nội dung"
+                            : pending
+                              ? "Đang lưu…"
+                              : "Đánh dấu hoàn thành"}
+                        </button>
+                      )}
+                      {lessonProgress?.status !== "COMPLETED" && (
                         <button
                           type="button"
-                          onClick={() => void savePosition()}
+                          disabled={pending}
+                          onClick={() => void complete(true)}
                         >
-                          Lưu vị trí học
+                          Hoàn thành bài học
                         </button>
-                        {item!.type !== "QUIZ" && (
-                          <button
-                            className="course-action"
-                            type="button"
-                            disabled={pending || done}
-                            onClick={() => void complete()}
-                          >
-                            {done
-                              ? "Đã hoàn thành nội dung"
-                              : pending
-                                ? "Đang lưu…"
-                                : "Hoàn thành nội dung này"}
-                          </button>
-                        )}
-                        {lessonProgress?.status !== "COMPLETED" && (
-                          <button
-                            type="button"
-                            disabled={pending || missingItems.length > 0}
-                            onClick={() => void complete(true)}
-                          >
-                            Xác nhận hoàn thành bài học
-                          </button>
-                        )}
-                        {index >= 0 && index < available.length - 1 && (
-                          <Link
-                            className="learning-next-action"
-                            href={itemHref(available[index + 1].id)}
-                          >
-                            Nội dung tiếp{" "}
-                            <ChevronRight size={17} aria-hidden="true" />
-                          </Link>
-                        )}
-                      </div>
-                    </section>
+                      )}
+                    </div>
                   )}
                   {resumeMessage && (
                     <p role="status" className="learning-save-message">
@@ -690,23 +572,14 @@ export function CoursePlayer({
                 >
                   <CourseDiscussions
                     key={item!.lessonId}
-                    onClose={() => {
-                      setDiscussionOpen(false);
-                      requestAnimationFrame(() =>
-                        discussionTrigger.current?.focus(),
-                      );
-                    }}
                     courseId={courseId}
-                    courseInstructorId={courseInstructorId}
                     view={instructor ? "MANAGEMENT" : "LEARNING"}
                     lessonId={item!.lessonId}
                     title="Hỏi đáp bài học"
                     chapters={chapters}
                     moderator={instructor}
                     onSeek={
-                      item!.type === "VIDEO" && source && singleVideo
-                        ? seekVideo
-                        : undefined
+                      item!.type === "VIDEO" && source ? seekVideo : undefined
                     }
                     videoDuration={
                       item!.type === "VIDEO" && item!.durationSeconds > 0
