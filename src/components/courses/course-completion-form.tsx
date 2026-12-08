@@ -11,7 +11,6 @@ import type {
 } from "@/lib/contracts/course";
 
 export function CourseCompletionForm({
-  initialChapterId: _initialChapterId,
   courseId,
   version,
   chapters,
