@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { PDFDocumentLoadingTask, RenderTask } from "unpdf/pdfjs";
+import { renderCertificatePdf } from "./certificate-pdf-renderer";
 import { CertificateLoading } from "./certificate-states";
 
 /** Draw the downloaded PDF itself; never reconstruct certificate fields in HTML. */
@@ -8,55 +8,28 @@ export function CertificatePdfPreview({ pdf }: { pdf: Blob }) {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [description, setDescription] = useState("");
-  const [ratio, setRatio] = useState<number>();
+  const [renderer, setRenderer] = useState<"worker" | "main">();
   useEffect(() => {
-    let cancelled = false;
-    let document: PDFDocumentLoadingTask | undefined;
-    let render: RenderTask | undefined;
-    void (async () => {
-      try {
-        const [{ getDocument }, bytes] = await Promise.all([
-          import("unpdf/pdfjs"),
-          pdf.arrayBuffer(),
-        ]);
-        if (cancelled) return;
-        document = getDocument({ data: new Uint8Array(bytes) });
-        const parsed = await document.promise;
-        // Existing landscape documents and the new portrait template are both immutable PDFs.
-        if (parsed.numPages !== 1)
-          throw new Error("Unexpected certificate pages");
-        const page = await parsed.getPage(1);
-        if (cancelled || !canvas.current) return;
-        const viewport = page.getViewport({
-          scale: 1600 / page.getViewport({ scale: 1 }).width,
-        });
-        setRatio(viewport.width / viewport.height);
-        canvas.current.width = Math.ceil(viewport.width);
-        canvas.current.height = Math.ceil(viewport.height);
-        render = page.render({ canvas: canvas.current, viewport });
-        const text = await page.getTextContent();
-        await render.promise;
-        if (!cancelled) {
-          setDescription(
-            text.items.map((item) => ("str" in item ? item.str : "")).join(" "),
-          );
-          setReady(true);
-        }
-      } catch {
-        if (!cancelled) setFailed(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-      render?.cancel();
-      void document?.destroy().catch(() => undefined);
-    };
+    const controller = new AbortController();
+    const target = canvas.current;
+    if (!target) return;
+    void renderCertificatePdf(pdf, target, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setDescription(result.description);
+        setRenderer(result.renderer);
+        setReady(true);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
   }, [pdf]);
   return (
     <div
       className="certificates-pdf-viewer"
-      style={{ aspectRatio: ready ? ratio : undefined }}
       aria-busy={!ready && !failed}
+      data-renderer={renderer}
     >
       {failed ? (
         <p role="alert">

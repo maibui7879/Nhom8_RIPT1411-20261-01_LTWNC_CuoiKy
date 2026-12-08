@@ -43,14 +43,14 @@ it.each([
       }),
     ).toBeVisible();
     expect(draw).toHaveBeenCalledOnce();
-    expect(screen.getByRole("img").parentElement).toHaveStyle({
-      aspectRatio: String(width / height),
-    });
+    const canvas = screen.getByRole("img") as HTMLCanvasElement;
+    expect(canvas.width).toBeLessThanOrEqual(1600);
+    expect(canvas.width / canvas.height).toBeCloseTo(width / height, 2);
     expect(getDocument).toHaveBeenCalledWith({
       data: new Uint8Array(await blob().arrayBuffer()),
     });
     unmount();
-    expect(cancel).toHaveBeenCalledOnce();
+    expect(cancel).not.toHaveBeenCalled();
     expect(destroy).toHaveBeenCalledOnce();
   },
 );
@@ -83,4 +83,5 @@ it("CERT-02 leaving during parsing destroys the task without drawing stale conte
   await act(async () => parsed.resolve({ numPages: 1, getPage }));
   expect(destroy).toHaveBeenCalledOnce();
   expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  expect(getPage).not.toHaveBeenCalled();
 });

@@ -22,10 +22,12 @@ export function LearnerTable({
   viewerId,
   courseId,
   courseTitle,
+  expectedCount,
 }: {
   viewerId: string;
   courseId: string;
   courseTitle: string;
+  expectedCount?: number;
 }) {
   const { confirm } = useAlertModal();
   const [page, setPage] = useState(1);
@@ -112,7 +114,7 @@ export function LearnerTable({
   }
   return (
     <section
-      className="learning-reports-panel"
+      className="learning-reports-panel learning-reports-learner-panel"
       aria-labelledby="report-learners-title"
     >
       <div className="learning-reports-section-heading">
@@ -153,7 +155,12 @@ export function LearnerTable({
         </p>
       )}
       {learners.isPending ? (
-        <ReportLoading label="Đang tải tiến độ học viên…" />
+        <div
+          className="learning-reports-learner-placeholder"
+          style={{ minHeight: Math.min(expectedCount ?? 6, 6) * 72 + 100 }}
+        >
+          <ReportLoading label="Đang tải tiến độ học viên…" />
+        </div>
       ) : learners.isError ? (
         <ReportError
           error={learners.error}
