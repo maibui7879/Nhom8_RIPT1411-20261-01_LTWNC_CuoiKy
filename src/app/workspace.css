@@ -3458,7 +3458,8 @@
     position: sticky;
     top: 88px;
   }
-  .has-reading > .learning-discussions-panel {
+  .has-reading > .learning-discussions-panel,
+  .has-quiz > .learning-discussions-panel {
     position: sticky;
     top: 88px;
   }

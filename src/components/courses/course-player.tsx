@@ -413,7 +413,7 @@ export function CoursePlayer({
                 </div>
               </div>
               <div
-                className={`learning-viewer-grid ${item!.type === "VIDEO" ? "has-video has-discussion" : item!.type === "READING" ? "has-reading has-discussion" : ""} ${discussionOpen ? "" : "discussion-closed"}`}
+                className={`learning-viewer-grid has-discussion ${item!.type === "VIDEO" ? "has-video" : item!.type === "READING" ? "has-reading" : "has-quiz"} ${discussionOpen ? "" : "discussion-closed"}`}
               >
                 <div className="learning-viewer-content">
                   {item!.type === "VIDEO" ? (
