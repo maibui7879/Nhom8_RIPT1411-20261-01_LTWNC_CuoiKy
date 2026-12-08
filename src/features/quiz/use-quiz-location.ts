@@ -6,6 +6,7 @@ import { quizService } from "@/services/quiz.service";
 import { courseService } from "@/services/course.service";
 import type { QuizData } from "@/lib/contracts/quiz";
 import type { SelectedQuizLocation } from "./quiz-configuration";
+import { resolveQuizPosition } from "./quiz-location";
 
 export async function loadQuizAuthoring(quiz: QuizData) {
   const data = await loadAuthoring(quiz.courseId, quiz.revisionId);
@@ -26,22 +27,20 @@ export function useQuizLocation(quiz: QuizData | undefined) {
   const revisionMatches =
     !!authoring &&
     (authoring.revision?.id ?? null) === (quiz?.revisionId ?? null);
-  const chapter = revisionMatches
-    ? authoring?.outline.chapters.find((row) => row.id === quiz?.chapterId)
-    : undefined;
-  const lesson = chapter?.lessons.find((row) => row.id === quiz?.lessonId);
+  const position =
+    quiz && authoring && revisionMatches
+      ? resolveQuizPosition(quiz, authoring.outline)
+      : null;
   const location: SelectedQuizLocation | null = quiz
     ? {
         courseId: quiz.courseId,
         courseTitle: authoring?.course.title ?? "Không tải được tên khóa học",
         chapterId: quiz.chapterId,
-        chapterTitle:
-          chapter?.title ?? "Không tìm thấy chương trong giáo trình hiện tại",
+        chapterTitle: position?.chapter.title ?? "Chưa xác định được chương",
         placement: quiz.placement,
         lessonId: quiz.lessonId,
         lessonTitle: quiz.lessonId
-          ? (lesson?.title ??
-            "Không tìm thấy bài học trong giáo trình hiện tại")
+          ? (position?.lesson?.title ?? "Chưa xác định được bài học")
           : null,
         revisionId: quiz.revisionId ?? null,
       }
@@ -50,7 +49,8 @@ export function useQuizLocation(quiz: QuizData | undefined) {
     ...context,
     location,
     revisionMatches,
-    positionMissing: !!authoring && (!chapter || (!!quiz?.lessonId && !lesson)),
+    positionInherited: position?.inherited ?? false,
+    positionMissing: !!authoring && !position,
   };
 }
 
