@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Local AI agent instructions
 AGENTS.md
+PLAN.md
+QUIZ_REQUIREMENTS.md
+WORK.md
