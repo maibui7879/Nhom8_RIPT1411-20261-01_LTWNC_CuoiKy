@@ -63,7 +63,7 @@ export function LearnerTable({
     enabled: ids.length > 0,
   });
 
-  async function download() {
+  async function download(includeGrades = false) {
     if (exportAbort.current) return;
     const controller = new AbortController();
     exportAbort.current = controller;
@@ -78,9 +78,10 @@ export function LearnerTable({
         (loaded, total) => {
           if (mounted.current) setExporting({ loaded, total });
         },
+        includeGrades,
       );
       if (mounted.current) {
-        const message = `Đã xuất tiến độ của ${reportNumber(count)} học viên.`;
+        const message = `Đã xuất ${includeGrades ? "bảng điểm" : "tiến độ"} của ${reportNumber(count)} học viên.`;
         setExportMessage(message);
         toast.success(message);
       }
@@ -126,6 +127,13 @@ export function LearnerTable({
             {exporting
               ? `Đang xuất ${reportNumber(exporting.loaded)}/${reportNumber(exporting.total)}…`
               : "Xuất CSV toàn bộ"}
+          </button>
+          <button
+            type="button"
+            disabled={!!exporting || !learners.data?.total}
+            onClick={() => void download(true)}
+          >
+            <Download size={15} aria-hidden="true" /> Xuất bảng điểm CSV
           </button>
           {exporting && (
             <button type="button" onClick={() => exportAbort.current?.abort()}>

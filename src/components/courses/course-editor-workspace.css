@@ -328,3 +328,14 @@
     z-index: 50 !important;
   }
 }
+
+.curriculum-chapter > summary[draggable="true"],
+.curriculum-row[draggable="true"] .curriculum-node,
+.curriculum-row[draggable="true"] .curriculum-item {
+  cursor: grab;
+}
+.curriculum-chapter > summary[data-drop-target],
+.curriculum-row[data-drop-target] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}

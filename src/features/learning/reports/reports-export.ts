@@ -1,4 +1,7 @@
-import type { LearnerProgressSummary } from "@/lib/contracts/reporting";
+import type {
+  LearnerAssessmentSummary,
+  LearnerProgressSummary,
+} from "@/lib/contracts/reporting";
 import { learningService } from "@/services/learning.service";
 import { reportSignal } from "./reports.api";
 import { learningStatusLabels } from "../shared/learning-display";
@@ -18,6 +21,7 @@ export async function exportLearnerProgress(
   courseTitle: string,
   signal: AbortSignal,
   onProgress: (loaded: number, total: number) => void,
+  includeGrades = false,
 ) {
   const rows: LearnerProgressSummary[] = [];
   const seen = new Set<string>();
@@ -59,6 +63,46 @@ export async function exportLearnerProgress(
         "Chưa đọc đủ toàn bộ học viên. Vui lòng tải lại và thử xuất lần nữa.",
       );
   }
+  const grades = new Map<string, LearnerAssessmentSummary[]>();
+  if (includeGrades) {
+    const keys = new Set<string>();
+    let total: number | undefined;
+    for (let page = 1; ; page++) {
+      const result = await learningService.getQuizScores(
+        courseId,
+        false,
+        { page, limit: 100 },
+        reportSignal(signal),
+      );
+      if (
+        result.page !== page ||
+        result.limit !== 100 ||
+        !Number.isSafeInteger(result.total) ||
+        result.total < 0 ||
+        (total !== undefined && total !== result.total)
+      )
+        throw new Error("Dữ liệu điểm đã thay đổi. Vui lòng xuất lại.");
+      total = result.total;
+      for (const grade of result.items) {
+        const key = [grade.userId, grade.quizId, grade.assessmentVersion].join(
+          ":",
+        );
+        if (grade.courseId !== courseId || keys.has(key))
+          throw new Error("Dữ liệu điểm bị trùng hoặc sai khóa học.");
+        keys.add(key);
+        const list = grades.get(grade.userId) ?? [];
+        list.push(grade);
+        grades.set(grade.userId, list);
+      }
+      if (keys.size === total) break;
+      if (
+        !result.items.length ||
+        keys.size > total ||
+        page * result.limit >= total
+      )
+        throw new Error("Không đọc đủ dữ liệu điểm. Chưa tạo file CSV.");
+    }
+  }
   const headers = [
     "Khóa học",
     "Mã khóa",
@@ -72,23 +116,46 @@ export async function exportLearnerProgress(
     "Tổng quiz bắt buộc",
     "Hoàn thành khóa lúc (UTC)",
     "Cập nhật lúc (UTC)",
+    ...(includeGrades
+      ? [
+          "Mã quiz",
+          "Phiên bản quiz",
+          "Lượt đã chấm",
+          "Điểm cao nhất (%)",
+          "Kết quả quiz",
+        ]
+      : []),
   ];
   const content = [
     headers,
-    ...rows.map(({ userId, progress: p }) => [
-      courseTitle,
-      courseId,
-      userId,
-      p.contentVersion,
-      learningStatusLabels[p.status],
-      p.completedRequiredLessons,
-      p.totalRequiredLessons,
-      p.lessonProgressPercent,
-      p.passedRequiredAssessments,
-      p.totalRequiredAssessments,
-      p.completedAt,
-      p.updatedAt,
-    ]),
+    ...rows.flatMap(({ userId, progress: p }) => {
+      const progress = [
+        courseTitle,
+        courseId,
+        userId,
+        p.contentVersion,
+        learningStatusLabels[p.status],
+        p.completedRequiredLessons,
+        p.totalRequiredLessons,
+        p.lessonProgressPercent,
+        p.passedRequiredAssessments,
+        p.totalRequiredAssessments,
+        p.completedAt,
+        p.updatedAt,
+      ];
+      if (!includeGrades) return [progress];
+      const scores = grades.get(userId);
+      return scores?.length
+        ? scores.map((score) => [
+            ...progress,
+            score.quizId,
+            score.assessmentVersion,
+            score.gradedAttempts,
+            score.bestScorePercent,
+            score.passed ? "Đạt" : "Chưa đạt",
+          ])
+        : [[...progress, "", "", 0, null, "Chưa có điểm"]];
+    }),
   ]
     .map((row) => row.map(csvCell).join(","))
     .join("\r\n");
@@ -98,7 +165,7 @@ export async function exportLearnerProgress(
   );
   const link = document.createElement("a");
   link.href = url;
-  link.download = `tien-do-${courseId}.csv`;
+  link.download = `${includeGrades ? "bang-diem" : "tien-do"}-${courseId}.csv`;
   document.body.append(link);
   link.click();
   link.remove();

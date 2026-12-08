@@ -66,8 +66,15 @@ export const learningService = {
     return unwrapApiResponse(learningApi.verifyCertificate(code, signal));
   },
 
-  async getQuizScores(courseId: string, mine = true, query?: PageQuery) {
-    return unwrapApiResponse(learningApi.getQuizScores(courseId, mine, query));
+  async getQuizScores(
+    courseId: string,
+    mine = true,
+    query?: PageQuery,
+    signal?: AbortSignal,
+  ) {
+    return unwrapApiResponse(
+      learningApi.getQuizScores(courseId, mine, query, signal),
+    );
   },
 
   async getInstructorLearners(

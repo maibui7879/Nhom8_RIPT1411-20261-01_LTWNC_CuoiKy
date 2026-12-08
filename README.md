@@ -47,13 +47,20 @@ npm run seed:course -w @lms/course-service
 
 ## 3. Tài khoản demo theo vai trò
 
-Thông tin dưới đây phân biệt tài khoản do seed tạo và tài khoản cần chuẩn bị trên môi trường demo. Không dùng mật khẩu quản trị mẫu trên hệ thống công khai.
+Trên DB demo đã migrate, đặt `NODE_ENV=development` và `DEMO_PASSWORD` (ít nhất 12 ký tự), sau đó chạy trong repository backend:
 
-| Vai trò       | Đăng nhập / cách chuẩn bị                                                                                                                                                          | Chức năng để chấm                                                           |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Quản trị viên | Trên DB demo mới, seed mặc định: `maibui7879@gmail.com` / `12345678`.                                                                                                              | Duyệt yêu cầu giảng viên và khóa học.                                       |
-| Giảng viên    | Đăng ký bằng email demo nhận được OTP, xác thực, gửi yêu cầu trở thành giảng viên và dùng tài khoản quản trị duyệt yêu cầu. Đăng nhập lại bằng chính email và mật khẩu đã đăng ký. | Tạo chương, bài đọc/video, câu hỏi và quiz; gửi khóa học đi duyệt.          |
-| Học viên      | Đăng ký bằng một email demo khác, xác thực OTP và giữ vai trò học viên.                                                                                                            | Ghi danh khóa đã duyệt, học, làm quiz, xem lại đáp án và yêu cầu chứng chỉ. |
+```sh
+npm run seed:demo -w @lms/identity-service
+npm run seed:course -w @lms/course-service
+```
+
+| Vai trò    | Email                   | Luồng demo                                                     |
+| ---------- | ----------------------- | -------------------------------------------------------------- |
+| Admin      | admin@demo.example      | Duyệt khóa và xem thống kê ghi danh.                           |
+| Giảng viên | instructor@demo.example | Sửa khóa nháp của seed, tạo bài và quiz, gửi duyệt, xuất điểm. |
+| Học viên   | student@demo.example    | Ghi danh sau khi khóa được duyệt, học và làm quiz.             |
+
+Ba tài khoản sử dụng mật khẩu đã đặt ở lần tạo đầu tiên. Chạy lại không đổi mật khẩu hoặc đặt lại dữ liệu. Seed không tự tạo lượt làm hay điểm giả.
 
 ## 4. Chiến lược render và cache
 

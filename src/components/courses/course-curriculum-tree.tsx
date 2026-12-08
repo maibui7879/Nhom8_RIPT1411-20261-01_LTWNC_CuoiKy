@@ -1,10 +1,18 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type DragEvent,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   ChevronDown,
   ClipboardCheck,
   Ellipsis,
   FileText,
+  GripVertical,
   BookOpen,
   Plus,
   Settings2,
@@ -130,6 +138,7 @@ export function CourseCurriculumTree({
   onSelect,
   onDelete,
   renderOrder,
+  onMove,
 }: {
   chapters: ChapterOutline[];
   courseId: string;
@@ -142,6 +151,12 @@ export function CourseCurriculumTree({
     id: string,
     version: number,
   ) => void;
+  onMove: (
+    target: ContentOrderTarget,
+    siblings: { id: string }[],
+    from: number,
+    to: number,
+  ) => void;
   renderOrder: (
     target: ContentOrderTarget,
     siblings: { id: string }[],
@@ -150,6 +165,52 @@ export function CourseCurriculumTree({
   ) => ReactNode;
 }) {
   const [expanded, setExpanded] = useState(true);
+  const dragged = useRef<{ id: string; parentId: string } | null>(null);
+  const [dropId, setDropId] = useState<string | null>(null);
+  function dragRow(
+    target: ContentOrderTarget,
+    siblings: { id: string }[],
+    index: number,
+  ) {
+    const id = siblings[index].id;
+    const canDrop = () =>
+      !disabled &&
+      dragged.current?.parentId === target.parentId &&
+      dragged.current.id !== id;
+    function clear() {
+      dragged.current = null;
+      setDropId(null);
+    }
+    return {
+      draggable: !disabled && siblings.length > 1,
+      "data-drop-target": dropId === id || undefined,
+      onDragStart(event: DragEvent<HTMLElement>) {
+        dragged.current = { id, parentId: target.parentId };
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", id);
+      },
+      onDragOver(event: DragEvent<HTMLElement>) {
+        if (!canDrop()) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        setDropId(id);
+      },
+      onDragLeave(event: DragEvent<HTMLElement>) {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+          setDropId(null);
+      },
+      onDrop(event: DragEvent<HTMLElement>) {
+        if (!canDrop()) return;
+        event.preventDefault();
+        const from = siblings.findIndex(
+          (row) => row.id === dragged.current?.id,
+        );
+        clear();
+        if (from !== -1) onMove(target, siblings, from, index);
+      },
+      onDragEnd: clear,
+    };
+  }
   const curriculumId = useId();
   const chapterQuizzes = useChapterQuizzes(courseId, chapters);
   const inCurriculum = !["course", "completion", "review"].includes(
@@ -238,7 +299,13 @@ export function CourseCurriculumTree({
               </Tools>
             </div>
             <details className="curriculum-chapter" open>
-              <summary>
+              <summary
+                {...dragRow(
+                  { kind: "chapters", parentId: courseId },
+                  chapters,
+                  chapterIndex,
+                )}
+              >
                 <ChevronDown
                   className="curriculum-chevron"
                   size={16}
@@ -258,7 +325,14 @@ export function CourseCurriculumTree({
               <ol className="curriculum-lessons">
                 {chapter.lessons.map((lesson, lessonIndex) => (
                   <li key={lesson.id} className="curriculum-lesson">
-                    <div className="curriculum-row">
+                    <div
+                      className="curriculum-row"
+                      {...dragRow(
+                        { kind: "lessons", parentId: chapter.id },
+                        chapter.lessons,
+                        lessonIndex,
+                      )}
+                    >
                       <button
                         type="button"
                         className={`curriculum-node ${active("lesson", lesson.id) ? "is-active" : ""}`}
@@ -301,7 +375,15 @@ export function CourseCurriculumTree({
                               ? FileText
                               : ClipboardCheck;
                         return (
-                          <li key={item.id} className="curriculum-row">
+                          <li
+                            key={item.id}
+                            className="curriculum-row"
+                            {...dragRow(
+                              { kind: "items", parentId: lesson.id },
+                              lesson.items,
+                              itemIndex,
+                            )}
+                          >
                             <button
                               type="button"
                               className={`curriculum-item ${active("item", item.id) ? "is-active" : ""}`}
@@ -312,6 +394,11 @@ export function CourseCurriculumTree({
                                 onSelect({ type: "item", id: item.id })
                               }
                             >
+                              {!disabled && lesson.items.length > 1 && (
+                                <GripVertical size={14} aria-hidden="true">
+                                  <title>Kéo để sắp xếp nội dung</title>
+                                </GripVertical>
+                              )}
                               <Icon size={16} aria-hidden="true" />
                               <span>
                                 <span
