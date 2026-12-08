@@ -5889,6 +5889,51 @@ details[open] > summary > .admin-review-chevron {
   border: 1px solid #dce3ec;
   border-radius: 6px;
 }
+.course-breadcrumb {
+  min-width: 0;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f7f9fc;
+}
+.course-breadcrumb ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.course-breadcrumb li {
+  display: grid;
+  grid-template-columns: 16px auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+.course-breadcrumb li > svg {
+  align-self: center;
+  color: #6d7f95;
+}
+.course-breadcrumb-label {
+  color: #586b83;
+  font-size: 12px;
+}
+.course-breadcrumb :is(a, .course-breadcrumb-value) {
+  min-width: 0;
+  color: #17233c;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.course-breadcrumb a:hover {
+  color: #007f99;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.course-breadcrumb a:focus-visible {
+  outline: 2px solid #007f99;
+  outline-offset: 3px;
+  border-radius: 3px;
+}
 .chapter-quiz-question-form .quiz-question-heading {
   display: flex;
   align-items: center;

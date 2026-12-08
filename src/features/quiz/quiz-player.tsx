@@ -76,6 +76,7 @@ function QuizRoot({
   assessmentVersion,
   onSubmitted,
   onReturnToLesson,
+  initialAttemptId,
   children,
 }: {
   quizId: string;
@@ -83,6 +84,7 @@ function QuizRoot({
   assessmentVersion: number;
   onSubmitted?: () => void;
   onReturnToLesson?: () => void;
+  initialAttemptId?: string;
   children: ReactNode;
 }) {
   const { confirm } = useAlertModal();
@@ -132,7 +134,12 @@ function QuizRoot({
     quiz?.status === "PUBLISHED" &&
     !historyError &&
     attemptsLeft !== null &&
-    attemptsLeft > 0;
+    attemptsLeft > 0 &&
+    !history?.some(
+      (row) =>
+        row.assessmentVersion === assessmentVersion &&
+        row.attemptStatus === "IN_PROGRESS",
+    );
 
   async function refreshHistory() {
     try {
@@ -345,6 +352,7 @@ function QuizRoot({
           (row) => row.assessmentVersion === assessmentVersion,
         );
         const attemptId =
+          initialAttemptId ??
           currentRows?.find((row) => row.attemptStatus === "IN_PROGRESS")
             ?.attemptId ??
           draft.current.attemptId ??
@@ -359,7 +367,8 @@ function QuizRoot({
             : null;
         if (!active) return;
         setQuiz(data);
-        if (resumed) accept(resumed, true);
+        // Opening a completed result must not replace another in-progress draft.
+        if (resumed && (!initialAttemptId || !outcome)) accept(resumed, true);
         if (outcome) {
           setViewedAttempt(resumed);
           setResult(outcome);
@@ -379,7 +388,7 @@ function QuizRoot({
     };
     // A new account, quiz or assessment mounts a new QuizRoot.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storageKey]);
+  }, [storageKey, initialAttemptId]);
 
   useEffect(() => {
     if (!attempt || result) return;
@@ -1389,6 +1398,7 @@ export function QuizPlayer(props: {
   assessmentVersion: number;
   onSubmitted?: () => void;
   onReturnToLesson?: () => void;
+  initialAttemptId?: string;
 }) {
   const { user, loading } = useAuth();
   useEffect(() => {
@@ -1404,7 +1414,7 @@ export function QuizPlayer(props: {
   if (!user) return <p role="alert">Đăng nhập để làm Quiz.</p>;
   return (
     <Quiz
-      key={`${user.id}:${props.quizId}:${props.assessmentVersion}`}
+      key={`${user.id}:${props.quizId}:${props.assessmentVersion}:${props.initialAttemptId ?? "current"}`}
       {...props}
       userId={user.id}
     >

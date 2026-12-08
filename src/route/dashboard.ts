@@ -59,7 +59,7 @@ const navigationByRole: Record<UserRole, NavigationItem[]> = {
     },
     {
       title: "Bài kiểm tra",
-      href: "/dashboard/my-quizzes",
+      href: paths.myQuizzes,
       description: "Lượt làm bài và kết quả của bạn.",
       icon: ClipboardCheck,
     },

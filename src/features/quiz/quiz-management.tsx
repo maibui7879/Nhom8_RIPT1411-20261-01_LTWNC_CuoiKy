@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { paths } from "@/route/paths";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { CourseBreadcrumb } from "@/components/shared/course-breadcrumb";
 import { QuizCourseSelect } from "./quiz-course-select";
 import { QuizQueryProvider } from "./quiz-query-provider";
 import { useInstructorQuizzes } from "./use-instructor-quizzes";
@@ -26,25 +27,28 @@ function QuizLocation({ quiz }: { quiz: InstructorQuizListItemData }) {
   const error = detail.isError || context.isError;
   return (
     <>
-      <span>
-        {loading
-          ? "Đang tải khóa học…"
-          : (context.location?.courseTitle ?? "Không tải được tên khóa học")}
-      </span>
       <div className="quiz-card-position">
         {loading ? (
           <span>Đang tải vị trí…</span>
         ) : context.location ? (
-          <>
-            <span>{context.location.chapterTitle}</span>
-            <span> · {context.location.lessonTitle ?? "Cuối chương"}</span>
-            {context.location.revisionId && <small>Bản sửa giáo trình</small>}
-          </>
+          <CourseBreadcrumb
+            course={{
+              title: context.location.courseTitle,
+              href: paths.manageCourse(quiz.courseId),
+            }}
+            chapter={{ title: context.location.chapterTitle }}
+            lesson={
+              context.location.lessonTitle
+                ? { title: context.location.lessonTitle }
+                : undefined
+            }
+          />
         ) : (
           <span>
             {quiz.lessonId ? "Quiz trong bài học" : "Quiz cuối chương"}
           </span>
         )}
+        {context.location?.revisionId && <small>Bản sửa giáo trình</small>}
         {context.positionMissing && (
           <small>Không tìm thấy vị trí trong giáo trình hiện tại.</small>
         )}

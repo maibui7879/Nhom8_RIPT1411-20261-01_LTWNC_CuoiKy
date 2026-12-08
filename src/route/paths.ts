@@ -5,6 +5,7 @@ export const paths = {
   progress: "/dashboard/progress",
   courses: "/dashboard/courses",
   myLearning: "/dashboard/my-learning",
+  myQuizzes: "/dashboard/my-quizzes",
   becomeTeacher: "/dashboard/become-teacher",
   adminUsers: "/dashboard/admin/users",
   teacherRequests: "/dashboard/admin/teacher-requests",

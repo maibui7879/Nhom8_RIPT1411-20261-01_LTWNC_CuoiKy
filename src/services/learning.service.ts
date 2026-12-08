@@ -19,6 +19,9 @@ export const learningService = {
   async getCourseProgress(courseId: string, signal?: AbortSignal) {
     return unwrapApiResponse(learningApi.getCourseProgress(courseId, signal));
   },
+  async getChapterAccess(courseId: string) {
+    return unwrapApiResponse(learningApi.getChapterAccess(courseId));
+  },
 
   async getLessonProgress(lessonId: string) {
     return unwrapApiResponse(learningApi.getLessonProgress(lessonId));
