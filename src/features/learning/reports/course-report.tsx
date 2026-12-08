@@ -60,8 +60,13 @@ export function CourseReport({
   });
   return (
     <div className="learning-reports-body">
+      <h2 className="learning-reports-sr-only">
+        Báo cáo khóa học {course.title}
+      </h2>
       {statistics.isPending ? (
-        <ReportLoading />
+        <div className="learning-reports-statistics-placeholder">
+          <ReportLoading />
+        </div>
       ) : statistics.isError ? (
         <ReportError
           error={statistics.error}
@@ -129,6 +134,7 @@ export function CourseReport({
         viewerId={viewerId}
         courseId={course.id}
         courseTitle={course.title}
+        expectedCount={statistics.data?.enrolledCount}
       />
       {analytics.data && !analytics.isError && (
         <>
