@@ -63,6 +63,7 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
     quiz.status === "DRAFT" &&
     context.revisionMatches &&
     !context.positionMissing &&
+    !context.positionInherited &&
     (courseStatus === "DRAFT" || courseStatus === "REJECTED");
   const readOnlyReason =
     quiz.status === "PUBLISHED"
@@ -71,7 +72,9 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
         ? "Không thể chỉnh sửa Quiz khi giáo trình đang chờ duyệt."
         : quiz.status === "DRAFT" && courseStatus === "PUBLISHED"
           ? "Không thể chỉnh sửa Quiz trong khóa học đã xuất bản."
-          : "Quiz hoặc giáo trình đang ở trạng thái chỉ xem.";
+          : context.positionInherited
+            ? "Quiz được giữ lại từ phiên bản giáo trình khác; chỉ có thể xem tại vị trí này."
+            : "Quiz hoặc giáo trình đang ở trạng thái chỉ xem.";
   const showReadOnlyNotice = context.isSuccess && !editable;
   const questions = useQuizQuestions(quiz, editable && !editor.requiresReload);
   const pending = editor.pending || questions.pending;
@@ -162,8 +165,13 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
       )}
       {context.positionMissing && (
         <p role="status">
-          Không tìm thấy vị trí của Quiz trong giáo trình hiện tại. Tham chiếu
-          gốc được giữ nguyên.
+          Chưa xác định được vị trí của Quiz trong giáo trình đang hiển thị.
+        </p>
+      )}
+      {context.positionInherited && (
+        <p role="status">
+          Quiz được giữ lại từ phiên bản giáo trình trước. Vị trí đang hiển thị
+          thuộc giáo trình v{context.data?.outline.contentVersion}.
         </p>
       )}
       {showReadOnlyNotice && (

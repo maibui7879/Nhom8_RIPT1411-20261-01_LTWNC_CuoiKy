@@ -139,7 +139,15 @@ function QuizRoot({
     quiz && usedAttempts !== null
       ? Math.max(0, quiz.policy.maxAttempts - usedAttempts)
       : null;
-  const canStart = !historyError && attemptsLeft !== null && attemptsLeft > 0;
+  const canStart =
+    !historyError &&
+    attemptsLeft !== null &&
+    attemptsLeft > 0 &&
+    !history?.some(
+      (row) =>
+        row.assessmentVersion === assessmentVersion &&
+        row.attemptStatus === "IN_PROGRESS",
+    );
 
   async function refreshHistory() {
     try {
@@ -344,8 +352,25 @@ function QuizRoot({
         const currentRows = rows?.filter(
           (row) => row.assessmentVersion === assessmentVersion,
         );
+        let bestAttempt: QuizAttemptSummaryData | null = null;
+        let bestPercent = -1;
+        for (const row of currentRows ?? []) {
+          if (
+            row.gradingStatus !== "GRADED" ||
+            row.score === null ||
+            row.maxScore === null ||
+            row.maxScore <= 0
+          )
+            continue;
+          const percent = (row.score / row.maxScore) * 100;
+          if (percent > bestPercent) {
+            bestPercent = percent;
+            bestAttempt = row;
+          }
+        }
         const attemptId =
           initialAttemptId ??
+          bestAttempt?.attemptId ??
           currentRows?.find((row) => row.attemptStatus === "IN_PROGRESS")
             ?.attemptId ??
           currentRows?.find((row) => row.attemptId === draft.current.attemptId)
@@ -384,7 +409,8 @@ function QuizRoot({
         if (!active) return;
         setQuiz(data);
         setError(null);
-        if (resumed && (!initialAttemptId || !outcome)) accept(resumed, true);
+        // Viewing a result must not replace the saved draft of an ongoing attempt.
+        if (resumed && !outcome) accept(resumed, true);
         if (outcome) {
           setViewedAttempt(resumed);
           setResult(outcome);
