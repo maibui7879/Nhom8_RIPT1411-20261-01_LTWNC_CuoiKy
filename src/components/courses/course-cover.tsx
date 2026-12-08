@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { cloudinaryImageUrl } from "@/lib/cloudinary/delivery";
 import { BookOpen } from "lucide-react";
 
 /** Use the course's real image. Missing images get an explicit empty slot. */
@@ -16,7 +17,13 @@ export function CourseCover({
   return (
     <div className={`course-cover ${valid ? "" : "course-cover-empty"}`}>
       {valid ? (
-        <Image src={src} alt={title} width={600} height={360} unoptimized />
+        <Image
+          src={cloudinaryImageUrl(src, 900)}
+          alt={title}
+          width={600}
+          height={360}
+          unoptimized
+        />
       ) : (
         <>
           <BookOpen size={34} strokeWidth={1.3} aria-hidden="true" />

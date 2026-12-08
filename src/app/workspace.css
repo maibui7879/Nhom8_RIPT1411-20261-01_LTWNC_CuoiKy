@@ -127,7 +127,7 @@
 }
 .shell-nav-link.is-active {
   background: var(--shell-active);
-  color: #125b70;
+  color: #164455;
 }
 .shell-sidebar-footer {
   background: var(--workspace-soft);
@@ -179,7 +179,7 @@
   background: #dce5ff;
   font-family: inherit;
   font-size: 10px;
-  color: #7a89a5;
+  color: #4d5e7a;
 }
 .shell-search-submit-icon {
   display: none;
@@ -231,6 +231,7 @@
 }
 .shell-account-copy > span {
   font-size: 10px;
+  color: #596976;
 }
 .shell-account-menu {
   position: relative;
