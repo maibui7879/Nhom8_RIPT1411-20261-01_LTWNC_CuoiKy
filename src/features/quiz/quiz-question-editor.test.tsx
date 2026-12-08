@@ -548,7 +548,7 @@ it("creates a multiple-choice question, adds/removes choices and updates count w
   expect(posts[0].skillIds).toEqual([]);
   expect(posts[0]).not.toHaveProperty("expectedVersion");
   expect(screen.getByRole("button", { name: /^Câu 1/ })).toHaveTextContent(
-    "Câu hỏi mới?",
+    "01",
   );
 });
 
@@ -695,7 +695,7 @@ it("publishes through the shared editor with a complete saved-policy summary and
   for (const text of [
     "Quiz React",
     "Tổng điểm",
-    "900 giây",
+    "15 phút",
     "70%",
     "Số lần làm tối đa",
     "Trộn câu hỏi",
@@ -769,9 +769,7 @@ it.each(["empty", "invalid-answer", "dirty-config", "dirty-question"] as const)(
       });
     if (kind === "dirty-question") {
       await openQuestions(user, 1);
-      await user.click(
-        screen.getByRole("button", { name: /Câu 1.*React là gì/ }),
-      );
+      await user.click(screen.getByRole("button", { name: "Câu 1" }));
       fireEvent.change(screen.getByLabelText("Nội dung câu hỏi"), {
         target: { value: "Chưa lưu" },
       });
@@ -876,16 +874,18 @@ it("keeps published state after a refresh failure and retries only synchronizati
       name: "Xác nhận xuất bản",
     }),
   );
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Quiz đã xuất bản nhưng chưa đồng bộ",
-  );
+  expect(
+    await screen.findByText(/Quiz đã xuất bản nhưng chưa đồng bộ/),
+  ).toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Xuất bản Quiz" }),
   ).not.toBeInTheDocument();
   failRefresh = false;
   await user.click(screen.getByRole("button", { name: "Đồng bộ lại" }));
   await waitFor(() =>
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+    expect(
+      screen.queryByText(/Quiz đã xuất bản nhưng chưa đồng bộ/),
+    ).not.toBeInTheDocument(),
   );
   expect(publishes).toHaveLength(1);
 });

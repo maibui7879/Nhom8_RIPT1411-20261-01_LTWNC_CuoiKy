@@ -255,7 +255,7 @@ it("moves the stepper, keeps configuration and location across Back, and posts t
     "Khóa React · Chương React · Cuối chương",
   );
   fireEvent.change(
-    screen.getByRole("spinbutton", { name: "Thời lượng (giây)" }),
+    screen.getByRole("spinbutton", { name: "Thời lượng (phút)" }),
     { target: { value: "61" } },
   );
   fireEvent.change(screen.getByRole("spinbutton", { name: "Điểm đạt (%)" }), {
@@ -273,7 +273,7 @@ it("moves the stepper, keeps configuration and location across Back, and posts t
     "  Kiểm tra React  ",
   );
   expect(
-    screen.getByRole("spinbutton", { name: "Thời lượng (giây)" }),
+    screen.getByRole("spinbutton", { name: "Thời lượng (phút)" }),
   ).toHaveValue(61);
   await confirmCreation(user);
   await screen.findByRole("button", { name: "Đã tạo Quiz nháp" });
@@ -286,7 +286,7 @@ it("moves the stepper, keeps configuration and location across Back, and posts t
       title: "Kiểm tra React",
       policy: {
         quizType: "GRADED",
-        durationSeconds: 61,
+        durationSeconds: 3660,
         passingScorePercent: 72.5,
         maxAttempts: 2,
         requiredForCompletion: true,
@@ -333,8 +333,8 @@ it("blocks invalid numbers and blank titles before opening confirmation", async 
     target: { value: "   " },
   });
   fireEvent.change(
-    screen.getByRole("spinbutton", { name: "Thời lượng (giây)" }),
-    { target: { value: "1.5" } },
+    screen.getByRole("spinbutton", { name: "Thời lượng (phút)" }),
+    { target: { value: "0" } },
   );
   fireEvent.change(screen.getByRole("spinbutton", { name: "Điểm đạt (%)" }), {
     target: { value: "101" },

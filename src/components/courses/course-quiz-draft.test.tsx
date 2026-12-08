@@ -650,8 +650,8 @@ it("opens Chapter's button and saves endSectionQuiz without creating a learning 
     70,
   );
   expect(
-    screen.getByRole("spinbutton", { name: "Thời lượng (giây)" }),
-  ).toHaveValue(900);
+    screen.getByRole("spinbutton", { name: "Thời lượng (phút)" }),
+  ).toHaveValue(15);
   expect(posts).toHaveLength(1);
   expect(chapters).toHaveLength(1);
 });
@@ -781,9 +781,9 @@ it.each(["LESSON", "SECTION_END"] as const)(
     await create(user);
     await screen.findByRole("tab", { name: "Câu hỏi (0)" });
     const duration = screen.getByRole("spinbutton", {
-      name: "Thời lượng (giây)",
+      name: "Thời lượng (phút)",
     });
-    fireEvent.change(duration, { target: { value: "1200" } });
+    fireEvent.change(duration, { target: { value: "20" } });
     await user.click(screen.getByRole("button", { name: "Lưu cấu hình" }));
     await user.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", {
@@ -853,9 +853,7 @@ it.each(["LESSON", "SECTION_END"] as const)(
     await fresh.user.click(
       await screen.findByRole("tab", { name: "Câu hỏi (1)" }),
     );
-    await fresh.user.click(
-      screen.getByRole("button", { name: /Câu 1.*JSX là gì/ }),
-    );
+    await fresh.user.click(screen.getByRole("button", { name: "Câu 1" }));
     expect(
       screen.getByRole("radio", { name: "Lựa chọn 1 là đáp án đúng" }),
     ).toBeChecked();

@@ -34,7 +34,7 @@ export function QuizQuestionList({
           disabled={readOnly}
           onClick={() => void state.choose("new")}
         >
-          <Plus size={16} aria-hidden="true" /> Thêm câu hỏi
+          <Plus size={16} aria-hidden="true" /> Thêm câu hỏi mới
         </button>
       </div>
       <aside className="quiz-questions-sidebar" aria-label="Danh sách câu hỏi">
