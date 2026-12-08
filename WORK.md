@@ -2018,7 +2018,7 @@ dòng chưa commit/push ở các mục trên ghi trạng thái tại lúc sửa 
 Không sửa thứ tự ưu tiên Tiếp tục học tập trong đợt này. Env, file hướng
 dẫn/cấu hình AI và Player cũ giữ ngoài commit; không push sang main.
 
-## 08/12/2026 - Minh chứng Lighthouse PRG-05 / INS-09 / CERT-02
+## 08/12/2026 - Vòng 1: Minh chứng Lighthouse PRG-05 / INS-09 / CERT-02
 
 Vị trí code:
 
@@ -2061,3 +2061,60 @@ này; chưa thể kết luận toàn bộ hiệu năng hệ thống đã đóng.
 Bằng chứng HTML/JSON, ảnh trước/sau, bảng CSV và PDF nằm ngoài repo tại
 `D:/lms/output/lighthouse-learning-08-12-2026`. Lint toàn repo, format file thay đổi
 và production build đã đạt. Không đưa env, credential hoặc file AI agent vào Git.
+
+## 08/12/2026 - Vòng 2: Sửa tiếp Gợi ý 504 và PDF gây tác vụ dài
+
+Mục này cập nhật kết luận vòng 1; các số liệu vòng 1 ở trên được giữ để làm lịch sử.
+
+Vị trí và tác dụng:
+
+- `src/features/learning/certificates/certificate-pdf-renderer.ts`: chọn worker khi
+  hỗ trợ, xử lý thông điệp bitmap, thời gian chờ và hủy; tự chuyển sang cách dự phòng
+  khi worker lỗi. Bỏ qua thông điệp khởi tạo riêng của PDF.js.
+- `certificate-render.worker.ts`: đọc/vẽ PDF thật trên OffscreenCanvas, lấy văn bản
+  và chuyển ImageBitmap về UI. Dùng glyph nhúng để hiển thị tiếng Việt.
+- `certificate-pdf-fallback.ts`: chỉ nạp bộ đọc trên main thread khi cần dự phòng;
+  dọn tài nguyên/hủy tác vụ khi rời trang. Không thay byte PDF tải xuống.
+- `certificate-pdf-preview.tsx`: quản lý trạng thái tải/lỗi, canvas và mô tả truy cập;
+  gắn renderer thực tế để kiểm tra. Cùng thư mục certificates như các file trên.
+- `test/certificate-pdf-preview.test.tsx`: hồi quy giấy ngang/dọc, lỗi parse, hủy
+  khi rời trang. Khung giấy do CSS giữ ổn định, canvas vẽ theo kích thước thực.
+- `src/app/workspace.css`: tương phản vùng danh mục/khám phá; selector đủ ưu tiên
+  để không bị CSS riêng của lưới ghi đè.
+
+Ví dụ dễ hiểu: khi mở Chứng chỉ, phần đọc file và vẽ giấy chạy ở một luồng riêng;
+người dùng vẫn có thể thao tác giao diện. Ảnh gửi về là kết quả vẽ file thật,
+không dựng một chứng chỉ HTML mới. Trình duyệt cũ vẫn xem được bằng cách dự phòng.
+
+API Gợi ý đã sửa tại BE Learning (commit 0c3d70b): xét tối đa 4 khóa song song,
+xếp hạng đủ toàn bộ trước phân trang, giữ quyền và luật mở bài. Chỉ Learning đã
+được cập nhật trên server; FE đang đo production local tại 5174. Ba lần gọi public
+trả 200 trong 6,647 / 5,423 / 5,427 giây; qua FE bản cuối trả 200 trong 6,859 giây;
+không đăng nhập trả 401. Không còn 504 trong 9 lượt Lighthouse cuối. Đầu ra API
+khớp dữ liệu cũ (0 gợi ý hợp lệ của tài khoản thử), không che lỗi bằng danh sách rỗng.
+
+Kết quả trung vị: 18 lượt so sánh gốc trước / bản cuối sau, mỗi màn 3 lượt mỗi bản;
+9 lượt trung gian được lưu riêng. Trước FE b793701, sau e392e8c. Kết quả gồm cả
+bản sửa BE 0c3d70b, không gán tất cả chênh lệch cho FE.
+
+| Màn                | Performance trước / sau | Accessibility trước / sau | TBT ms trước / sau | CLS trước / sau |
+| ------------------ | ----------------------- | ------------------------- | ------------------ | --------------- |
+| Dashboard học viên | 95 / 96                 | 97 / 100                  | 4.0 / 27.1         | 0.0000 / 0.0000 |
+| Báo cáo giảng viên | 86 / 94                 | 95 / 100                  | 0.0 / 63.0         | 0.2336 / 0.0074 |
+| Chứng chỉ          | 84 / 97                 | 97 / 100                  | 235.9 / 47.0       | 0.1148 / 0.0095 |
+
+Đã xác nhận production build, ESLint các file TS thay đổi, định dạng và 4 kiểm thử
+PDF đạt; BE có 17 test đạt. Chrome chạy cả worker và fallback trên PDF thật:
+đúng tên tiếng Việt, QR giải mã ra cùng URL, không JavaScript error và không tràn
+viewport 1350 px. Giấy chứng chỉ đã cấp và URL QR cũ không bị sửa.
+
+Giới hạn còn lại: API Gợi ý vẫn khoảng 5-7 giây, chưa kiểm tra tải nhiều người.
+FCP/LCP/SI của Báo cáo so với mốc trước lần lượt khoảng 0,355/0,988/1,225 giây
+thành 0,411/1,224/1,769 giây; chưa giảm dù CLS đã giảm rõ và điểm tổng tăng.
+Không tuyên bố mọi thời gian đều cải thiện. Chưa đo Mobile/React Profiler hoặc
+FE deploy. Chưa push các nhánh perf; cần đưa bản sửa Learning vào phát hành chính
+thức để tránh deploy image cũ làm mất bản vá. Không sửa checkout FE đang có dữ
+liệu chưa commit của chủ dự án, không đưa env hoặc file AI agent vào Git.
+
+Bằng chứng mới: `D:/lms/output/lighthouse-learning-final-08-12-2026` gồm bảng,
+PDF, 27 báo cáo HTML/JSON gốc, ảnh so sánh và kết quả API/worker/backend test.

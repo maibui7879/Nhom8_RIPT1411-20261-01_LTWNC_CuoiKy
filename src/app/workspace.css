@@ -7741,6 +7741,10 @@ details[open] > summary > .admin-review-chevron {
 .dashboard-shell .catalog-compact-filters > label > span,
 .dashboard-shell .catalog-visible-range,
 .dashboard-shell .catalog-course-language,
-.dashboard-shell .catalog-section .catalog-course-grid .catalog-course-copy > p {
+.dashboard-shell
+  .catalog-section
+  .catalog-course-grid
+  .catalog-course-copy
+  > p {
   color: #526979;
 }
