@@ -229,7 +229,9 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
                 type="button"
                 className="course-action quiz-publish-button"
                 disabled={pending || !!publishReason}
-                aria-description={publishReason ?? undefined}
+                aria-describedby={
+                  publishReason ? "quiz-publish-reason" : undefined
+                }
                 onClick={() =>
                   void editor.publish({
                     blockedReason: publishReason,
@@ -250,6 +252,11 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
               </button>
             )}
           </div>
+          {quiz.status === "DRAFT" && publishReason && (
+            <span id="quiz-publish-reason" className="sr-only">
+              {publishReason}
+            </span>
+          )}
         </div>
         {editor.publishError && (
           <div className="quiz-publish-notice" role="alert">
