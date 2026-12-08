@@ -7732,3 +7732,15 @@ details[open] > summary > .admin-review-chevron {
     min-height: 320px;
   }
 }
+
+/* Keep catalog text readable on the Dashboard's pale backgrounds. */
+.dashboard-shell .course-cover-empty,
+.dashboard-shell .catalog-recommendations-heading p,
+.dashboard-shell .catalog-recommendation-copy > span,
+.dashboard-shell .catalog-category-input > span,
+.dashboard-shell .catalog-compact-filters > label > span,
+.dashboard-shell .catalog-visible-range,
+.dashboard-shell .catalog-course-language,
+.dashboard-shell .catalog-course-copy > p {
+  color: #526979;
+}
