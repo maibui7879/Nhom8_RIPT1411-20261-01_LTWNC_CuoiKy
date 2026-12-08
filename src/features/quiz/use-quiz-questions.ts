@@ -121,7 +121,7 @@ export function useQuizQuestions(quiz: QuizData, editable: boolean) {
           title: target ? "Lưu thay đổi câu hỏi?" : "Thêm câu hỏi vào Quiz?",
           message: target
             ? "Cập nhật nội dung và đáp án của câu hỏi đang chọn."
-            : "Lưu câu hỏi này vào Quiz nháp.",
+            : "Lưu câu hỏi này vào Quiz.",
           confirmLabel: "Lưu câu hỏi",
           cancelLabel: "Hủy",
         }))

@@ -45,9 +45,9 @@ export function useQuizDraft(options: Options = {}) {
     try {
       const payload = buildCreateQuizRequest(location, values);
       const accepted = await confirm({
-        title: "Tạo Quiz nháp?",
-        message: `Tạo Quiz “${payload.title}” tại ${location.courseTitle} · ${location.chapterTitle}${location.lessonTitle ? ` · ${location.lessonTitle}` : " · Cuối chương"}. Quiz được lưu ở trạng thái nháp.`,
-        confirmLabel: "Tạo Quiz nháp",
+        title: "Tạo Quiz?",
+        message: `Tạo Quiz “${payload.title}” tại ${location.courseTitle} · ${location.chapterTitle}${location.lessonTitle ? ` · ${location.lessonTitle}` : " · Cuối chương"}. Quiz sẽ được lưu để tiếp tục cấu hình.`,
+        confirmLabel: "Tạo Quiz",
         cancelLabel: "Hủy",
       });
       if (!accepted) return;
@@ -69,7 +69,7 @@ export function useQuizDraft(options: Options = {}) {
       created.current = data;
       setCreatedQuiz(data);
       options.onStateChange?.({ createdQuiz: data, creationUncertain: false });
-      toast.success("Đã tạo Quiz nháp.");
+      toast.success("Đã tạo Quiz.");
       return data;
     } catch (cause) {
       const definiteRejection =
@@ -93,7 +93,7 @@ export function useQuizDraft(options: Options = {}) {
         ? "Chưa xác định được Quiz đã tạo hay chưa. Đã chặn gửi lại để tránh tạo trùng. Hãy kiểm tra danh sách Quiz trước khi tạo lại."
         : cause instanceof Error
           ? cause.message
-          : "Không tạo được Quiz nháp. Hãy thử lại.";
+          : "Không tạo được Quiz. Hãy thử lại.";
       setError(message);
       toast.error(message);
     } finally {

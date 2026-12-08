@@ -1,2 +1,103 @@
 @import "./course-editor-restored-1.css";
 @import "./course-editor-restored-2.css";
+
+/* The workspace has three grid children: curriculum, resize handle, main.
+   Keep them on one row; the restored two-column rule places the main below
+   the sidebar and creates the large empty area on the right. */
+@media (min-width: 768px) {
+  .course-editor .editor-grid.editor-split-workspace {
+    grid-template-columns:
+      minmax(220px, min(var(--editor-sidebar-width), calc(100vw - 368px)))
+      8px
+      minmax(0, 1fr);
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .course-editor .editor-grid.editor-split-workspace > .editor-main {
+    min-width: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .course-editor .editor-grid.editor-split-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* Keep the editor shell fixed. Only the active content pane may scroll. */
+.course-editor {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.course-editor .editor-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  box-sizing: border-box;
+  width: 100%;
+  height: 68px;
+  min-height: 68px;
+}
+
+.course-editor .editor-grid.editor-split-workspace {
+  position: fixed;
+  inset: 68px 0 0;
+  z-index: 1;
+  display: grid;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  align-items: stretch;
+}
+
+.course-editor .editor-split-workspace > .editor-tree,
+.course-editor .editor-split-workspace > .editor-sidebar-resizer,
+.course-editor .editor-split-workspace > .editor-main {
+  min-height: 0;
+}
+
+.course-editor .editor-split-workspace > .editor-tree {
+  position: relative;
+  inset: auto;
+  height: auto;
+  max-height: none;
+  overflow-y: auto;
+}
+
+.course-editor .editor-split-workspace > .editor-sidebar-resizer {
+  position: relative;
+  top: auto;
+  height: auto;
+}
+
+.course-editor .editor-split-workspace > .editor-main {
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+@media (max-width: 767px) {
+  .course-editor .editor-grid.editor-split-workspace {
+    inset: 68px 0 0;
+  }
+
+  .course-editor .editor-split-workspace > .editor-tree {
+    position: fixed !important;
+    inset: 68px auto 0 0;
+    height: auto !important;
+    max-height: none;
+  }
+
+  .course-editor .editor-tree-overlay {
+    position: fixed;
+    inset: 68px 0 0;
+  }
+}

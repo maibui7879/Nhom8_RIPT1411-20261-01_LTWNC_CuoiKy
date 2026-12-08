@@ -123,6 +123,7 @@ export function AccountMenu({
   }, []);
 
   function switchRole(targetRole: "STUDENT" | "INSTRUCTOR" | "ADMIN") {
+    if (user.role === "ADMIN" && targetRole === "INSTRUCTOR") return;
     close();
     setActiveViewRole(targetRole);
     router.push(paths.dashboard);
@@ -253,19 +254,6 @@ export function AccountMenu({
               {effectiveRole === "STUDENT"
                 ? "Quay lại Trang Quản trị"
                 : "Chuyển sang Trang Học viên"}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                switchRole(
-                  effectiveRole === "INSTRUCTOR" ? "ADMIN" : "INSTRUCTOR",
-                )
-              }
-            >
-              <ArrowLeftRight size={17} aria-hidden="true" />
-              {effectiveRole === "INSTRUCTOR"
-                ? "Quay lại Trang Quản trị"
-                : "Chuyển sang Trang Giảng viên"}
             </button>
           </>
         )}

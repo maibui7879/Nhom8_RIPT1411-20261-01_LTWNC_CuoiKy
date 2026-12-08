@@ -6,6 +6,7 @@ export const paths = {
   progress: "/dashboard/progress",
   courses: "/dashboard/courses",
   myLearning: "/dashboard/my-learning",
+  myQuizzes: "/dashboard/my-quizzes",
   becomeTeacher: "/dashboard/become-teacher",
   adminUsers: "/dashboard/admin/users",
   teacherRequests: "/dashboard/admin/teacher-requests",
@@ -32,6 +33,8 @@ export const paths = {
   notifications: "/dashboard/notifications",
   course: (courseId: string) =>
     `/dashboard/courses/${encodeURIComponent(courseId)}`,
+  certificates: (courseId?: string) =>
+    `/dashboard/certificates${courseId ? `?courseId=${encodeURIComponent(courseId)}` : ""}`,
   publicCourse: (courseId: string) =>
     `/courses/${encodeURIComponent(courseId)}`,
   learn: (courseId: string, itemId?: string) =>

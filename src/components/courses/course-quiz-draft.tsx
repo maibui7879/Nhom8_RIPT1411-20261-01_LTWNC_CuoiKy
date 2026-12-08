@@ -277,34 +277,6 @@ function CourseQuizDraftForm({
   }
   return (
     <div className="course-quiz-composer">
-      {onContentType && (
-        <div
-          className="editor-content-types"
-          role="group"
-          aria-label="Loại nội dung"
-        >
-          <button
-            type="button"
-            disabled={working}
-            onClick={() => onContentType("VIDEO")}
-          >
-            <Video size={18} aria-hidden="true" />
-            Video
-          </button>
-          <button
-            type="button"
-            disabled={working}
-            onClick={() => onContentType("READING")}
-          >
-            <FileText size={18} aria-hidden="true" />
-            Bài đọc
-          </button>
-          <button type="button" aria-pressed="true" disabled={working}>
-            <ClipboardCheck size={18} aria-hidden="true" />
-            Quiz
-          </button>
-        </div>
-      )}
       <QuizConfigurationStep
         variant="course"
         location={location}
@@ -342,6 +314,36 @@ function CourseQuizDraftForm({
               {linkUncertain ? "Kiểm tra liên kết" : "Thử gắn lại Quiz"}
             </button>
           ) : null
+        }
+        contentTypeSwitcher={
+          onContentType ? (
+            <div
+              className="editor-content-types"
+              role="group"
+              aria-label="Loại nội dung"
+            >
+              <button
+                type="button"
+                disabled={working}
+                onClick={() => onContentType("VIDEO")}
+              >
+                <Video size={18} aria-hidden="true" />
+                Video
+              </button>
+              <button
+                type="button"
+                disabled={working}
+                onClick={() => onContentType("READING")}
+              >
+                <FileText size={18} aria-hidden="true" />
+                Bài đọc
+              </button>
+              <button type="button" aria-pressed="true" disabled={working}>
+                <ClipboardCheck size={18} aria-hidden="true" />
+                Quiz
+              </button>
+            </div>
+          ) : undefined
         }
       />
     </div>

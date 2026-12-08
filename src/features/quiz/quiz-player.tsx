@@ -15,6 +15,8 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock3,
+  ListChecks,
+  Target,
   XCircle,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -33,6 +35,7 @@ import type { QuizResultV2Data } from "@/lib/contracts/quiz-result";
 import { quizService } from "@/services/quiz.service";
 import { QuestionNavigation } from "./question-navigation";
 import { formatQuizDuration } from "./quiz-duration.utils";
+import "./quiz-management.css";
 
 type Draft = {
   attemptId: string | null;
@@ -44,7 +47,7 @@ type Draft = {
 };
 const useAttemptDrafts = create(
   persistStore<{ drafts: Record<string, Draft> }>(() => ({ drafts: {} }), {
-    name: "lms:quiz-attempts:v1",
+    name: "lms:quiz-attempts:v3",
   }),
 );
 type QuizContextValue = {
@@ -75,14 +78,22 @@ function QuizRoot({
   userId,
   assessmentVersion,
   onSubmitted,
+  onResult,
   onReturnToLesson,
+  initialAttemptId,
+  lessonContext,
+  required,
   children,
 }: {
   quizId: string;
   userId: string;
   assessmentVersion: number;
   onSubmitted?: () => void;
+  onResult?: () => void;
   onReturnToLesson?: () => void;
+  initialAttemptId?: string;
+  lessonContext?: string;
+  required?: boolean;
   children: ReactNode;
 }) {
   const { confirm } = useAlertModal();
@@ -129,7 +140,6 @@ function QuizRoot({
       ? Math.max(0, quiz.policy.maxAttempts - usedAttempts)
       : null;
   const canStart =
-    quiz?.status === "PUBLISHED" &&
     !historyError &&
     attemptsLeft !== null &&
     attemptsLeft > 0;
@@ -279,13 +289,6 @@ function QuizRoot({
       throw new Error(
         "Đáp án lưu trên máy không hợp lệ. Không thể khôi phục lượt làm.",
       );
-    if (
-      restore &&
-      value.attemptStatus === "IN_PROGRESS" &&
-      local.attemptId === value.attemptId &&
-      local.revision !== value.revision
-    )
-      setError("Bài làm đã thay đổi. Đã tải đáp án mới nhất.");
     current.current = value;
     answerRef.current = next;
     dirty.current =
@@ -345,24 +348,51 @@ function QuizRoot({
           (row) => row.assessmentVersion === assessmentVersion,
         );
         const attemptId =
+          initialAttemptId ??
           currentRows?.find((row) => row.attemptStatus === "IN_PROGRESS")
             ?.attemptId ??
-          draft.current.attemptId ??
+          currentRows?.find(
+            (row) => row.attemptId === draft.current.attemptId,
+          )?.attemptId ??
           currentRows?.[0]?.attemptId ??
           null;
-        const resumed = attemptId
-          ? await quizService.getAttempt(attemptId)
-          : null;
+        let resumed: StartAttemptData | null = null;
+        if (attemptId) {
+          try {
+            resumed = await quizService.getAttempt(attemptId);
+          } catch (cause) {
+            // A stale local draft must not block a fresh Quiz attempt.
+            if (
+              !initialAttemptId &&
+              cause instanceof ApiClientError &&
+              (cause.status === 404 || cause.status === 409)
+            ) {
+              draft.current = {
+                attemptId: null,
+                revision: 0,
+                answers: [],
+                startKey: null,
+                submitKey: null,
+                selectedId: "",
+              };
+              persist(draft.current);
+            } else {
+              throw cause;
+            }
+          }
+        }
         const outcome =
           resumed && resumed.attemptStatus !== "IN_PROGRESS"
             ? await quizService.getResult(resumed.attemptId)
             : null;
         if (!active) return;
         setQuiz(data);
-        if (resumed) accept(resumed, true);
+        setError(null);
+        if (resumed && (!initialAttemptId || !outcome)) accept(resumed, true);
         if (outcome) {
           setViewedAttempt(resumed);
           setResult(outcome);
+          onResult?.();
         }
       } catch (cause) {
         if (active)
@@ -379,7 +409,7 @@ function QuizRoot({
     };
     // A new account, quiz or assessment mounts a new QuizRoot.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storageKey]);
+  }, [storageKey, initialAttemptId]);
 
   useEffect(() => {
     if (!attempt || result) return;
@@ -468,7 +498,7 @@ function QuizRoot({
 
   function fail(cause: unknown) {
     const message =
-      cause instanceof ApiClientError && cause.status === 409
+      cause instanceof ApiClientError && cause.code === "REVISION_CONFLICT"
         ? "Bài làm đã thay đổi ở phiên khác. Tải lại bài làm trước khi tiếp tục."
         : cause instanceof Error
           ? cause.message
@@ -618,6 +648,7 @@ function QuizRoot({
         key,
       );
       setResult(outcome);
+      onResult?.();
       setViewedAttempt({
         ...value,
         attemptStatus: outcome.attemptStatus,
@@ -706,7 +737,12 @@ function QuizRoot({
       className={`quiz-player${displayAttempt && (!result || review) ? " is-active" : ""}${review ? " is-review" : ""}`}
       aria-label="Bài kiểm tra"
     >
-      {!displayAttempt && !result && <h2>{quiz?.title ?? "Quiz"}</h2>}
+      {!displayAttempt && !result && (
+        <div className="quiz-player-intro">
+          {lessonContext && <p>{lessonContext}</p>}
+          <h2>{quiz?.title ?? "Quiz"}</h2>
+        </div>
+      )}
       {storageError && (
         <p className="quiz-player-notice" role="alert">
           <AlertTriangle size={18} aria-hidden="true" />
@@ -870,21 +906,31 @@ function QuizRoot({
               )}
           </div>
         ) : !displayAttempt ? (
-          <>
-            <p>
-              Thời lượng: {formatQuizDuration(quiz.policy.durationSeconds)} ·
-              Điểm đạt: {quiz.policy.passingScorePercent}% · Tối đa{" "}
-              {quiz.policy.maxAttempts} lượt
-            </p>
-            <button
-              type="button"
-              className="course-action"
-              disabled={pending || !canStart}
-              onClick={() => void start()}
-            >
-              {pending ? "Đang xử lý…" : "Bắt đầu Quiz"}
-            </button>
-          </>
+          <section className="quiz-player-overview" aria-label="Thông tin Quiz">
+            <div className="quiz-player-stats">
+              <div className="quiz-player-stat">
+                <Clock3 size={18} aria-hidden="true" />
+                <span>
+                  <small>Thời lượng</small>
+                  <strong>{formatQuizDuration(quiz.policy.durationSeconds)}</strong>
+                </span>
+              </div>
+              <div className="quiz-player-stat">
+                <Target size={18} aria-hidden="true" />
+                <span>
+                  <small>Điểm đạt</small>
+                  <strong>{quiz.policy.passingScorePercent}%</strong>
+                </span>
+              </div>
+              <div className="quiz-player-stat">
+                <ListChecks size={18} aria-hidden="true" />
+                <span>
+                  <small>Số lượt làm</small>
+                  <strong>{quiz.policy.maxAttempts} lượt</strong>
+                </span>
+              </div>
+            </div>
+          </section>
         ) : (
           <QuizContext.Provider
             value={{
@@ -911,19 +957,13 @@ function QuizRoot({
             <div className="quiz-player-content">
               <header className="quiz-player-header">
                 <div className="quiz-player-heading">
-                  <h2 title={quiz.title}>{quiz.title}</h2>
-                  {review && (
-                    <p className="quiz-player-save-status">
-                      Xem lại bài làm · Chỉ đọc
-                    </p>
+                  {lessonContext && (
+                    <p className="quiz-player-context">{lessonContext}</p>
                   )}
-                  {!review && answers.length > 0 && (
-                    <p className="quiz-player-save-status" role="status">
-                      {saved
-                        ? "Đã lưu đáp án"
-                        : blocked
-                          ? "Chưa lưu được đáp án"
-                          : "Đang lưu đáp án…"}
+                  <h2 title={quiz.title}>{quiz.title}</h2>
+                  {required !== undefined && (
+                    <p className="quiz-player-required">
+                      {required ? "Nội dung bắt buộc" : "Nội dung bổ sung"}
                     </p>
                   )}
                 </div>
@@ -1131,6 +1171,18 @@ function QuizRoot({
             )}
           </section>
         )}
+        {quiz && !review && !displayAttempt && (
+          <div className="quiz-player-start-action">
+            <button
+              type="button"
+              className="course-action"
+              disabled={pending || !canStart}
+              onClick={() => void start()}
+            >
+              {pending ? "Đang xử lý…" : "Bắt đầu Quiz"}
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -1304,6 +1356,16 @@ function QuizQuestion() {
                 <label
                   key={choice.id}
                   className="quiz-player-choice"
+                  onClick={(event) => {
+                    if (
+                      !review &&
+                      question.type === "SINGLE_CHOICE" &&
+                      selected.includes(choice.id)
+                    ) {
+                      event.preventDefault();
+                      choose(question.id, choice.id, false);
+                    }
+                  }}
                   data-correct={reviewed?.correctChoiceIds.includes(choice.id)}
                   data-incorrect={
                     reviewed
@@ -1338,17 +1400,6 @@ function QuizQuestion() {
                     )}
                 </label>
               ))}
-              {!review && selected.length > 0 && (
-                <button
-                  type="button"
-                  className="quiz-player-clear"
-                  onClick={() =>
-                    selected.forEach((id) => choose(question.id, id, false))
-                  }
-                >
-                  Bỏ lựa chọn
-                </button>
-              )}
             </fieldset>
             {reviewed?.explanation && (
               <div className="quiz-review-explanation">
@@ -1388,10 +1439,29 @@ export function QuizPlayer(props: {
   quizId: string;
   assessmentVersion: number;
   onSubmitted?: () => void;
+  onResult?: () => void;
   onReturnToLesson?: () => void;
+  initialAttemptId?: string;
+  lessonContext?: string;
+  required?: boolean;
 }) {
   const { user, loading } = useAuth();
   useEffect(() => {
+    try {
+      const cleanupKey = "lms:quiz-attempts:cleanup-v3";
+      if (!window.localStorage.getItem(cleanupKey)) {
+        for (let index = window.localStorage.length - 1; index >= 0; index -= 1) {
+          const key = window.localStorage.key(index);
+          if (key?.startsWith("lms:quiz-attempt")) {
+            window.localStorage.removeItem(key);
+          }
+        }
+        window.localStorage.setItem(cleanupKey, "1");
+        useAttemptDrafts.setState({ drafts: {} });
+      }
+    } catch {
+      // Ignore unavailable browser storage.
+    }
     if (!loading && !user) {
       try {
         useAttemptDrafts.setState({ drafts: {} });
@@ -1404,7 +1474,7 @@ export function QuizPlayer(props: {
   if (!user) return <p role="alert">Đăng nhập để làm Quiz.</p>;
   return (
     <Quiz
-      key={`${user.id}:${props.quizId}:${props.assessmentVersion}`}
+      key={`${user.id}:${props.quizId}:${props.assessmentVersion}:${props.initialAttemptId ?? "current"}`}
       {...props}
       userId={user.id}
     >

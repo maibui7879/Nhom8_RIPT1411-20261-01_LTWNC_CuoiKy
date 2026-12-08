@@ -3,7 +3,7 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   BookOpen,
   CheckCircle2,
@@ -14,6 +14,7 @@ import {
   LockKeyhole,
   PlayCircle,
   ClipboardCheck,
+  GraduationCap,
   MessageSquare,
   Pencil,
   PanelRightClose,
@@ -22,7 +23,7 @@ import {
 import { CourseContent, safeMediaUrl } from "./course-content";
 import { CoursePatchNotices } from "./course-patch-notices";
 import { CourseDiscussions } from "./course-discussions";
-import { DetailModal } from "@/components/modals/detail-modal";
+import { DetailDialog, DetailModal } from "@/components/modals/detail-modal";
 import { learningService } from "@/services/learning.service";
 import { paths } from "@/route/paths";
 import type {
@@ -88,7 +89,14 @@ export function CoursePlayer({
 }) {
   const router = useRouter();
   const [menu, setMenu] = useState(false);
+  const [chapterQuiz, setChapterQuiz] = useState<{
+    quizId: string;
+    assessmentVersion: number;
+    chapterTitle: string;
+  } | null>(null);
   const [discussionOpen, setDiscussionOpen] = useState(true);
+  const [quizResultReady, setQuizResultReady] = useState(false);
+  const [completionDialogOpen, setCompletionDialogOpen] = useState(false);
   const discussionId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,6 +106,58 @@ export function CoursePlayer({
   const saving = useRef(false);
   const revision = useRef(resume?.revision ?? 0);
   const item = selected?.item;
+  const lesson = chapters.flatMap((chapter) => chapter.lessons)
+    .find((entry) => entry.id === item?.lessonId);
+  const requiredItems = lesson?.items.filter((entry) => entry.required) ?? [];
+  const readyLessonId = !locked && !instructor && lessonProgress &&
+    lessonProgress.lessonId === lesson?.id &&
+    lessonProgress.contentVersion === progress?.contentVersion &&
+    lessonProgress.status !== "COMPLETED" && requiredItems.length > 0 &&
+    requiredItems.every((entry) => lessonProgress.items.some(
+      (row) => row.learningItemId === entry.id && row.status === "COMPLETED",
+    )) ? lessonProgress.lessonId : null;
+  useEffect(() => {
+    if (!readyLessonId || !progress) return;
+    let active = true;
+    void learningService.completeLesson(readyLessonId, {
+      completed: true,
+      contentVersion: progress.contentVersion,
+    }).then(() => {
+      if (active) router.refresh();
+    }).catch((cause) => {
+      if (active) setError(cause instanceof Error ? cause.message : "Không thể cập nhật tiến độ bài học.");
+    });
+    return () => { active = false; };
+  }, [readyLessonId, progress?.contentVersion, router]);
+  function openCompletionDialog(contentVersion: number) {
+    const key = `lms:course-completed:${courseId}:${contentVersion}`;
+    try {
+      if (window.sessionStorage.getItem(key)) return;
+      window.sessionStorage.setItem(key, "1");
+    } catch {
+      // Still show the completion dialog when browser storage is unavailable.
+    }
+    setCompletionDialogOpen(true);
+  }
+  useEffect(() => {
+    setQuizResultReady(false);
+  }, [item?.id]);
+  useEffect(() => {
+    if (instructor || progress?.status !== "COMPLETED") return;
+    openCompletionDialog(progress.contentVersion);
+  }, [courseId, instructor, progress?.contentVersion, progress?.status]);
+  async function handleQuizSubmitted() {
+    try {
+      const latest = await learningService.getCourseProgress(courseId);
+      if (!instructor && latest.status === "COMPLETED") {
+        openCompletionDialog(latest.contentVersion);
+      }
+    } catch {
+      // The refresh below will reconcile the progress when the request recovers.
+    } finally {
+      router.refresh();
+    }
+  }
   const itemHref = (itemId: string) =>
     instructor
       ? paths.manageCourse(courseId, itemId)
@@ -191,6 +251,36 @@ export function CoursePlayer({
   }
   return (
     <div className="course-learning-shell">
+      {completionDialogOpen && (
+        <DetailDialog
+          id="course-completion-dialog"
+          title="Bạn đã hoàn thành khóa học!"
+          subtitle="Bạn đã đáp ứng đầy đủ các điều kiện tốt nghiệp của khóa học."
+          onClose={() => setCompletionDialogOpen(false)}
+          dialogClassName="course-completion-dialog"
+        >
+          <div className="course-completion-dialog-content">
+            <GraduationCap size={44} aria-hidden="true" />
+            <p>Hãy đến trang chứng chỉ để yêu cầu cấp chứng chỉ cho khóa học này.</p>
+            <div className="course-completion-dialog-actions">
+              <button
+                type="button"
+                className="instructor-secondary-action"
+                onClick={() => setCompletionDialogOpen(false)}
+              >
+                Để sau
+              </button>
+              <button
+                type="button"
+                className="course-action"
+                onClick={() => router.push(paths.certificates(courseId))}
+              >
+                Đi đến chứng chỉ
+              </button>
+            </div>
+          </div>
+        </DetailDialog>
+      )}
       <header className="course-learning-header">
         <Link
           className="course-learning-back"
@@ -202,14 +292,19 @@ export function CoursePlayer({
         </Link>
         <div className="course-learning-heading">
           <h1 title={title}>{title}</h1>
-          {selected && (
+          {chapterQuiz ? (
+            <p title={`Chương / ${chapterQuiz.chapterTitle}`}>
+              <BookOpen size={12} aria-hidden="true" />
+              <span>Chương / {chapterQuiz.chapterTitle}</span>
+            </p>
+          ) : selected ? (
             <p title={`${selected.chapterTitle} / ${selected.lessonTitle}`}>
               <BookOpen size={12} aria-hidden="true" />
               <span>
                 {selected.chapterTitle} / {selected.lessonTitle}
               </span>
             </p>
-          )}
+          ) : null}
         </div>
         {progress && !instructor && (
           <div className="course-header-progress">
@@ -226,6 +321,12 @@ export function CoursePlayer({
               max={100}
             />
           </div>
+        )}
+        {!instructor && (
+          <Link className="course-edit-link" href={paths.certificates(courseId)}>
+            <GraduationCap size={16} aria-hidden="true" />
+            Chứng chỉ khóa học
+          </Link>
         )}
         {instructor && (
           <Link className="course-edit-link" href={paths.editCourse(courseId)}>
@@ -321,7 +422,10 @@ export function CoursePlayer({
                                 aria-current={
                                   entry.id === item?.id ? "page" : undefined
                                 }
-                                onClick={() => setMenu(false)}
+                                onClick={() => {
+                                  setChapterQuiz(null);
+                                  setMenu(false);
+                                }}
                               >
                                 <Icon size={16} aria-hidden="true" />
                                 <span>{entry.title}</span>
@@ -344,37 +448,44 @@ export function CoursePlayer({
                   ))
                 )}
                 {!instructor && !chapter.locked && chapter.endSectionQuiz && (
-                  <DetailModal
-                    title="Quiz cuối chương"
-                    dialogClassName="quiz-player-modal"
-                    onClose={() => router.refresh()}
-                    triggerClassName="course-action"
-                    trigger={
-                      <>
-                        <ClipboardCheck size={16} aria-hidden="true" /> Quiz
-                        cuối chương
-                      </>
-                    }
+                  <button
+                    type="button"
+                    className="learning-chapter-quiz-trigger"
+                    aria-pressed={chapterQuiz?.quizId === chapter.endSectionQuiz.quizId}
+                    onClick={() => {
+                      setChapterQuiz({
+                        quizId: chapter.endSectionQuiz!.quizId,
+                        assessmentVersion: chapter.endSectionQuiz!.assessmentVersion,
+                        chapterTitle: chapter.title,
+                      });
+                      setMenu(false);
+                    }}
                   >
-                    {(close) =>
-                      chapter.endSectionQuiz ? (
-                        <QuizPlayer
-                          quizId={chapter.endSectionQuiz.quizId}
-                          assessmentVersion={
-                            chapter.endSectionQuiz.assessmentVersion
-                          }
-                          onReturnToLesson={close}
-                        />
-                      ) : null
-                    }
-                  </DetailModal>
+                    <ClipboardCheck size={16} aria-hidden="true" />
+                    <span>Quiz cuối chương</span>
+                  </button>
                 )}
               </details>
             ))}
           </nav>
         </aside>
         <main className="learning-main" id="learning-content">
-          {!selected ? (
+          {chapterQuiz ? (
+            <section
+              className="learning-chapter-quiz-main"
+              aria-label="Quiz cuối chương"
+            >
+              <QuizPlayer
+                key={`chapter-quiz:${chapterQuiz.quizId}:${chapterQuiz.assessmentVersion}`}
+                quizId={chapterQuiz.quizId}
+                assessmentVersion={chapterQuiz.assessmentVersion}
+                lessonContext={`Chương · ${chapterQuiz.chapterTitle}`}
+                required
+                onSubmitted={() => void handleQuizSubmitted()}
+                onReturnToLesson={() => setChapterQuiz(null)}
+              />
+            </section>
+          ) : !selected ? (
             <div className="page-status">
               <h2>
                 {locked ? "Nội dung chưa được mở" : "Chưa có nội dung để học"}
@@ -387,7 +498,7 @@ export function CoursePlayer({
             </div>
           ) : (
             <>
-              <div className="learning-item-topbar">
+              {(item!.type !== "QUIZ" || instructor || quizResultReady) && <div className="learning-item-topbar">
                 <header className="learning-item-heading">
                   <p>
                     {selected.chapterTitle} / {selected.lessonTitle}
@@ -397,25 +508,27 @@ export function CoursePlayer({
                     {item!.required ? "Nội dung bắt buộc" : "Nội dung bổ sung"}
                   </span>
                 </header>
-                <div className="learning-viewer-toolbar">
-                  <button
-                    type="button"
-                    className="learning-discussion-toggle"
-                    aria-expanded={discussionOpen}
-                    aria-controls={discussionId}
-                    onClick={() => setDiscussionOpen((open) => !open)}
-                  >
-                    {discussionOpen ? (
-                      <PanelRightClose size={16} aria-hidden="true" />
-                    ) : (
-                      <PanelRightOpen size={16} aria-hidden="true" />
-                    )}
-                    {discussionOpen ? "Đóng thảo luận" : "Mở thảo luận"}
-                  </button>
-                </div>
-              </div>
+                {(item!.type !== "QUIZ" || quizResultReady) && (
+                  <div className="learning-viewer-toolbar">
+                    <button
+                      type="button"
+                      className="learning-discussion-toggle"
+                      aria-expanded={discussionOpen}
+                      aria-controls={discussionId}
+                      onClick={() => setDiscussionOpen((open) => !open)}
+                    >
+                      {discussionOpen ? (
+                        <PanelRightClose size={16} aria-hidden="true" />
+                      ) : (
+                        <PanelRightOpen size={16} aria-hidden="true" />
+                      )}
+                      {discussionOpen ? "Đóng thảo luận" : "Mở thảo luận"}
+                    </button>
+                  </div>
+                )}
+              </div>}
               <div
-                className={`learning-viewer-grid has-discussion ${item!.type === "VIDEO" ? "has-video" : item!.type === "READING" ? "has-reading" : "has-quiz"} ${discussionOpen ? "" : "discussion-closed"}`}
+                className={`learning-viewer-grid ${item!.type === "VIDEO" ? "has-discussion has-video" : item!.type === "READING" ? "has-discussion has-reading" : quizResultReady ? "has-quiz has-discussion has-quiz-result" : "has-quiz"} ${(item!.type !== "QUIZ" || quizResultReady) && discussionOpen ? "" : "discussion-closed"}`}
               >
                 <div className="learning-viewer-content">
                   {item!.type === "VIDEO" ? (
@@ -514,6 +627,10 @@ export function CoursePlayer({
                       key={item.id}
                       quizId={item.quizId}
                       assessmentVersion={item.assessmentVersion}
+                      lessonContext={`${selected.chapterTitle} / ${selected.lessonTitle}`}
+                      required={item.required}
+                      onResult={() => setQuizResultReady(true)}
+                      onSubmitted={() => void handleQuizSubmitted()}
                       onReturnToLesson={
                         lessonItem
                           ? () => router.push(itemHref(lessonItem.id))
@@ -521,34 +638,23 @@ export function CoursePlayer({
                       }
                     />
                   ) : null}
-                  {!instructor && (
+                  {!instructor && item!.type !== "QUIZ" && (
                     <div className="learning-item-actions">
                       <button type="button" onClick={() => void savePosition()}>
                         Lưu vị trí học
                       </button>
-                      {item!.type !== "QUIZ" && (
-                        <button
-                          className="course-action"
-                          type="button"
-                          disabled={pending || done}
-                          onClick={() => void complete()}
-                        >
-                          {done
-                            ? "Đã hoàn thành nội dung"
-                            : pending
-                              ? "Đang lưu…"
-                              : "Đánh dấu hoàn thành"}
-                        </button>
-                      )}
-                      {lessonProgress?.status !== "COMPLETED" && (
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={() => void complete(true)}
-                        >
-                          Hoàn thành bài học
-                        </button>
-                      )}
+                      <button
+                        className="course-action"
+                        type="button"
+                        disabled={pending || done}
+                        onClick={() => void complete()}
+                      >
+                        {done
+                          ? "Đã hoàn thành nội dung"
+                          : pending
+                            ? "Đang lưu…"
+                            : "Đánh dấu hoàn thành"}
+                      </button>
                     </div>
                   )}
                   {resumeMessage && (
@@ -565,29 +671,31 @@ export function CoursePlayer({
                     </div>
                   )}
                 </div>
-                <div
-                  id={discussionId}
-                  className="learning-discussions-panel"
-                  hidden={!discussionOpen}
-                >
-                  <CourseDiscussions
-                    key={item!.lessonId}
-                    courseId={courseId}
-                    view={instructor ? "MANAGEMENT" : "LEARNING"}
-                    lessonId={item!.lessonId}
-                    title="Hỏi đáp bài học"
-                    chapters={chapters}
-                    moderator={instructor}
-                    onSeek={
-                      item!.type === "VIDEO" && source ? seekVideo : undefined
-                    }
-                    videoDuration={
-                      item!.type === "VIDEO" && item!.durationSeconds > 0
-                        ? item!.durationSeconds
-                        : undefined
-                    }
-                  />
-                </div>
+                {(item!.type !== "QUIZ" || quizResultReady) && (
+                  <div
+                    id={discussionId}
+                    className="learning-discussions-panel"
+                    hidden={!discussionOpen}
+                  >
+                    <CourseDiscussions
+                      key={item!.lessonId}
+                      courseId={courseId}
+                      view={instructor ? "MANAGEMENT" : "LEARNING"}
+                      lessonId={item!.lessonId}
+                      title="Hỏi đáp bài học"
+                      chapters={chapters}
+                      moderator={instructor}
+                      onSeek={
+                        item!.type === "VIDEO" && source ? seekVideo : undefined
+                      }
+                      videoDuration={
+                        item!.type === "VIDEO" && item!.durationSeconds > 0
+                          ? item!.durationSeconds
+                          : undefined
+                      }
+                    />
+                  </div>
+                )}
               </div>
               <nav
                 className="learning-item-pagination"

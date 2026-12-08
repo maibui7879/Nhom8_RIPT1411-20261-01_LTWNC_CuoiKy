@@ -27,6 +27,7 @@ import {
   type AuthoringMutationResult,
   type ContentOrderTarget,
 } from "@/features/courses/authoring-api";
+import { publishReferencedQuizzes } from "@/features/courses/publish-course-quizzes";
 import {
   AddTitle,
   CourseSettingsForm,
@@ -41,19 +42,30 @@ const labels = {
   IN_REVIEW: "Chờ duyệt",
   PUBLISHED: "Đã xuất bản",
 };
-export function CourseEditor({ initial }: { initial: AuthoringData }) {
+export function CourseEditor({
+  initial,
+  initialSelection,
+  initialQuizTab,
+}: {
+  initial: AuthoringData;
+  initialSelection?: Selection;
+  initialQuizTab?: string;
+}) {
   const router = useRouter();
   const { confirm } = useAlertModal();
   const [data, setData] = useState(initial);
-  const [selection, setSelection] = useState<Selection>(() => ({
-    type:
-      initial.outline.chapters.length === 0 &&
-      ["DRAFT", "REJECTED"].includes(
-        initial.revision?.status ?? initial.course.status,
-      )
-        ? "new-chapter"
-        : "course",
-  }));
+  const [focusQuizQuestions, setFocusQuizQuestions] = useState(
+    initialQuizTab === "questions",
+  );
+  const defaultSelection: Selection =
+    initialSelection ??
+    (initial.outline.chapters.length === 0 &&
+    ["DRAFT", "REJECTED"].includes(
+      initial.revision?.status ?? initial.course.status,
+    )
+      ? { type: "new-chapter" }
+      : { type: "course" });
+  const [selection, setSelection] = useState<Selection>(defaultSelection);
   const [dirty, setDirty] = useState(false);
   const [quizDirty, setQuizDirty] = useState(false);
   const [pending, setPending] = useState(false);
@@ -93,6 +105,23 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
         ? contextChapter?.endSectionQuiz?.quizId
         : undefined;
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    params.set("editor", selection.type);
+    if ("id" in selection) params.set("editorId", selection.id);
+    else params.delete("editorId");
+    if ("contentType" in selection && selection.contentType) {
+      params.set("contentType", selection.contentType);
+    } else {
+      params.delete("contentType");
+    }
+    if (focusQuizQuestions) params.set("quizTab", "questions");
+    else params.delete("quizTab");
+    const query = params.toString();
+    router.replace(`${window.location.pathname}${query ? `?${query}` : ""}`, {
+      scroll: false,
+    });
+  }, [focusQuizQuestions, router, selection]);
+  useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (dirty || quizDirty || uploading) {
         event.preventDefault();
@@ -118,6 +147,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
   async function select(next: Selection) {
     if (!(await leave())) return;
     setSelection(next);
+    setFocusQuizQuestions(false);
     setDirty(false);
     setQuizDirty(false);
     setMenu(false);
@@ -559,6 +589,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
               onBusyChange={setUploading}
               externalDirty={dirty}
               onPublished={setData}
+                initialTabId={focusQuizQuestions ? "questions" : undefined}
               onBack={() =>
                 void select({
                   type: selection.type === "item" ? "lesson" : "chapter",
@@ -654,6 +685,7 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
                 }
                 onLinked={({ authoring, itemId }) => {
                   setData(authoring);
+                  setFocusQuizQuestions(true);
                   setDirty(false);
                   setStale(false);
                   if (itemId) setSelection({ type: "item", id: itemId });
@@ -890,14 +922,16 @@ export function CourseEditor({ initial }: { initial: AuthoringData }) {
                   disabled={disabled}
                   onClick={() =>
                     void mutate(
-                      () =>
-                        revision
+                      async () => {
+                        await publishReferencedQuizzes(outline);
+                        return revision
                           ? authoringApi.submitRevisionReview(revision.id, {
                               expectedVersion: editVersion,
                             })
                           : authoringApi.submitCourseReview(course.id, {
                               expectedVersion: editVersion,
-                            }),
+                            });
+                      },
                       { event: "submit-review" },
                     )
                   }

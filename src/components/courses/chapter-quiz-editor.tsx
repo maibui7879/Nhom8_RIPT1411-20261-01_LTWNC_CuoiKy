@@ -368,7 +368,7 @@ export function ChapterQuizEditor({
             <h3>{quiz.title}</h3>
             <p>
               {quiz.status === "DRAFT"
-                ? "Bản nháp"
+                ? "Đã lưu"
                 : quiz.status === "PUBLISHED"
                   ? "Đã xuất bản — chỉ xem"
                   : "Đã lưu trữ"}{" "}

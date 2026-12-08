@@ -1,5 +1,6 @@
 "use client";
-import { useId, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
+import { Trash2 } from "lucide-react";
 import type {
   CreateQuestionRequest,
   QuestionAuthoringDTO,
@@ -9,6 +10,10 @@ import {
   useQuestionForm,
   type QuestionFormState,
 } from "@/features/quiz/use-question-form";
+import { quizSkillsApi } from "@/features/quiz/authoring-api";
+import { toast } from "@/components/shared/toast";
+import { DetailModal } from "@/components/modals/detail-modal";
+import { Dropdown } from "@/components/shared/dropdown";
 
 type Props = {
   initial?: QuestionAuthoringDTO;
@@ -38,8 +43,16 @@ export function QuestionFormFields({
   form,
   variant = "course",
   skillsState,
-}: Omit<Props, "onDirty"> & { form: QuestionFormState }) {
+  courseId,
+  onSkillsChanged,
+}: Omit<Props, "onDirty"> & {
+  form: QuestionFormState;
+  courseId?: string;
+  onSkillsChanged?: () => Promise<unknown>;
+}) {
   const prefix = useId();
+  const [skillName, setSkillName] = useState("");
+  const [skillBusy, setSkillBusy] = useState(false);
   const {
     type,
     prompt,
@@ -55,6 +68,22 @@ export function QuestionFormFields({
     const payload = form.validate(variant === "course" && graded);
     if (payload) await onSave(payload);
   }
+  async function createCourseSkill(close?: () => void) {
+    const name = skillName.trim();
+    if (!courseId || !name || skillBusy) return;
+    setSkillBusy(true);
+    try {
+      await quizSkillsApi.create(courseId, { name, description: "" });
+      setSkillName("");
+      await onSkillsChanged?.();
+      close?.();
+      toast.success("Đã thêm kỹ năng vào khóa học.");
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Không thêm được kỹ năng.");
+    } finally {
+      setSkillBusy(false);
+    }
+  }
   return (
     <form
       className={`editor-form chapter-quiz-question-form${variant === "workspace" ? " quiz-question-compose" : ""}`}
@@ -63,32 +92,34 @@ export function QuestionFormFields({
     >
       <fieldset disabled={disabled}>
         <legend>{initial ? "Sửa câu hỏi" : "Thêm câu hỏi"}</legend>
-        <div className="quiz-question-heading">
-          <label htmlFor={`${prefix}-prompt`}>Nội dung câu hỏi</label>
-          <label className="sr-only" htmlFor={`${prefix}-type`}>
-            Loại câu hỏi
-          </label>
-          <select
-            id={`${prefix}-type`}
-            value={type}
-            onChange={(event) => {
-              form.changeType(event.target.value as typeof type);
-            }}
-          >
-            <option value="SINGLE_CHOICE">Một đáp án đúng</option>
-            <option value="MULTIPLE_CHOICE">Nhiều đáp án đúng</option>
-          </select>
+        <div className="quiz-question-prompt">
+          <div className="quiz-question-prompt-heading">
+            <label htmlFor={`${prefix}-prompt`}>Nội dung câu hỏi</label>
+            <div className="quiz-question-type">
+              <Dropdown
+                id={`${prefix}-type`}
+                value={type}
+                ariaLabel="Loại câu hỏi"
+                options={[
+                  { value: "SINGLE_CHOICE", label: "Một đáp án đúng" },
+                  { value: "MULTIPLE_CHOICE", label: "Nhiều đáp án đúng" },
+                ]}
+                onChange={(value) => form.changeType(value as typeof type)}
+              />
+            </div>
+          </div>
+          <textarea
+            id={`${prefix}-prompt`}
+            required
+            maxLength={variant === "course" ? 10000 : undefined}
+            rows={variant === "workspace" ? 1 : 3}
+            value={prompt}
+            placeholder="Nhập nội dung câu hỏi"
+            onChange={(event) => form.update({ prompt: event.target.value })}
+          />
         </div>
-        <textarea
-          id={`${prefix}-prompt`}
-          required
-          maxLength={variant === "course" ? 10000 : undefined}
-          rows={3}
-          value={prompt}
-          onChange={(event) => form.update({ prompt: event.target.value })}
-        />
         <fieldset className="chapter-quiz-choices">
-          <legend>Các lựa chọn — đánh dấu đáp án đúng</legend>
+          <legend>Đáp án</legend>
           {choices.map((choice, index) => (
             <div
               key={choice.id}
@@ -113,11 +144,11 @@ export function QuestionFormFields({
               </label>
               <textarea
                 id={`${prefix}-${choice.id}`}
-                rows={3}
+                rows={variant === "workspace" ? 1 : 3}
                 value={choice.text}
                 required
                 maxLength={variant === "course" ? 2000 : undefined}
-                placeholder={`Lựa chọn ${index + 1}`}
+                placeholder={`Lựa chọn ${String.fromCharCode(65 + index)}`}
                 onChange={(event) =>
                   form.changeChoice(choice.id, event.target.value)
                 }
@@ -126,11 +157,12 @@ export function QuestionFormFields({
                 type="button"
                 disabled={choices.length <= 2}
                 aria-label={`Xóa lựa chọn ${index + 1}`}
+                title={`Xóa lựa chọn ${index + 1}`}
                 onClick={() => {
                   form.removeChoice(choice.id);
                 }}
               >
-                Xóa
+                <Trash2 size={16} aria-hidden="true" />
               </button>
             </div>
           ))}
@@ -153,15 +185,48 @@ export function QuestionFormFields({
           step={variant === "course" ? 0.01 : "any"}
           max={variant === "course" ? 1000 : undefined}
           value={Number.isNaN(points) ? "" : points}
+          placeholder="Ví dụ: 1"
           onChange={(event) =>
             form.update({ points: event.target.valueAsNumber })
           }
         />
         <fieldset className="chapter-quiz-skill-list">
           <legend>
-            {variant === "workspace"
-              ? "Kỹ năng / chủ đề (không bắt buộc)"
-              : "Kỹ năng được đánh giá"}
+            <span>
+              {variant === "workspace"
+                ? "Kỹ năng / chủ đề (không bắt buộc)"
+                : "Kỹ năng được đánh giá"}
+            </span>
+            {variant === "workspace" && courseId && (
+              <DetailModal
+                title="Tạo kỹ năng cho khóa học"
+                subtitle="Kỹ năng sẽ xuất hiện trong danh sách để gắn vào câu hỏi."
+                trigger="+ Thêm kỹ năng"
+                triggerClassName="quiz-skill-add"
+              >
+                {(close) => (
+                  <div className="quiz-skill-modal-fields">
+                    <label htmlFor={`${prefix}-new-skill`}>Tên kỹ năng</label>
+                    <input
+                      id={`${prefix}-new-skill`}
+                      value={skillName}
+                      maxLength={200}
+                      placeholder="Ví dụ: Phân tích bố cục"
+                      disabled={disabled || skillBusy}
+                      onChange={(event) => setSkillName(event.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="course-action"
+                      disabled={disabled || skillBusy || !skillName.trim()}
+                      onClick={() => void createCourseSkill(close)}
+                    >
+                      {skillBusy ? "Đang thêm…" : "Tạo kỹ năng"}
+                    </button>
+                  </div>
+                )}
+              </DetailModal>
+            )}
           </legend>
           {skillsState ? (
             <p role="status">

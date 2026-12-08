@@ -40,6 +40,7 @@ type WorkspaceProps = {
   onDirtyChange?: (dirty: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
   configurationExtra?: ReactNode;
+  initialTabId?: string;
   externalDirty?: boolean;
   onPublished?: (data: AuthoringData) => void;
 };
@@ -69,7 +70,7 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
       : courseStatus === "IN_REVIEW"
         ? "Không thể chỉnh sửa Quiz khi giáo trình đang chờ duyệt."
         : quiz.status === "DRAFT" && courseStatus === "PUBLISHED"
-          ? "Không thể chỉnh sửa Quiz nháp trong khóa học đã xuất bản."
+          ? "Không thể chỉnh sửa Quiz trong khóa học đã xuất bản."
           : "Quiz hoặc giáo trình đang ở trạng thái chỉ xem.";
   const showReadOnlyNotice = context.isSuccess && !editable;
   const questions = useQuizQuestions(quiz, editable && !editor.requiresReload);
@@ -221,10 +222,8 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
                 className="course-action quiz-publish-button"
                 disabled={pending || !!publishReason}
                 aria-describedby={
-                  publishReason
-                    ? showReadOnlyNotice && publishReason === readOnlyReason
-                      ? "quiz-readonly-reason"
-                      : "quiz-publish-reason"
+                  showReadOnlyNotice && publishReason === readOnlyReason
+                    ? "quiz-readonly-reason"
                     : undefined
                 }
                 onClick={() =>
@@ -248,17 +247,6 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
             )}
           </div>
         </div>
-        {quiz.status === "DRAFT" &&
-          publishReason &&
-          !(showReadOnlyNotice && publishReason === readOnlyReason) && (
-            <p
-              id="quiz-publish-reason"
-              className="quiz-publish-notice"
-              role="status"
-            >
-              {publishReason}
-            </p>
-          )}
         {editor.publishError && (
           <div className="quiz-publish-notice" role="alert">
             <p>{editor.publishError}</p>
@@ -276,6 +264,7 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
           label="Chỉnh sửa Quiz"
           keepMounted
           disabled={pending}
+          initialTabId={props.initialTabId}
           tabs={[
             {
               id: "configuration",

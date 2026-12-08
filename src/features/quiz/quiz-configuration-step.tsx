@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import "./quiz-management.css";
 import { QuizStepper } from "./quiz-stepper";
 import { minutesToSeconds, secondsToMinutes } from "./quiz-duration.utils";
+import { Dropdown } from "@/components/shared/dropdown";
 import type {
   QuizConfigurationValues,
   SelectedQuizLocation,
@@ -25,6 +26,7 @@ type Props = {
   onDirty?: () => void;
   status?: ReactNode;
   actions?: ReactNode;
+  contentTypeSwitcher?: ReactNode;
   embedded?: boolean;
 };
 
@@ -42,6 +44,7 @@ export function QuizConfigurationStep({
   onDirty,
   status,
   actions,
+  contentTypeSwitcher,
   submitLabel,
   embedded = false,
 }: Props) {
@@ -86,24 +89,6 @@ export function QuizConfigurationStep({
         </h2>
       )}
       {variant === "standalone" && <QuizStepper step={2} />}
-      {!embedded && (
-        <div
-          className="quiz-configuration-location"
-          aria-label="Vị trí Quiz đã chọn"
-        >
-          <p>
-            {location.courseTitle} · {location.chapterTitle} ·{" "}
-            {location.lessonTitle ?? "Cuối chương"}
-          </p>
-          {location.revisionId && (
-            <p>
-              {variant !== "standalone"
-                ? "Đang sử dụng bản sửa giáo trình hiện tại."
-                : "Đang sử dụng bản sửa giáo trình đã chọn ở bước 1."}
-            </p>
-          )}
-        </div>
-      )}
       <form
         className={
           variant === "course"
@@ -128,23 +113,51 @@ export function QuizConfigurationStep({
             />
             {fieldError("title")}
           </label>
+          {!embedded && contentTypeSwitcher}
+      {!embedded && variant === "standalone" && (
+            <div
+              className="quiz-configuration-location"
+              aria-label="Vị trí Quiz đã chọn"
+            >
+              <p>
+                {location.courseTitle} · {location.chapterTitle} ·{" "}
+                {location.lessonTitle ?? "Cuối chương"}
+              </p>
+              {location.revisionId && (
+                <p>
+                  {variant !== "standalone"
+                    ? "Đang sử dụng bản sửa giáo trình hiện tại."
+                    : "Đang sử dụng bản sửa giáo trình đã chọn ở bước 1."}
+                </p>
+              )}
+            </div>
+          )}
           <div className="quiz-fields">
             <label className="quiz-field">
               Loại Quiz
-              <select
-                {...register("quizType", {
-                  onChange: (event) => {
-                    if (event.target.value === "PRACTICE")
-                      setValue("requiredForCompletion", false, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      });
-                  },
-                })}
-              >
-                <option value="GRADED">Có chấm điểm</option>
-                <option value="PRACTICE">Luyện tập</option>
-              </select>
+              <Controller
+                name="quizType"
+                control={control}
+                render={({ field }) => (
+                  <Dropdown
+                    name={field.name}
+                    value={field.value}
+                    ariaLabel="Loại Quiz"
+                    options={[
+                      { value: "GRADED", label: "Có chấm điểm" },
+                      { value: "PRACTICE", label: "Luyện tập" },
+                    ]}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      if (value === "PRACTICE")
+                        setValue("requiredForCompletion", false, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        });
+                    }}
+                  />
+                )}
+              />
             </label>
             <label className="quiz-field">
               Thời lượng (phút)
@@ -199,10 +212,25 @@ export function QuizConfigurationStep({
           </div>
           <label className="quiz-field">
             Xem lại đáp án và lời giải
-            <select {...register("reviewPolicy")}>
-              <option value="AFTER_SUBMISSION">Sau khi nộp bài</option>
-              <option value="NEVER">Không cho xem lại</option>
-            </select>
+            <Controller
+              name="reviewPolicy"
+              control={control}
+              render={({ field }) => (
+                <Dropdown
+                  name={field.name}
+                  value={field.value}
+                  ariaLabel="Xem lại đáp án và lời giải"
+                  options={[
+                    {
+                      value: "AFTER_SUBMISSION",
+                      label: "Sau khi nộp bài",
+                    },
+                    { value: "NEVER", label: "Không cho xem lại" },
+                  ]}
+                  onChange={field.onChange}
+                />
+              )}
+            />
           </label>
           <div className="quiz-configuration-checks">
             {embedded && <h3>Tùy chọn làm bài</h3>}
@@ -236,7 +264,7 @@ export function QuizConfigurationStep({
         )}
         {status}
         {variant === "standalone" && createdQuizId && (
-          <p role="status">Đã tạo Quiz nháp. Cấu hình và vị trí đã được lưu.</p>
+          <p role="status">Đã tạo Quiz. Cấu hình và vị trí đã được lưu.</p>
         )}
         <div className="quiz-form-actions">
           {actions}
@@ -252,7 +280,7 @@ export function QuizConfigurationStep({
             {pending
               ? "Đang xử lý…"
               : (submitLabel ??
-                (createdQuizId ? "Đã tạo Quiz nháp" : "Tạo Quiz nháp"))}
+                (createdQuizId ? "Đã tạo Quiz" : "Tạo Quiz"))}
           </button>
         </div>
       </form>

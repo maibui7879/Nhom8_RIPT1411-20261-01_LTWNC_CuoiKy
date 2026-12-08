@@ -48,7 +48,7 @@ export const quizService = {
   listMyAttempts(query: AttemptQuery) {
     return unwrapApiResponse(quizApi.listMyAttempts(query));
   },
-  async loadMyAttempts(quizId: string) {
+  async loadMyAttempts(quizId?: string) {
     const items: QuizAttemptSummaryData[] = [];
     for (let page = 1; ; page++) {
       const { data } = await quizApi.listMyAttempts({

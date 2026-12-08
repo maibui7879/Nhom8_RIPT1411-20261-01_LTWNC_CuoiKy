@@ -13,14 +13,17 @@ export function ContentTabs({
   label,
   keepMounted = false,
   disabled = false,
+  initialTabId,
 }: {
   tabs: { id?: string; label: string; content: ReactNode }[];
   label: string;
   keepMounted?: boolean;
   disabled?: boolean;
+  initialTabId?: string;
 }) {
   const id = useId();
-  const [active, setActive] = useState(0);
+  const initialIndex = tabs.findIndex((tab) => tab.id === initialTabId);
+  const [active, setActive] = useState(initialIndex >= 0 ? initialIndex : 0);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     if (disabled) return;

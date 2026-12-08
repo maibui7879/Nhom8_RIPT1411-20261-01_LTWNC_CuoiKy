@@ -63,6 +63,18 @@
   position: relative;
 }
 
+.catalog-recommendation-card > a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.catalog-recommendation-card .course-instructor-link {
+  position: relative;
+  z-index: 2;
+}
+
 .catalog-recommendation-card:hover {
   border-color: #9bcbd7;
   box-shadow: 0 6px 16px #1a415217;

@@ -1,4 +1,23 @@
+.course-editor,
+.course-editor .editor-grid,
+.course-editor .editor-main,
+.course-editor .quiz-edit-page,
+.course-editor .quiz-edit-card,
+.course-editor .quiz-question-editor,
+.course-editor .quiz-question-compose {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.course-editor {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+}
 .course-editor .editor-grid.editor-split-workspace {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
   grid-template-columns:
     min(var(--editor-sidebar-width), max(220px, calc(100% - 368px)))
     8px minmax(0, 1fr);
@@ -10,7 +29,10 @@
 }
 .course-editor .editor-split-workspace > .editor-main {
   min-width: 0;
-  max-width: none;
+  width: 100%;
+  max-width: none !important;
+  margin: 0;
+  overflow-x: hidden;
 }
 .course-editor .editor-header > .course-curriculum-toggle {
   display: none;
@@ -79,6 +101,9 @@
 .editor-sidebar-resizer:focus-visible {
   outline: 2px solid #00748c;
   outline-offset: -2px;
+}
+.editor-tree-overlay {
+  display: none;
 }
 .editor-split-workspace.is-resizing,
 .editor-split-workspace.is-resizing * {
@@ -167,9 +192,137 @@
     display: inline-flex;
   }
   .course-editor .editor-split-workspace > .editor-tree {
-    display: none;
+    position: fixed !important;
+    z-index: 51;
+    inset: 0 auto 0 0;
+    display: block;
+    width: min(86vw, 340px);
+    height: auto !important;
+    max-height: none;
+    padding: 18px 12px;
+    border-right: 1px solid #dfe6ef;
+    box-shadow: 12px 0 32px rgb(29 41 59 / 18%);
+    transform: translateX(-105%);
+    transition: transform 180ms ease-out;
+    overflow-y: auto;
   }
   .course-editor .editor-split-workspace > .editor-tree.is-open {
+    transform: translateX(0);
+  }
+  .course-editor .editor-tree-overlay {
+    position: fixed;
+    z-index: 50;
+    inset: 0;
     display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgb(15 23 42 / 38%);
+    cursor: default;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .course-editor .editor-split-workspace > .editor-tree {
+      transition: none;
+    }
+  }
+}
+
+/* Hard layout guard: the editor has exactly one fixed header row and one
+   fixed workspace row. Explicit placement prevents later two-column rules
+   from putting the main pane below the curriculum sidebar. */
+.course-editor {
+  height: 100dvh !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.course-editor > .editor-header {
+  position: fixed !important;
+  inset: 0 0 auto !important;
+  z-index: 60 !important;
+  box-sizing: border-box;
+  width: 100% !important;
+  height: 68px !important;
+  min-height: 68px !important;
+}
+
+.course-editor > .editor-grid.editor-split-workspace {
+  position: fixed !important;
+  inset: 68px 0 0 !important;
+  z-index: 1 !important;
+  display: grid !important;
+  grid-template-columns:
+    minmax(220px, min(var(--editor-sidebar-width), calc(100vw - 368px)))
+    8px
+    minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  overflow: hidden !important;
+}
+
+.course-editor > .editor-grid.editor-split-workspace > .editor-tree {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  position: relative !important;
+  inset: auto !important;
+  width: auto !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+}
+
+.course-editor > .editor-grid.editor-split-workspace > .editor-sidebar-resizer {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  position: relative !important;
+  inset: auto !important;
+  height: auto !important;
+}
+
+.course-editor > .editor-grid.editor-split-workspace > .editor-main {
+  grid-column: 3 !important;
+  grid-row: 1 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  margin: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+@media (max-width: 767px) {
+  .course-editor > .editor-grid.editor-split-workspace {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .course-editor > .editor-grid.editor-split-workspace > .editor-tree {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    position: fixed !important;
+    inset: 68px auto 0 0 !important;
+    width: min(86vw, 340px) !important;
+    height: auto !important;
+    z-index: 51 !important;
+  }
+
+  .course-editor > .editor-grid.editor-split-workspace > .editor-sidebar-resizer {
+    display: none !important;
+  }
+
+  .course-editor > .editor-grid.editor-split-workspace > .editor-main {
+    grid-column: 1 !important;
+  }
+
+  .course-editor .editor-tree-overlay {
+    position: fixed !important;
+    inset: 68px 0 0 !important;
+    z-index: 50 !important;
   }
 }

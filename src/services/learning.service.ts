@@ -36,6 +36,10 @@ export const learningService = {
     return unwrapApiResponse(learningApi.getResume(courseId));
   },
 
+  async getChapterAccess(courseId: string) {
+    return unwrapApiResponse(learningApi.getChapterAccess(courseId));
+  },
+
   async saveResume(courseId: string, input: SaveResumeRequest) {
     return unwrapApiResponse(learningApi.saveResume(courseId, input));
   },

@@ -79,6 +79,7 @@ export function AccountMenu({ user }: { user: AuthUser }) {
   }, []);
 
   function switchRole(targetRole: "STUDENT" | "INSTRUCTOR" | "ADMIN") {
+    if (user.role === "ADMIN" && targetRole === "INSTRUCTOR") return;
     close();
     setActiveViewRole(targetRole);
     router.push(paths.dashboard);

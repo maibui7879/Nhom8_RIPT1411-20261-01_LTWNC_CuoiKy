@@ -142,6 +142,14 @@ export function CourseEditorWorkspace({
         </div>
         {sidebar}
       </aside>
+      {mobileOpen && (
+        <button
+          type="button"
+          className="editor-tree-overlay"
+          aria-label="Đóng giáo trình"
+          onClick={onMobileClose}
+        />
+      )}
       <div
         ref={handle}
         className="editor-sidebar-resizer"

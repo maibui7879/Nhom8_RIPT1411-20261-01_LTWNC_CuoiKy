@@ -1,7 +1,7 @@
 import type { QuizStatus } from "@/lib/contracts/quiz";
 
 export const quizStatusLabels: Record<QuizStatus, string> = {
-  DRAFT: "Bản nháp",
+  DRAFT: "Đã lưu",
   PUBLISHED: "Đã xuất bản",
   ARCHIVED: "Đã lưu trữ",
 };

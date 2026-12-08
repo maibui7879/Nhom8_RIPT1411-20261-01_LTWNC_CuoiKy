@@ -11,6 +11,8 @@ import { toast } from "@/components/shared/toast";
 import { useAlertModal } from "@/components/modals/alert-modal";
 import { DetailDialog } from "@/components/modals/detail-modal";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { loadAuthoring } from "@/features/courses/authoring-api";
+import { publishReferencedQuizzes } from "@/features/courses/publish-course-quizzes";
 
 export function InstructorListRefresh() {
   const router = useRouter();
@@ -68,10 +70,13 @@ export function InstructorCourseActions({ course }: { course: Course }) {
     try {
       if (action === "delete")
         await coursesApi.remove(course.id, course.version);
-      else
+      else {
+        const authoring = await loadAuthoring(course.id);
+        await publishReferencedQuizzes(authoring.outline);
         await coursesApi.submitReview(course.id, {
           expectedVersion: course.version,
         });
+      }
       setCommitted(true);
       toast.success(
         action === "delete" ? "Đã xóa khóa học." : "Đã gửi khóa học xét duyệt.",

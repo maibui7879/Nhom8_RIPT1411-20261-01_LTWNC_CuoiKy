@@ -180,25 +180,35 @@ export function CatalogView({
               id="catalog-recommendation-track"
               className="catalog-recommendation-track"
               ref={recommendationTrack}
+              onDragStart={(event) => event.preventDefault()}
               onPointerDown={(event) => {
+                if (!event.isPrimary || event.button !== 0) return;
                 const track = event.currentTarget;
                 recommendationDrag.current = {
                   active: true,
                   startX: event.clientX,
                   scrollLeft: track.scrollLeft,
                 };
-                track.setPointerCapture(event.pointerId);
-                track.classList.add("is-dragging");
               }}
               onPointerMove={(event) => {
                 const drag = recommendationDrag.current;
-                if (!drag.active) return;
+                if (!drag.active || !event.isPrimary) return;
+                const track = event.currentTarget;
+                if (!track.hasPointerCapture(event.pointerId)) {
+                  if (Math.abs(event.clientX - drag.startX) < 6) return;
+                  track.setPointerCapture(event.pointerId);
+                  track.classList.add("is-dragging");
+                }
                 event.currentTarget.scrollLeft =
                   drag.scrollLeft - (event.clientX - drag.startX);
               }}
               onPointerUp={(event) => {
                 recommendationDrag.current.active = false;
                 event.currentTarget.classList.remove("is-dragging");
+              }}
+              onPointerLeave={(event) => {
+                if (!event.currentTarget.hasPointerCapture(event.pointerId))
+                  recommendationDrag.current.active = false;
               }}
               onPointerCancel={(event) => {
                 recommendationDrag.current.active = false;
