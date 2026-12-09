@@ -11,7 +11,6 @@ import {
 } from "react";
 import {
   ArrowLeftRight,
-  Bell,
   CircleHelp,
   ChevronDown,
   GraduationCap,
@@ -39,6 +38,7 @@ import { usersApi } from "@/features/users/api";
 import { useAuthStore } from "@/store/auth-store";
 import { toast } from "@/components/shared/toast";
 import { useAlertModal } from "@/components/modals/alert-modal";
+import { NotificationBell } from "@/features/notifications/notification-bell";
 import { UserAvatar } from "./user-avatar";
 
 type RouteClickHandler = (
@@ -621,13 +621,7 @@ export function MainLayout({
               </div>
             </details>
             <>
-              <Link
-                href={paths.notifications}
-                className="shell-icon-button"
-                aria-label="Thông báo"
-              >
-                <Bell size={19} aria-hidden="true" />
-              </Link>
+              <NotificationBell key={session.user.id} />
               <span className="shell-header-divider" />
               <AccountMenu
                 user={session.user}

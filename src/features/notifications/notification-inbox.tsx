@@ -16,7 +16,11 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { notificationsApi, type Notification } from "./api";
+import {
+  notificationReadEvent,
+  notificationsApi,
+  type Notification,
+} from "./api";
 import type { ApiResponse, Course, PageData, UserRole } from "@/lib/types";
 import { authenticatedApiRequest, ApiClientError } from "@/lib/api-client";
 import { paths } from "@/route/paths";
@@ -213,6 +217,7 @@ export function NotificationInbox({ role }: { role: UserRole }) {
     setPending(item.id);
     try {
       const { data: updated } = await notificationsApi.markAsRead(item.id);
+      window.dispatchEvent(new Event(notificationReadEvent));
       setData((previous) =>
         previous
           ? {
