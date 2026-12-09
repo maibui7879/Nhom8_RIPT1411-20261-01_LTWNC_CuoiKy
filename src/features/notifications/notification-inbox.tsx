@@ -28,14 +28,20 @@ import { toast } from "@/components/shared/toast";
 import { DetailDialog } from "@/components/modals/detail-modal";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 
+function isReviewSubmission(type: Notification["type"]) {
+  return type === "COURSE_SUBMITTED" || type === "REVISION_SUBMITTED";
+}
+
 function NotificationCourseContext({
   courseId,
   revisionId,
   role,
+  submittedTitle,
 }: {
   courseId: string;
   revisionId: string | null;
   role: UserRole;
+  submittedTitle?: string;
 }) {
   const [title, setTitle] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -44,6 +50,12 @@ function NotificationCourseContext({
     const controller = new AbortController();
     async function load() {
       const encoded = encodeURIComponent(courseId);
+      if (role === "ADMIN") {
+        return authenticatedApiRequest<ApiResponse<Course>>(
+          `/api/v1/admin/courses/${encoded}`,
+          { signal: controller.signal },
+        );
+      }
       if (role === "INSTRUCTOR") {
         try {
           return await authenticatedApiRequest<ApiResponse<Course>>(
@@ -80,6 +92,8 @@ function NotificationCourseContext({
           <span className="notification-context-label">Khóa học</span>
           {title ? (
             <strong>{title}</strong>
+          ) : failed && submittedTitle ? (
+            <strong>{submittedTitle}</strong>
           ) : failed ? (
             <p>
               Không tải được tên khóa học. Khóa học có thể không còn tồn tại
@@ -90,7 +104,7 @@ function NotificationCourseContext({
           )}
         </div>
       </div>
-      {failed && (
+      {failed && !submittedTitle && (
         <button
           type="button"
           className="notification-action"
@@ -120,7 +134,7 @@ function destination(item: Notification, role: UserRole) {
   }
   if (item.type.startsWith("CERTIFICATE_")) return "/dashboard/certificates";
   if (!courseId) return null;
-  if (["COURSE_SUBMITTED", "REVISION_SUBMITTED"].includes(item.type))
+  if (isReviewSubmission(item.type))
     return role === "ADMIN"
       ? paths.reviewCourse(courseId, item.revisionId ?? undefined)
       : null;
@@ -419,10 +433,15 @@ export function NotificationInbox({ role }: { role: UserRole }) {
         >
           {selected.courseId && (
             <NotificationCourseContext
-              key={`${selected.courseId}:${role}`}
+              key={`${selected.id}:${role}`}
               courseId={selected.courseId}
               revisionId={selected.revisionId}
               role={role}
+              submittedTitle={
+                role === "ADMIN" && isReviewSubmission(selected.type)
+                  ? selected.message.trim() || undefined
+                  : undefined
+              }
             />
           )}
           <p className="notification-detail-message">{selected.message}</p>

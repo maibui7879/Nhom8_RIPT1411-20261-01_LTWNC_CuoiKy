@@ -1,0 +1,99 @@
+.container {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.bounded {
+  max-height: 480px;
+  overflow: auto;
+}
+
+.label {
+  display: none;
+}
+
+.table .full {
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 720px) {
+  .container .scroll {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .container .table {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .table > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table > tbody {
+    display: block;
+  }
+
+  .table > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+
+  .table > tbody > tr + tr {
+    border-top: 1px solid #dbe5ed;
+  }
+
+  .container .table > tbody > tr > :is(th, td) {
+    display: block;
+    min-width: 0;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .table .label {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: #526477;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .table :is(.full, .actions, [colspan]) {
+    grid-column: 1 / -1;
+  }
+
+  .container .table > tbody > tr > [colspan] {
+    padding-block: 1rem;
+  }
+
+  .table .actions {
+    text-align: start;
+  }
+
+  .table .actions > div {
+    justify-content: flex-start;
+  }
+
+  .table .actions :is(button, a) {
+    min-height: 44px;
+  }
+}

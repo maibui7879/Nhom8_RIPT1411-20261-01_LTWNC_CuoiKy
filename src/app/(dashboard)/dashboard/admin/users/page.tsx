@@ -22,6 +22,7 @@ import type { AccountStatus } from "@/lib/contracts/auth";
 import type { UserSummary } from "@/lib/contracts/identity";
 import type { UserRole } from "@/lib/types";
 import { roleLabels } from "@/route/dashboard";
+import tableStyles from "@/components/shared/responsive-table.module.css";
 
 const ROLES: UserRole[] = ["STUDENT", "INSTRUCTOR", "ADMIN"];
 const MIN_REASON_LENGTH = 5;
@@ -396,27 +397,37 @@ export default function AdminUsersPage() {
       </div>
 
       {/* Bảng danh sách */}
-      <div className="overflow-hidden rounded-2xl border border-[#e7edf1] bg-white shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#e7edf1] bg-[#f8fbfc] text-[11px] font-semibold text-[#637381]">
-              <tr>
+      <div
+        className={`${tableStyles.container} overflow-hidden rounded-2xl border border-[#e7edf1] bg-white shadow-xs`}
+      >
+        <div className={tableStyles.scroll}>
+          <table
+            role="table"
+            aria-label="Danh sách người dùng"
+            className={`${tableStyles.table} w-full text-left text-sm`}
+          >
+            <thead
+              role="rowgroup"
+              className="border-b border-[#e7edf1] bg-[#f8fbfc] text-[11px] font-semibold text-[#637381]"
+            >
+              <tr role="row">
                 <th className="px-5 py-3.5">Người dùng</th>
                 <th className="px-5 py-3.5">Vai trò hiện tại</th>
                 <th className="px-5 py-3.5">Trạng thái</th>
                 <th className="px-5 py-3.5 text-right">Thao tác quản trị</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody role="rowgroup" className="divide-y divide-slate-100">
               {loading ? (
-                <tr>
-                  <td colSpan={4} className="py-12 text-center">
+                <tr role="row">
+                  <td role="cell" colSpan={4} className="py-12 text-center">
                     <Loader2 className="mx-auto h-6 w-6 animate-spin text-[#00738c]" />
                   </td>
                 </tr>
               ) : users.length === 0 ? (
-                <tr>
+                <tr role="row">
                   <td
+                    role="cell"
                     colSpan={4}
                     className="py-12 text-center text-sm text-[#637381]"
                   >
@@ -427,16 +438,19 @@ export default function AdminUsersPage() {
                 users.map((u) => {
                   const isSelf = currentUser?.id === u.id;
                   return (
-                    <tr key={u.id} className="hover:bg-slate-50/70">
-                      <td className="px-5 py-4">
+                    <tr role="row" key={u.id} className="hover:bg-slate-50/70">
+                      <td
+                        role="cell"
+                        className={`${tableStyles.full} px-5 py-4`}
+                      >
                         <div className="flex items-center gap-3">
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e1f4f7] text-xs font-semibold text-[#00657d]">
                             {(u.displayName || u.email)
                               .slice(0, 2)
                               .toUpperCase()}
                           </div>
-                          <div>
-                            <div className="flex items-center gap-2">
+                          <div className="min-w-0 [overflow-wrap:anywhere]">
+                            <div className="flex flex-wrap items-center gap-2">
                               <span className="font-semibold text-[#192b3c]">
                                 {u.displayName}
                               </span>
@@ -451,7 +465,10 @@ export default function AdminUsersPage() {
                         </div>
                       </td>
 
-                      <td className="px-5 py-4">
+                      <td role="cell" className="px-5 py-4">
+                        <span aria-hidden="true" className={tableStyles.label}>
+                          Vai trò
+                        </span>
                         <span
                           className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
                             u.role === "ADMIN"
@@ -465,7 +482,10 @@ export default function AdminUsersPage() {
                         </span>
                       </td>
 
-                      <td className="px-5 py-4">
+                      <td role="cell" className="px-5 py-4">
+                        <span aria-hidden="true" className={tableStyles.label}>
+                          Trạng thái
+                        </span>
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                             u.status === "ACTIVE"
@@ -478,7 +498,10 @@ export default function AdminUsersPage() {
                         </span>
                       </td>
 
-                      <td className="px-5 py-4 text-right">
+                      <td
+                        role="cell"
+                        className={`${tableStyles.actions} px-5 py-4 text-right`}
+                      >
                         <div className="inline-flex flex-wrap items-center justify-end gap-2">
                           <button
                             type="button"
@@ -532,7 +555,7 @@ export default function AdminUsersPage() {
         </div>
 
         {/* Phân trang */}
-        <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3.5 text-xs text-[#637381]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3.5 text-xs text-[#637381]">
           <span>
             Tổng cộng <strong>{total}</strong> tài khoản
           </span>

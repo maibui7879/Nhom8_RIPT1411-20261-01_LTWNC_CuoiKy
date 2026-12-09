@@ -22,6 +22,7 @@ import { ApiClientError } from "@/lib/api-client";
 import { paths } from "@/route/paths";
 import { toast } from "@/components/shared/toast";
 import { usePagination } from "@/hooks/use-pagination";
+import tableStyles from "@/components/shared/responsive-table.module.css";
 
 function formatDateTimeVi(iso: string): string {
   const d = new Date(iso);
@@ -213,7 +214,7 @@ export default function TeacherRequestsPage() {
       {/* Filter & Search Box */}
       <div className="space-y-4 rounded-2xl border border-[#e7edf1] bg-white p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative min-w-[260px] flex-1">
+          <div className="relative min-w-0 flex-1 basis-full sm:basis-60">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
@@ -296,11 +297,20 @@ export default function TeacherRequestsPage() {
       )}
 
       {/* Candidates Table */}
-      <div className="overflow-hidden rounded-2xl border border-[#e7edf1] bg-white shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#e7edf1] bg-[#f8fbfc] text-[11px] font-semibold  text-[#637381]">
-              <tr>
+      <div
+        className={`${tableStyles.container} overflow-hidden rounded-2xl border border-[#e7edf1] bg-white shadow-xs`}
+      >
+        <div className={tableStyles.scroll}>
+          <table
+            role="table"
+            aria-label="Danh sách yêu cầu giảng viên"
+            className={`${tableStyles.table} w-full text-left text-sm`}
+          >
+            <thead
+              role="rowgroup"
+              className="border-b border-[#e7edf1] bg-[#f8fbfc] text-[11px] font-semibold  text-[#637381]"
+            >
+              <tr role="row">
                 <th className="px-5 py-3.5">Ứng viên </th>
                 <th className="px-5 py-3.5">Nội dung năng lực / Lý do</th>
                 <th className="px-5 py-3.5">Ngày gửi</th>
@@ -308,16 +318,17 @@ export default function TeacherRequestsPage() {
                 <th className="px-5 py-3.5 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody role="rowgroup" className="divide-y divide-slate-100">
               {loading ? (
-                <tr>
-                  <td colSpan={5} className="py-12 text-center">
+                <tr role="row">
+                  <td role="cell" colSpan={5} className="py-12 text-center">
                     <Loader2 className="mx-auto h-6 w-6 animate-spin text-[#00738c]" />
                   </td>
                 </tr>
               ) : filteredRequests.length === 0 ? (
-                <tr>
+                <tr role="row">
                   <td
+                    role="cell"
                     colSpan={5}
                     className="py-12 text-center text-sm text-[#637381]"
                   >
@@ -326,15 +337,15 @@ export default function TeacherRequestsPage() {
                 </tr>
               ) : (
                 pagination.pageItems.map((req) => (
-                  <tr key={req.id} className="hover:bg-slate-50/70">
-                    <td className="px-5 py-4">
+                  <tr role="row" key={req.id} className="hover:bg-slate-50/70">
+                    <td role="cell" className={`${tableStyles.full} px-5 py-4`}>
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e1f4f7] text-xs font-semibold text-[#00657d]">
                           {(req.user?.displayName || req.user?.email || "UV")
                             .slice(0, 2)
                             .toUpperCase()}
                         </div>
-                        <div>
+                        <div className="min-w-0 [overflow-wrap:anywhere]">
                           <p className="font-semibold text-[#192b3c]">
                             {req.user?.displayName ?? "Ứng viên"}
                           </p>
@@ -345,17 +356,32 @@ export default function TeacherRequestsPage() {
                       </div>
                     </td>
 
-                    <td className="max-w-md px-5 py-4">
+                    <td
+                      role="cell"
+                      className={`${tableStyles.full} max-w-md px-5 py-4`}
+                    >
+                      <span aria-hidden="true" className={tableStyles.label}>
+                        Lý do đăng ký
+                      </span>
                       <p className="line-clamp-2 text-xs leading-relaxed text-[#425563]">
                         {req.reason}
                       </p>
                     </td>
 
-                    <td className="whitespace-nowrap px-5 py-4 text-xs text-[#637381]">
+                    <td
+                      role="cell"
+                      className="whitespace-nowrap px-5 py-4 text-xs text-[#637381]"
+                    >
+                      <span aria-hidden="true" className={tableStyles.label}>
+                        Ngày gửi
+                      </span>
                       {formatDateTimeVi(req.createdAt)}
                     </td>
 
-                    <td className="whitespace-nowrap px-5 py-4">
+                    <td role="cell" className="whitespace-nowrap px-5 py-4">
+                      <span aria-hidden="true" className={tableStyles.label}>
+                        Trạng thái
+                      </span>
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                           req.status === "PENDING"
@@ -374,7 +400,10 @@ export default function TeacherRequestsPage() {
                       </span>
                     </td>
 
-                    <td className="whitespace-nowrap px-5 py-4 text-right">
+                    <td
+                      role="cell"
+                      className={`${tableStyles.actions} whitespace-nowrap px-5 py-4 text-right`}
+                    >
                       <Link
                         href={paths.teacherRequestDetail(req.id)}
                         className="inline-flex items-center gap-1 rounded-xl bg-[#e1f4f7] px-3.5 py-2 text-xs font-semibold text-[#00657d] transition hover:bg-[#bae6fd]"

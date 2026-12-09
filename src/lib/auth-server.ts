@@ -32,10 +32,19 @@ export function authError(status: number, code: string, message: string) {
 }
 
 export function isSameOrigin(request: NextRequest): boolean {
-  return (
-    request.headers.get("origin") === request.nextUrl.origin &&
-    request.headers.get("sec-fetch-site") !== "cross-site"
-  );
+  const origin = request.headers.get("origin");
+  if (!origin || request.headers.get("sec-fetch-site") === "cross-site")
+    return false;
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (appUrl && URL.canParse(appUrl)) {
+    const publicUrl = new URL(appUrl);
+    // Next.js can report the internal listener URL behind Docker port mapping.
+    if (request.headers.get("host") === publicUrl.host)
+      return origin === publicUrl.origin;
+  }
+
+  return origin === request.nextUrl.origin;
 }
 
 export async function gatewayFetch(path: string, init: RequestInit = {}) {
