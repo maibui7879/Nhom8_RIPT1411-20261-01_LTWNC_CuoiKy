@@ -698,37 +698,30 @@ export function CourseEditor({
             key={`${revision?.id ?? course.id}:${selection.type}:${selectedId}:${"contentType" in selection ? (selection.contentType ?? "") : ""}:${editVersion}`}
           >
             {(selection.type === "completion" ||
-              selection.type === "chapter-policy") &&
-              (revision ? (
-                <section className="editor-review">
-                  <h2>Điều kiện hoàn thành & chứng chỉ</h2>
-                  <p>
-                    Backend chưa hỗ trợ cập nhật điều kiện hoàn thành riêng cho
-                    revision. Không thể thay đổi policy từ bản sửa giáo trình
-                    này.
-                  </p>
-                </section>
-              ) : (
-                <CourseCompletionForm
-                  courseId={course.id}
-                  version={course.version}
-                  chapters={chapters}
-                  initialChapterId={
-                    selection.type === "chapter-policy"
-                      ? selection.id
-                      : undefined
-                  }
-                  disabled={disabled}
-                  onDirty={() => setDirty(true)}
-                  onSave={(body) =>
-                    mutate(
-                      () =>
-                        authoringApi.updateCompletionPolicy(course.id, body),
-                      { entity: "điều kiện hoàn thành và chứng chỉ" },
-                    )
-                  }
-                />
-              ))}
+              selection.type === "chapter-policy") && (
+              <CourseCompletionForm
+                courseId={course.id}
+                revisionId={revision?.id}
+                version={editVersion}
+                chapters={chapters}
+                initialChapterId={
+                  selection.type === "chapter-policy" ? selection.id : undefined
+                }
+                disabled={disabled}
+                onDirty={() => setDirty(true)}
+                onSave={(body) =>
+                  mutate(
+                    () =>
+                      authoringApi.updateCompletionPolicy(
+                        course.id,
+                        body,
+                        revision?.id,
+                      ),
+                    { entity: "điều kiện hoàn thành và chứng chỉ" },
+                  )
+                }
+              />
+            )}
             {selection.type === "new-chapter" && (
               <AddTitle
                 kind="chapter"

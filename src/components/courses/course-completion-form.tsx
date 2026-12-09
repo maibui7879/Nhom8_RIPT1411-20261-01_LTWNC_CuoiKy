@@ -12,6 +12,7 @@ import type {
 
 export function CourseCompletionForm({
   courseId,
+  revisionId,
   version,
   chapters,
   disabled,
@@ -20,6 +21,7 @@ export function CourseCompletionForm({
 }: {
   initialChapterId?: string;
   courseId: string;
+  revisionId?: string;
   version: number;
   chapters: ChapterOutline[];
   disabled: boolean;
@@ -32,7 +34,7 @@ export function CourseCompletionForm({
   useEffect(() => {
     let cancelled = false;
     coursesApi
-      .getCompletionPolicy(courseId)
+      .getCompletionPolicy(courseId, revisionId)
       .then(({ data }) => {
         if (!cancelled) {
           setPolicy(data);
@@ -50,7 +52,7 @@ export function CourseCompletionForm({
     return () => {
       cancelled = true;
     };
-  }, [courseId, version, retry]);
+  }, [courseId, revisionId, version, retry]);
   if (error)
     return (
       <div className="editor-error" role="alert">

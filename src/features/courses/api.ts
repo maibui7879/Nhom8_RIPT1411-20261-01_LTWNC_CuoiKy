@@ -18,9 +18,11 @@ import type {
 } from "@/lib/types";
 
 export const coursesApi = {
-  getCompletionPolicy(courseId: string) {
+  getCompletionPolicy(courseId: string, revisionId?: string) {
     return authenticatedApiRequest<ApiResponse<CourseCompletionPolicy>>(
-      `/api/v1/courses/${encodeURIComponent(courseId)}/completion-policy`,
+      revisionId
+        ? `/api/v1/course-revisions/${encodeURIComponent(revisionId)}/completion-policy`
+        : `/api/v1/courses/${encodeURIComponent(courseId)}/completion-policy`,
     );
   },
   updateCompletionPolicy(

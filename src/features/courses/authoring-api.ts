@@ -143,9 +143,12 @@ export const authoringApi = {
   updateCompletionPolicy(
     courseId: string,
     body: UpdateCompletionPolicyRequest,
+    revisionId?: string,
   ) {
     return authenticatedApiRequest<ApiResponse<CourseCompletionPolicy>>(
-      `/api/v1/courses/${encodeURIComponent(courseId)}/completion-policy`,
+      revisionId
+        ? `/api/v1/course-revisions/${encodeURIComponent(revisionId)}/completion-policy`
+        : `/api/v1/courses/${encodeURIComponent(courseId)}/completion-policy`,
       { method: "PUT", body },
     );
   },
