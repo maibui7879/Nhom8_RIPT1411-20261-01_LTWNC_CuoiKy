@@ -141,7 +141,7 @@ export function useQuizEditor(quiz: QuizData) {
     if (options.blockedReason || form.formState.isDirty || requiresReload) {
       const message =
         options.blockedReason ??
-        "Lưu hoặc tải lại cấu hình trước khi xuất bản.";
+        "Lưu hoặc tải lại cấu hình trước khi hoàn tất Quiz.";
       setPublishError(message);
       toast.error(message);
       return;
@@ -163,7 +163,7 @@ export function useQuizEditor(quiz: QuizData) {
         fresh.assessmentVersion !== quiz.assessmentVersion
       ) {
         setRequiresReload(true);
-        throw new Error("Quiz đã thay đổi. Tải lại Quiz trước khi xuất bản.");
+        throw new Error("Quiz đã thay đổi. Tải lại Quiz trước khi hoàn tất.");
       }
       const issue = quizPublishIssue(fresh, rows);
       if (issue) throw new Error(issue);
@@ -176,7 +176,7 @@ export function useQuizEditor(quiz: QuizData) {
         )
       )
         throw new Error(
-          "Giáo trình hoặc Revision hiện tại không cho phép xuất bản Quiz.",
+          "Giáo trình hoặc bản cập nhật hiện tại không cho phép hoàn tất Quiz.",
         );
       const chapter = authoring.outline.chapters.find(
         (row) => row.id === fresh.chapterId,
@@ -196,7 +196,7 @@ export function useQuizEditor(quiz: QuizData) {
         reference.assessmentVersion !== fresh.assessmentVersion
       )
         throw new Error(
-          "Giáo trình chưa liên kết đúng Quiz và assessmentVersion. Kiểm tra liên kết trước khi xuất bản.",
+          "Giáo trình chưa liên kết đúng Quiz và phiên bản. Kiểm tra liên kết trước khi hoàn tất.",
         );
       const syncScore =
         fresh.placement === "SECTION_END" &&
@@ -229,8 +229,8 @@ export function useQuizEditor(quiz: QuizData) {
       ];
       if (
         !(await confirm({
-          title: "Xuất bản Quiz?",
-          message: `Sau khi xuất bản, không thể sửa cấu hình hoặc câu hỏi của Quiz này.${syncScore ? " Điểm đạt của tham chiếu cuối chương sẽ được đồng bộ với Quiz trước khi xuất bản." : ""}`,
+          title: "Hoàn tất tạo Quiz?",
+          message: `Sau khi hoàn tất, bạn không thể sửa cấu hình hoặc câu hỏi của Quiz này.${syncScore ? " Điểm đạt của Quiz cuối chương sẽ được đồng bộ trước khi hoàn tất." : ""}`,
           details: createElement(
             "dl",
             { className: "quiz-publish-summary" },
@@ -243,7 +243,7 @@ export function useQuizEditor(quiz: QuizData) {
               ),
             ),
           ),
-          confirmLabel: "Xác nhận xuất bản",
+          confirmLabel: "Xác nhận hoàn tất",
           cancelLabel: "Hủy",
         }))
       )
@@ -270,7 +270,7 @@ export function useQuizEditor(quiz: QuizData) {
         published.assessmentVersion !== fresh.assessmentVersion
       )
         throw new Error(
-          "Phản hồi xuất bản không hợp lệ. Tải lại Quiz để kiểm tra trạng thái.",
+          "Không xác nhận được Quiz đã hoàn tất. Tải lại Quiz để kiểm tra trạng thái.",
         );
       committed = true;
       client.setQueryData(["quiz", quiz.id], published);
@@ -290,7 +290,7 @@ export function useQuizEditor(quiz: QuizData) {
           latest.version < published.version
         )
           throw new Error(
-            "Chưa nhận được trạng thái Quiz đã xuất bản mới nhất.",
+            "Chưa nhận được trạng thái Quiz đã hoàn tất mới nhất.",
           );
         client.setQueryData(["quiz", quiz.id], latest);
         client.setQueryData(["quiz-questions", quiz.id], latestRows);
@@ -299,12 +299,12 @@ export function useQuizEditor(quiz: QuizData) {
           outline,
         );
         options.onPublished?.(outline);
-        toast.success("Đã xuất bản Quiz.");
+        toast.success("Đã hoàn tất tạo Quiz.");
       } catch {
         setPublishError(
-          "Quiz đã xuất bản nhưng chưa đồng bộ được đầy đủ dữ liệu. Dùng nút Đồng bộ lại để kiểm tra.",
+          "Quiz đã hoàn tất nhưng chưa đồng bộ được đầy đủ dữ liệu. Dùng nút Đồng bộ lại để kiểm tra.",
         );
-        toast.info("Quiz đã xuất bản; chưa tải lại được đầy đủ dữ liệu.");
+        toast.info("Quiz đã hoàn tất; chưa tải lại được đầy đủ dữ liệu.");
       }
     } catch (cause) {
       const definite =
@@ -319,7 +319,7 @@ export function useQuizEditor(quiz: QuizData) {
       )
         setRequiresReload(true);
       const message =
-        cause instanceof Error ? cause.message : "Không xuất bản được Quiz.";
+        cause instanceof Error ? cause.message : "Không thể hoàn tất Quiz.";
       setPublishError(message);
       toast.error(message);
     } finally {

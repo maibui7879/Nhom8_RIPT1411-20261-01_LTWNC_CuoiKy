@@ -12,8 +12,10 @@ import { useAlertModal } from "@/components/modals/alert-modal";
 import { DetailDialog } from "@/components/modals/detail-modal";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { authoringApi, loadAuthoring } from "@/features/courses/authoring-api";
-import { publishReferencedQuizzes } from "@/features/courses/publish-course-quizzes";
-import { reviewReadinessAlert } from "@/features/courses/review-readiness";
+import {
+  checkCourseQuizzes,
+  reviewReadinessAlert,
+} from "@/features/courses/review-readiness";
 
 export function InstructorListRefresh() {
   const router = useRouter();
@@ -74,7 +76,7 @@ export function InstructorCourseActions({ course }: { course: Course }) {
       else {
         await authoringApi.checkReviewReadiness(course.id);
         const authoring = await loadAuthoring(course.id);
-        await publishReferencedQuizzes(authoring.outline);
+        await checkCourseQuizzes(authoring.outline);
         await coursesApi.submitReview(course.id, {
           expectedVersion: course.version,
         });

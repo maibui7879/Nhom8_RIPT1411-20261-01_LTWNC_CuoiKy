@@ -13,7 +13,10 @@ import {
 import { paths } from "@/route/paths";
 import { toast } from "@/components/shared/toast";
 import { CourseCompletionForm } from "./course-completion-form";
-import { reviewReadinessAlert } from "@/features/courses/review-readiness";
+import {
+  checkCourseQuizzes,
+  reviewReadinessAlert,
+} from "@/features/courses/review-readiness";
 import { CourseQuizDraft, type CourseQuizRecovery } from "./course-quiz-draft";
 import { QuizEdit } from "@/features/quiz/quiz-edit";
 import {
@@ -28,7 +31,7 @@ import {
   type AuthoringMutationResult,
   type ContentOrderTarget,
 } from "@/features/courses/authoring-api";
-import { publishReferencedQuizzes } from "@/features/courses/publish-course-quizzes";
+import type { QuizData } from "@/lib/contracts/quiz";
 import {
   AddTitle,
   CourseSettingsForm,
@@ -69,6 +72,10 @@ export function CourseEditor({
   const [selection, setSelection] = useState<Selection>(defaultSelection);
   const [dirty, setDirty] = useState(false);
   const [quizDirty, setQuizDirty] = useState(false);
+  const [quizStatus, setQuizStatus] = useState<Pick<
+    QuizData,
+    "id" | "status"
+  > | null>(null);
   const [pending, setPending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [stale, setStale] = useState(false);
@@ -105,6 +112,14 @@ export function CourseEditor({
       : selection.type === "chapter-quiz"
         ? contextChapter?.endSectionQuiz?.quizId
         : undefined;
+  const creatingQuiz =
+    !selectedQuizId &&
+    (selection.type === "lesson-quiz" || selection.type === "chapter-quiz");
+  const unfinishedQuiz =
+    editable &&
+    ((quizStatus?.status === "DRAFT" &&
+      (creatingQuiz || quizStatus.id === selectedQuizId)) ||
+      (creatingQuiz && dirty));
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     params.set("editor", selection.type);
@@ -132,22 +147,41 @@ export function CourseEditor({
     window.addEventListener("beforeunload", beforeUnload);
     return () => window.removeEventListener("beforeunload", beforeUnload);
   }, [dirty, quizDirty, uploading]);
-  async function leave() {
+  async function leave(leavingQuiz = true) {
+    if (uploading || pending) return false;
+    if (leavingQuiz && unfinishedQuiz)
+      return confirm({
+        title: "Bạn chưa hoàn thành Quiz",
+        message:
+          dirty || quizDirty
+            ? "Phần đã lưu vẫn được giữ lại. Các thay đổi chưa lưu sẽ mất nếu bạn rời Quiz."
+            : "Quiz đã lưu sẽ vẫn là bản nháp. Bạn có thể quay lại hoàn tất trước khi gửi duyệt.",
+        confirmLabel: "Bỏ dở",
+        cancelLabel: "Tiếp tục làm Quiz",
+        variant: "warning",
+      });
     return (
-      !uploading &&
-      !pending &&
-      (!(dirty || quizDirty) ||
-        (await confirm({
-          title: "Bỏ thay đổi chưa lưu?",
-          message: "Các thay đổi chưa lưu sẽ bị mất nếu bạn tiếp tục.",
-          confirmLabel: "Bỏ thay đổi",
-          variant: "warning",
-        })))
+      !(dirty || quizDirty) ||
+      confirm({
+        title: "Bỏ thay đổi chưa lưu?",
+        message: "Các thay đổi chưa lưu sẽ bị mất nếu bạn tiếp tục.",
+        confirmLabel: "Bỏ thay đổi",
+        variant: "warning",
+      })
     );
   }
   async function select(next: Selection) {
+    if (
+      next.type === selection.type &&
+      (!("id" in next) ||
+        (next.id === selectedId &&
+          "id" in selection &&
+          next.contentType === selection.contentType))
+    )
+      return;
     if (!(await leave())) return;
     setSelection(next);
+    setQuizStatus(null);
     setFocusQuizQuestions(false);
     setDirty(false);
     setQuizDirty(false);
@@ -155,7 +189,7 @@ export function CourseEditor({
     setError(null);
   }
   async function reload() {
-    if (!(await leave())) return;
+    if (!(await leave(false))) return;
     setPending(true);
     try {
       setData(await loadAuthoring(course.id, revision?.id));
@@ -315,7 +349,7 @@ export function CourseEditor({
     index: number,
     destination: number,
   ) {
-    if (!(await leave())) return;
+    if (!(await leave(false))) return;
     const ids = siblings.map((row) => row.id);
     const [moved] = ids.splice(index, 1);
     ids.splice(destination, 0, moved);
@@ -634,6 +668,7 @@ export function CourseEditor({
               disabled={!editable || pending || stale}
               onDirtyChange={setQuizDirty}
               onBusyChange={setUploading}
+              onStatusChange={setQuizStatus}
               externalDirty={dirty}
               onPublished={setData}
               initialTabId={focusQuizQuestions ? "questions" : undefined}
@@ -713,6 +748,7 @@ export function CourseEditor({
                 onBusy={setUploading}
                 onDirty={() => setDirty(true)}
                 onDirtyChange={setDirty}
+                onStatusChange={setQuizStatus}
                 onBack={() =>
                   void select({
                     type:
@@ -968,7 +1004,7 @@ export function CourseEditor({
                           course.id,
                           revision?.id,
                         );
-                        await publishReferencedQuizzes(outline);
+                        await checkCourseQuizzes(outline);
                         return revision
                           ? authoringApi.submitRevisionReview(revision.id, {
                               expectedVersion: editVersion,

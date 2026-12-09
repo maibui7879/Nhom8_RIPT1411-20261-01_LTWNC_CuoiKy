@@ -39,6 +39,7 @@ type WorkspaceProps = {
   onBack?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
+  onStatusChange?: (quiz: Pick<QuizData, "id" | "status"> | null) => void;
   configurationExtra?: ReactNode;
   initialTabId?: string;
   externalDirty?: boolean;
@@ -67,7 +68,7 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
     (courseStatus === "DRAFT" || courseStatus === "REJECTED");
   const readOnlyReason =
     quiz.status === "PUBLISHED"
-      ? "Quiz đã xuất bản, không thể chỉnh sửa."
+      ? "Quiz đã hoàn tất, không thể chỉnh sửa."
       : courseStatus === "IN_REVIEW"
         ? "Không thể chỉnh sửa Quiz khi giáo trình đang chờ duyệt."
         : quiz.status === "DRAFT" && courseStatus === "PUBLISHED"
@@ -82,9 +83,9 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
   const count = questions.query.data?.length;
   const publishReason =
     dirty || props.externalDirty
-      ? "Lưu cấu hình, câu hỏi và thông tin nội dung đang chỉnh sửa trước khi xuất bản."
+      ? "Lưu cấu hình, câu hỏi và thông tin nội dung đang chỉnh sửa trước khi hoàn tất Quiz."
       : editor.requiresReload || questions.blocked
-        ? "Tải lại dữ liệu để kiểm tra kết quả thao tác trước khi xuất bản."
+        ? "Tải lại dữ liệu để kiểm tra kết quả thao tác trước khi hoàn tất Quiz."
         : !editable
           ? readOnlyReason
           : questions.pending || questions.query.isFetching
@@ -248,7 +249,7 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
                 ) : (
                   <Send size={16} aria-hidden="true" />
                 )}
-                Xuất bản Quiz
+                Hoàn tất tạo Quiz
               </button>
             )}
           </div>
@@ -332,11 +333,20 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
   );
 }
 
-function QuizEditContent({ quizId, viewerId, ...props }: WorkspaceProps) {
+function QuizEditContent({
+  quizId,
+  viewerId,
+  onStatusChange,
+  ...props
+}: WorkspaceProps) {
   const query = useQuery({
     queryKey: ["quiz", quizId],
     queryFn: () => quizService.get(quizId),
   });
+  const quiz = query.data;
+  useEffect(() => {
+    if (quiz?.instructorId === viewerId) onStatusChange?.(quiz);
+  }, [quiz, viewerId, onStatusChange]);
   return (
     <section
       className={

@@ -38,6 +38,7 @@ type Props = {
   onBusy: (busy: boolean) => void;
   onDirty: () => void;
   onDirtyChange: (dirty: boolean) => void;
+  onStatusChange: (quiz: Pick<QuizData, "id" | "status"> | null) => void;
   onLinked: (result: QuizLinkResult) => void;
   onBack: () => void;
   onContentType?: (type: "VIDEO" | "READING") => void;
@@ -143,6 +144,7 @@ export function CourseQuizDraft(props: Props) {
         onBack={props.onBack}
         onDirtyChange={props.onDirtyChange}
         onBusyChange={props.onBusy}
+        onStatusChange={props.onStatusChange}
       />
     );
   if (error)
@@ -180,6 +182,7 @@ function CourseQuizDraftForm({
   initial,
   onBusy,
   onDirty,
+  onStatusChange,
   onLinked,
   onBack,
   onContentType,
@@ -220,6 +223,9 @@ function CourseQuizDraftForm({
     onBusy(working);
     return () => onBusy(false);
   }, [working, onBusy]);
+  useEffect(() => {
+    onStatusChange(draft.createdQuiz);
+  }, [draft.createdQuiz, onStatusChange]);
 
   async function attach(quiz: QuizData) {
     let writeStarted = false;

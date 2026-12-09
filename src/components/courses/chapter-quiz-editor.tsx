@@ -246,10 +246,10 @@ export function ChapterQuizEditor({
     if (!quiz || !attached || !questions.length || editing) return;
     if (
       !(await confirm({
-        title: "Xuất bản quiz?",
+        title: "Hoàn tất tạo Quiz?",
         message:
-          "Sau khi xuất bản, nội dung quiz không thể chỉnh sửa trực tiếp.",
-        confirmLabel: "Xuất bản",
+          "Sau khi hoàn tất, nội dung Quiz không thể chỉnh sửa trực tiếp.",
+        confirmLabel: "Xác nhận hoàn tất",
       }))
     )
       return;
@@ -260,7 +260,7 @@ export function ChapterQuizEditor({
       });
       setQuiz(data);
       onClean();
-      toast.success("Đã xuất bản quiz tổng kết chương.");
+      toast.success("Đã hoàn tất Quiz cuối chương.");
     });
   }
   return (
@@ -370,7 +370,7 @@ export function ChapterQuizEditor({
               {quiz.status === "DRAFT"
                 ? "Đã lưu"
                 : quiz.status === "PUBLISHED"
-                  ? "Đã xuất bản — chỉ xem"
+                  ? "Đã hoàn tất — chỉ xem"
                   : "Đã lưu trữ"}{" "}
               · {questions.length} câu hỏi ·{" "}
               {formatQuizDuration(quiz.policy.durationSeconds)}
@@ -465,7 +465,7 @@ export function ChapterQuizEditor({
                 disabled={readOnly || !questions.length}
                 onClick={() => void publish()}
               >
-                Xuất bản quiz
+                Hoàn tất tạo Quiz
               </button>
             </div>
           )}
