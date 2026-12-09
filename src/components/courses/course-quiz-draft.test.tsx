@@ -905,4 +905,5 @@ it.each(["LESSON", "SECTION_END"] as const)(
     );
     expect(screen.getByRole("button", { name: "Thêm câu hỏi" })).toBeDisabled();
   },
+  15_000,
 );

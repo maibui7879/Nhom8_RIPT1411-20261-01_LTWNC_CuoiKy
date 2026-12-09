@@ -53,8 +53,10 @@ it("does not confuse 100% lessons with course completion when a quiz is still mi
     />,
   );
   expect(screen.getByText("100%")).toBeInTheDocument();
-  expect(screen.getByText(/còn 1 quiz bắt buộc chưa đạt/)).toBeInTheDocument();
-  expect(screen.getByText("Đang học")).toBeInTheDocument();
+  expect(screen.getByText("Còn Quiz bắt buộc")).toBeInTheDocument();
+  expect(
+    screen.getByText(/Điều kiện Quiz của khóa vẫn chưa được đáp ứng/),
+  ).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Học tiếp" })).toHaveAttribute(
     "href",
     "/dashboard/courses/course-1/learn?item=item-1",
