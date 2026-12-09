@@ -28,8 +28,24 @@ export async function getOwnedRevision(courseId: string, revisionId: string) {
     `/api/v1/course-revisions/${encodeURIComponent(revisionId)}`,
   );
   if (data.courseId !== courseId)
-    throw new Error("Bản sửa không thuộc khóa học.");
+    throw new ApiClientError(
+      "Bản sửa không thuộc khóa học.",
+      404,
+      "NOT_FOUND",
+      undefined,
+      undefined,
+      undefined,
+    );
   return data;
+}
+
+export async function listOwnedRevisions(courseId: string, page: number) {
+  return (
+    await serverApiRequest<ApiResponse<PageData<CourseRevision>>>(
+      `/api/v1/courses/${encodeURIComponent(courseId)}/revisions`,
+      { query: { page, limit: 15 } },
+    )
+  ).data;
 }
 
 export async function loadCourseAuthoring(

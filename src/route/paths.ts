@@ -23,8 +23,10 @@ export const paths = {
   reviewCourse: (courseId: string, revisionId?: string) =>
     `/dashboard/admin/course-approvals/${encodeURIComponent(courseId)}${revisionId ? `?revisionId=${encodeURIComponent(revisionId)}` : ""}`,
   newCourse: "/dashboard/instructor/courses/new",
-  editCourse: (courseId: string) =>
-    `/dashboard/instructor/courses/${encodeURIComponent(courseId)}/edit`,
+  editCourse: (courseId: string, revisionId?: string) =>
+    `/dashboard/instructor/courses/${encodeURIComponent(courseId)}/edit${revisionId ? `?revisionId=${encodeURIComponent(revisionId)}` : ""}`,
+  courseUpdates: (courseId: string) =>
+    `/dashboard/instructor/courses/${encodeURIComponent(courseId)}/updates`,
   // Legacy URL only; the Explore page has been removed.
   explore: "/dashboard/explore",
   profile: "/dashboard/profile",

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { ApiClientError } from "@/lib/api-client";
 import { requireUser } from "@/lib/require-user";
 import {
   findOwnedCourse,
@@ -59,16 +60,29 @@ async function Editor({
     editorId?: string;
     contentType?: string;
     quizTab?: string;
+    revisionId?: string;
   }>;
 }) {
   const { courseId } = await params;
   const search = await searchParams;
-  const user = await requireUser(paths.editCourse(courseId), ["INSTRUCTOR"]);
+  const revisionId = search.revisionId;
+  if (revisionId && !/^[0-9a-f-]{36}$/i.test(revisionId)) notFound();
+  const user = await requireUser(paths.editCourse(courseId, revisionId), [
+    "INSTRUCTOR",
+  ]);
   const course = await findOwnedCourse(courseId, user);
   if (!course) notFound();
+  const initial = await loadCourseAuthoring(course, revisionId).catch(
+    (error) => {
+      if (error instanceof ApiClientError && [403, 404].includes(error.status))
+        notFound();
+      throw error;
+    },
+  );
   return (
     <CourseEditor
-      initial={await loadCourseAuthoring(course)}
+      key={`${initial.revision?.id ?? course.id}:${initial.revision?.status ?? course.status}`}
+      initial={initial}
       initialSelection={initialSelectionFromQuery(search)}
       initialQuizTab={search.quizTab}
     />
@@ -81,6 +95,7 @@ export default function Page(props: {
     editorId?: string;
     contentType?: string;
     quizTab?: string;
+    revisionId?: string;
   }>;
 }) {
   return (

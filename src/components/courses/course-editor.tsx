@@ -199,8 +199,16 @@ export function CourseEditor({
       if (options.event === "submit-review") {
         setDirty(false);
         setStale(true);
-        toast.success("Đã gửi khóa học chờ duyệt.");
-        router.replace(paths.instructorCourses);
+        toast.success(
+          revision
+            ? "Đã gửi bản cập nhật chờ duyệt."
+            : "Đã gửi khóa học chờ duyệt.",
+        );
+        router.replace(
+          revision
+            ? paths.editCourse(course.id, revision.id)
+            : `${paths.instructorCourses}?status=IN_REVIEW`,
+        );
         router.refresh();
         return true;
       }
@@ -474,6 +482,35 @@ export function CourseEditor({
             : course.status === "PUBLISHED"
               ? "Đang xem giáo trình đã xuất bản. Tạo bản sửa để chỉnh nội dung và gửi duyệt lại."
               : "Khóa học đang chờ duyệt. Nội dung hiện ở chế độ chỉ xem."}
+        </p>
+      )}
+      {revision && (
+        <p className="editor-readonly">
+          {revision.contentVersion
+            ? `Phiên bản v${revision.contentVersion}`
+            : `Bản cập nhật từ v${revision.baseContentVersion}`}
+          {revision.submittedAt && (
+            <>
+              {" · Đã gửi "}
+              <time dateTime={revision.submittedAt}>
+                {new Intl.DateTimeFormat("vi-VN", {
+                  dateStyle: "medium",
+                  timeZone: "Asia/Ho_Chi_Minh",
+                }).format(new Date(revision.submittedAt))}
+              </time>
+            </>
+          )}
+          {course.status === "PUBLISHED" && (
+            <>
+              {" · "}
+              <Link
+                className="dashboard-text-link"
+                href={paths.manageCourse(course.id)}
+              >
+                Xem phiên bản đang xuất bản
+              </Link>
+            </>
+          )}
         </p>
       )}
       <CourseEditorWorkspace

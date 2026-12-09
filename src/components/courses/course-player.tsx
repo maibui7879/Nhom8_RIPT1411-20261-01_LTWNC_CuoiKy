@@ -436,10 +436,21 @@ export function CoursePlayer({
           </Link>
         )}
         {instructor && (
-          <Link className="course-edit-link" href={paths.editCourse(courseId)}>
-            <Pencil size={16} aria-hidden="true" />
-            Sửa khóa học
-          </Link>
+          <>
+            <Link
+              className="dashboard-text-link"
+              href={paths.courseUpdates(courseId)}
+            >
+              Lịch sử bản cập nhật
+            </Link>
+            <Link
+              className="course-edit-link"
+              href={paths.editCourse(courseId)}
+            >
+              <Pencil size={16} aria-hidden="true" />
+              Sửa khóa học
+            </Link>
+          </>
         )}
         <button
           type="button"

@@ -56,7 +56,8 @@ async function CourseList({
       </div>
     );
   }
-  const { courses: data, counts, total } = result;
+  const data = result;
+  const { counts, courseCount } = result;
   const pages = Math.max(1, Math.ceil(data.total / data.limit));
   const filtered = !!(query.search || query.status);
   const outOfRange = !data.items.length && data.total > 0;
@@ -74,14 +75,14 @@ async function CourseList({
         </Link>
       </header>
       {typeof params.created === "string" &&
-        data.items.some((course) => course.id === params.created) && (
+        data.items.some(({ course }) => course.id === params.created) && (
           <p role="status" className="course-success">
             Đã tạo khóa học nháp.
           </p>
         )}
       <nav aria-label="Trạng thái khóa học" className="course-status-tabs">
         <Link href={allHref} aria-current={!query.status ? "page" : undefined}>
-          Tất cả{total !== null && <span>{total}</span>}
+          Tất cả<span>{courseCount}</span>
         </Link>
         {Object.entries(statuses).map(([key, label]) => (
           <Link
@@ -90,9 +91,7 @@ async function CourseList({
             aria-current={query.status === key ? "page" : undefined}
           >
             {label}
-            {counts[key as keyof typeof statuses] !== null && (
-              <span>{counts[key as keyof typeof statuses]}</span>
-            )}
+            <span>{counts[key as keyof typeof statuses]}</span>
           </Link>
         ))}
       </nav>
@@ -103,7 +102,11 @@ async function CourseList({
       <div className="instructor-results">
         <p className="course-total" role="status">
           {data.total}{" "}
-          {query.search ? `kết quả cho “${query.search}”` : "khóa học"}
+          {query.search
+            ? `kết quả cho “${query.search}”`
+            : query.status && query.status !== "PUBLISHED"
+              ? "khóa học và bản cập nhật"
+              : "khóa học"}
           {data.items.length > 0 &&
             ` · Hiển thị ${(data.page - 1) * data.limit + 1}–${Math.min(data.page * data.limit, data.total)}`}
         </p>
@@ -111,11 +114,16 @@ async function CourseList({
       </div>
       {data.items.length ? (
         <ul className="course-management-grid">
-          {data.items.map((course) => {
+          {data.items.map(({ course, revision, activeRevision }) => {
             const suspended = course.moderationStatus === "SUSPENDED";
+            const status = revision?.status ?? course.status;
+            const entryId = revision?.id ?? course.id;
+            const entryHref = revision
+              ? paths.editCourse(course.id, revision.id)
+              : paths.manageCourse(course.id);
             return (
-              <li key={course.id}>
-                <article aria-labelledby={`course-title-${course.id}`}>
+              <li key={entryId}>
+                <article aria-labelledby={`course-title-${entryId}`}>
                   <div className="course-management-cover">
                     <CourseCover
                       src={course.thumbnailUrl}
@@ -135,17 +143,32 @@ async function CourseList({
                       </p>
                     )}
                     <div className="instructor-card-title">
-                      <h2 id={`course-title-${course.id}`}>
-                        <Link href={paths.manageCourse(course.id)}>
-                          {course.title}
-                        </Link>
+                      <h2 id={`course-title-${entryId}`}>
+                        <Link href={entryHref}>{course.title}</Link>
                       </h2>
                       <span
-                        className={`dashboard-course-status status-${course.status.toLowerCase()}`}
+                        className={`dashboard-course-status status-${status.toLowerCase()}`}
                       >
-                        {statuses[course.status]}
+                        {statuses[status]}
                       </span>
                     </div>
+                    {revision ? (
+                      <p className="instructor-status-note">
+                        Bản cập nhật từ v{revision.baseContentVersion}
+                      </p>
+                    ) : course.status === "PUBLISHED" ? (
+                      <p className="instructor-status-note">
+                        Phiên bản v{course.contentVersion}
+                      </p>
+                    ) : null}
+                    {activeRevision && (
+                      <Link
+                        className="dashboard-text-link"
+                        href={paths.editCourse(course.id, activeRevision.id)}
+                      >
+                        Bản cập nhật · {statuses[activeRevision.status]}
+                      </Link>
+                    )}
                     {(course.subtitle || course.description) && (
                       <p>
                         {course.subtitle ||
@@ -155,18 +178,40 @@ async function CourseList({
                             .trim()}
                       </p>
                     )}
-                    <time dateTime={course.updatedAt}>
-                      Cập nhật {date.format(new Date(course.updatedAt))}
+                    <time
+                      dateTime={
+                        revision?.submittedAt ??
+                        revision?.createdAt ??
+                        course.updatedAt
+                      }
+                    >
+                      {revision?.submittedAt
+                        ? "Đã gửi"
+                        : revision
+                          ? "Đã tạo"
+                          : "Cập nhật"}{" "}
+                      {date.format(
+                        new Date(
+                          revision?.submittedAt ??
+                            revision?.createdAt ??
+                            course.updatedAt,
+                        ),
+                      )}
                     </time>
                     {suspended && (
                       <p className="instructor-status-note">
                         Không hiển thị công khai và không nhận nhập học mới.
                       </p>
                     )}
-                    {course.status === "IN_REVIEW" && (
+                    {status === "IN_REVIEW" && (
                       <p className="instructor-status-note">
                         <LockKeyhole size={13} aria-hidden="true" />
                         Tạm khóa chỉnh sửa trong khi chờ duyệt.
+                      </p>
+                    )}
+                    {revision?.rejectionReason && (
+                      <p className="instructor-status-note">
+                        {revision.rejectionReason}
                       </p>
                     )}
                   </div>
@@ -179,20 +224,34 @@ async function CourseList({
                         <Eye size={16} aria-hidden="true" />
                         Quản lý
                       </Link>
-                      {course.status !== "IN_REVIEW" && (
+                      {revision ? (
                         <Link
-                          href={paths.editCourse(course.id)}
+                          href={entryHref}
                           className="instructor-secondary-action"
                         >
-                          <Pencil size={16} aria-hidden="true" />
-                          Sửa
+                          <Eye size={16} aria-hidden="true" />
+                          {revision.status === "IN_REVIEW"
+                            ? "Xem bản đã gửi"
+                            : "Mở bản cập nhật"}
                         </Link>
+                      ) : (
+                        status !== "IN_REVIEW" && (
+                          <Link
+                            href={paths.editCourse(course.id)}
+                            className="instructor-secondary-action"
+                          >
+                            <Pencil size={16} aria-hidden="true" />
+                            Sửa
+                          </Link>
+                        )
                       )}
                     </div>
-                    <InstructorCourseActions
-                      key={`${course.id}-${course.version}`}
-                      course={course}
-                    />
+                    {!revision && (
+                      <InstructorCourseActions
+                        key={`${course.id}-${course.version}`}
+                        course={course}
+                      />
+                    )}
                   </div>
                 </article>
               </li>
