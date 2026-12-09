@@ -1,6 +1,8 @@
 import { ChevronDown, ClipboardCheck, FileText, Video } from "lucide-react";
+import { Suspense } from "react";
 import type { CourseOutlineData } from "@/lib/contracts/course";
 import { CourseContent, safeMediaUrl } from "./course-content";
+import { AdminReviewQuiz } from "./admin-review-quiz";
 
 export function AdminReviewOutline({
   outline,
@@ -24,7 +26,7 @@ export function AdminReviewOutline({
       {!outline.chapters.length && <p>Chưa có chương trong giáo trình.</p>}
       {outline.chapters.map((chapter, index) => (
         <details key={chapter.id} className="admin-review-chapter" open>
-          <summary>
+          <summary id={`review-content-${chapter.id}`}>
             <span className="admin-review-number">
               {String(index + 1).padStart(2, "0")}
             </span>
@@ -39,7 +41,7 @@ export function AdminReviewOutline({
           {!chapter.lessons.length && <p>Chưa có bài học.</p>}
           {chapter.lessons.map((lesson, lessonIndex) => (
             <div key={lesson.id} className="admin-review-lesson">
-              <h3>
+              <h3 id={`review-content-${lesson.id}`}>
                 <span className="admin-review-lesson-number">
                   {index + 1}.{lessonIndex + 1}
                 </span>
@@ -49,7 +51,10 @@ export function AdminReviewOutline({
               {lesson.items.map((item) => (
                 <div key={item.id} className="admin-review-item">
                   <details className="admin-review-preview">
-                    <summary className="admin-review-item-trigger">
+                    <summary
+                      className="admin-review-item-trigger"
+                      id={`review-content-${item.id}`}
+                    >
                       {item.type === "VIDEO" ? (
                         <Video size={16} aria-hidden="true" />
                       ) : item.type === "READING" ? (
@@ -116,10 +121,15 @@ export function AdminReviewOutline({
                         </>
                       )}
                       {item.type === "QUIZ" && (
-                        <p>
-                          Quiz: {item.quizId} · Phiên bản{" "}
-                          {item.assessmentVersion}
-                        </p>
+                        <Suspense
+                          fallback={<p role="status">Đang tải Quiz…</p>}
+                        >
+                          <AdminReviewQuiz
+                            courseId={outline.courseId}
+                            quizId={item.quizId}
+                            assessmentVersion={item.assessmentVersion}
+                          />
+                        </Suspense>
                       )}
                     </div>
                   </details>
@@ -128,12 +138,29 @@ export function AdminReviewOutline({
             </div>
           ))}
           {chapter.endSectionQuiz && (
-            <p className="admin-review-chapter-quiz">
-              <ClipboardCheck size={16} aria-hidden="true" />
-              Quiz tổng kết chương · Phiên bản{" "}
-              {chapter.endSectionQuiz.assessmentVersion} · Điểm đạt{" "}
-              {chapter.endSectionQuiz.passingScorePercent}%
-            </p>
+            <details className="admin-review-preview">
+              <summary className="admin-review-item-trigger">
+                <ClipboardCheck size={16} aria-hidden="true" />
+                <span>Quiz tổng kết chương</span>
+                <small>
+                  Điểm đạt {chapter.endSectionQuiz.passingScorePercent}%
+                </small>
+                <ChevronDown
+                  className="admin-review-chevron"
+                  size={15}
+                  aria-hidden="true"
+                />
+              </summary>
+              <div className="admin-review-item-body">
+                <Suspense fallback={<p role="status">Đang tải Quiz…</p>}>
+                  <AdminReviewQuiz
+                    courseId={outline.courseId}
+                    quizId={chapter.endSectionQuiz.quizId}
+                    assessmentVersion={chapter.endSectionQuiz.assessmentVersion}
+                  />
+                </Suspense>
+              </div>
+            </details>
           )}
         </details>
       ))}

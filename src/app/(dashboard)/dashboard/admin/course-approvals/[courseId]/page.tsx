@@ -11,6 +11,8 @@ import { CourseCover } from "@/components/courses/course-cover";
 import { CourseContent } from "@/components/courses/course-content";
 import { AdminReviewActions } from "@/components/courses/admin-review-actions";
 import { AdminReviewOutline } from "@/components/courses/admin-review-outline";
+import { AdminReviewChanges } from "@/components/courses/admin-review-changes";
+import { AdminReviewCompletionPolicy } from "@/components/courses/admin-review-completion-policy";
 import { AdminReviewTabs } from "@/components/courses/admin-review-tabs";
 import Loading from "@/app/loading";
 
@@ -171,7 +173,26 @@ async function Detail({ params, searchParams }: Props) {
                 </div>
               </section>
             }
-            curriculum={<AdminReviewOutline outline={outline} />}
+            curriculum={
+              <>
+                {revision && (
+                  <Suspense
+                    fallback={<p role="status">Đang tải danh sách thay đổi…</p>}
+                  >
+                    <AdminReviewChanges revision={revision} />
+                  </Suspense>
+                )}
+                <Suspense
+                  fallback={<p role="status">Đang tải điều kiện hoàn thành…</p>}
+                >
+                  <AdminReviewCompletionPolicy
+                    outline={outline}
+                    revisionId={revision?.id}
+                  />
+                </Suspense>
+                <AdminReviewOutline outline={outline} />
+              </>
+            }
             history={
               <section id="review-history" className="admin-review-history">
                 <h2>Lịch sử duyệt khóa học</h2>

@@ -2990,6 +2990,9 @@
   border: 1px solid #dce5ed;
   border-radius: 8px;
 }
+.completion-form + .editor-review {
+  margin-top: 16px;
+}
 .editor-review h2 {
   font-size: 22px;
   font-weight: 600;
@@ -4986,6 +4989,18 @@
   border-radius: 8px;
   background: white;
 }
+.admin-review-detail .admin-review-tabpanel > section + section {
+  margin-top: 16px;
+}
+.admin-review-changes li + li {
+  margin-top: 8px;
+}
+.admin-review-detail [id^="review-content-"]:target,
+.admin-review-detail #review-policy-title:target {
+  scroll-margin-top: 80px;
+  outline: 2px solid #00748c;
+  outline-offset: 2px;
+}
 .admin-review-tabpanel:focus-visible {
   outline: 2px solid #00748c;
   outline-offset: 3px;
@@ -5031,6 +5046,17 @@
   padding: 16px;
   border-top: 1px solid #dfe6ef;
   background: white;
+}
+.admin-review-quiz-questions {
+  list-style: decimal;
+  padding-inline-start: 1.5rem;
+}
+.admin-review-quiz-questions > li + li {
+  margin-top: 12px;
+}
+.admin-review-quiz-questions ul {
+  list-style: disc;
+  padding-inline-start: 1.25rem;
 }
 .admin-review-detail .admin-review-preview video {
   max-height: min(55dvh, 480px);

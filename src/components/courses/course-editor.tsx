@@ -706,7 +706,8 @@ export function CourseEditor({
             key={`${revision?.id ?? course.id}:${selection.type}:${selectedId}:${"contentType" in selection ? (selection.contentType ?? "") : ""}:${editVersion}`}
           >
             {(selection.type === "completion" ||
-              selection.type === "chapter-policy") && (
+              selection.type === "chapter-policy" ||
+              selection.type === "review") && (
               <CourseCompletionForm
                 courseId={course.id}
                 revisionId={revision?.id}
@@ -922,7 +923,7 @@ export function CourseEditor({
                 <button
                   type="button"
                   className="course-action"
-                  disabled={disabled}
+                  disabled={disabled || dirty}
                   onClick={() =>
                     void mutate(
                       async () => {
