@@ -1,4 +1,4 @@
-﻿# Lumina LMS — Bài tập lớn cuối kỳ Lập trình Web nâng cao
+# Lumina LMS — Bài tập lớn cuối kỳ Lập trình Web nâng cao
 
 Lumina LMS quản lý quá trình từ biên soạn khóa học đến cấp chứng chỉ. Giảng viên tạo nội dung và bài kiểm tra, quản trị viên duyệt khóa học, học viên ghi danh, học và xem kết quả. Repository này chứa giao diện Next.js; dữ liệu và phân quyền do các dịch vụ NestJS phía sau API Gateway xử lý.
 
@@ -45,35 +45,52 @@ npm run seed:course -w @lms/course-service
 
 [Seed quản trị viên](https://github.com/maibui7879/lms-backend/blob/main/services/identity-service/src/database/seeds/admin.seed.ts) tạo tài khoản quản trị. [Seed khóa học](https://github.com/maibui7879/lms-backend/blob/main/services/course-service/src/database/seeds/course.seed.ts) tạo một khóa **nháp** tên _Course development fixture_, không tạo tài khoản giảng viên tương ứng, quiz đã xuất bản hay lượt ghi danh. Vì vậy không dùng việc khóa nháp vắng mặt trong danh mục học viên để kết luận seed thất bại.
 
-## 3. Tài khoản demo theo vai trò
+## 3. Tài khoản để chạy demo
 
-Trên DB demo đã migrate, đặt `NODE_ENV=development` và `DEMO_PASSWORD` (ít nhất 12 ký tự), sau đó chạy trong repository backend:
+Backend hiện có script `seed:admin` để tạo tài khoản quản trị; chưa có script `seed:demo` tạo sẵn đủ ba vai trò. Sau khi cấu hình kết nối và chạy migration cho Identity Service, chạy lệnh sau trong repository backend:
 
-```sh
-npm run seed:demo -w @lms/identity-service
-npm run seed:course -w @lms/course-service
+```powershell
+npm run seed:admin -w @lms/identity-service
 ```
 
-| Vai trò    | Email                   | Luồng demo                                                     |
-| ---------- | ----------------------- | -------------------------------------------------------------- |
-| Admin      | admin@demo.example      | Duyệt khóa và xem thống kê ghi danh.                           |
-| Giảng viên | instructor@demo.example | Sửa khóa nháp của seed, tạo bài và quiz, gửi duyệt, xuất điểm. |
-| Học viên   | student@demo.example    | Ghi danh sau khi khóa được duyệt, học và làm quiz.             |
+Nếu không đặt `ADMIN_EMAIL` và `ADMIN_PASSWORD`, script sử dụng thông tin mặc định sau khi tạo tài khoản mới:
 
-Ba tài khoản sử dụng mật khẩu đã đặt ở lần tạo đầu tiên. Chạy lại không đổi mật khẩu hoặc đặt lại dữ liệu. Seed không tự tạo lượt làm hay điểm giả.
+| Vai trò | Email mặc định     | Mật khẩu mặc định | Luồng demo                                                      |
+| ------- | ------------------ | ----------------- | --------------------------------------------------------------- |
+| Admin   | `admin@lms.edu.vn` | `Admin@123456`    | Duyệt khóa học, xét duyệt đơn giảng viên và quản lý người dùng. |
+
+Đây là giá trị mặc định trong [script tạo Admin](https://github.com/maibui7879/lms-backend/blob/main/services/identity-service/src/database/seeds/admin.seed.ts), không phải xác nhận tài khoản đang tồn tại hoặc dùng mật khẩu này trên bản triển khai. Có thể đặt `ADMIN_EMAIL`, `ADMIN_PASSWORD` và `ADMIN_DISPLAY_NAME` trước khi chạy script để chọn thông tin khác. Nếu tài khoản đã tồn tại, chạy lại script không đặt lại mật khẩu.
+
+Để chuẩn bị đủ vai trò cho demo:
+
+1. Đăng nhập bằng tài khoản Admin đã tạo.
+2. Đăng ký và xác thực email cho hai tài khoản riêng; tài khoản đăng ký mới có vai trò STUDENT. Dùng địa chỉ email nhận được thư để hoàn thành bước xác thực.
+3. Giữ một tài khoản làm học viên. Với tài khoản còn lại, gửi đơn đăng ký giảng viên để Admin duyệt hoặc để Admin đổi vai trò sang INSTRUCTOR.
+4. Dùng giảng viên tạo khóa học và quiz, Admin duyệt khóa học, sau đó dùng học viên ghi danh, học và làm quiz.
+
+Các địa chỉ `admin@demo.example`, `instructor@demo.example` và `student@demo.example` trong hướng dẫn cũ chỉ là ví dụ, không phải danh sách tài khoản demo đã được tạo. Tài khoản dùng để chấm/demo cần được ghi lại theo dữ liệu thực tế của môi trường chạy.
 
 ## 4. Chiến lược render và cache
 
-Các trang được build bằng Next.js App Router. Có thể kiểm tra kết quả production bằng `npm run build`; ký hiệu trong bảng route của Next.js phân biệt trang static (`○`), Partial Prerender (`◐`) và dynamic (`ƒ`).
+Ứng dụng sử dụng Next.js App Router với `cacheComponents: true`. Bảng dưới đây mô tả cách triển khai trong mã nguồn hiện tại; kết quả phân loại route của bản production cần được kiểm tra lại bằng `npm run build` sau khi thay đổi code.
 
-| Route                                                                                         | Kết quả build           | Dữ liệu / hành vi                                                                                                                     |
-| --------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`, `/login`, `/register`, `/forgot-password`, `/verify-otp`, `/auth/restore`, `/robots.txt` | Static (`○`)            | HTML được prerender khi build.                                                                                                        |
-| `/courses`                                                                                    | Partial Prerender (`◐`) | HTML shell được prerender; phần cần `searchParams` được render và stream theo request. Danh sách và gợi ý khóa học dùng cache server. |
-| `/courses/[courseId]`                                                                         | Partial Prerender (`◐`) | Route nhận `courseId` động; chi tiết và metadata dùng cache server, không có danh sách ID khóa học được generate tại build.           |
-| `/dashboard/**`, `/certificates/verify/**`                                                    | Partial Prerender (`◐`) | Static shell kết hợp nội dung server phụ thuộc dữ liệu/request.                                                                       |
-| `/api/**`, `/sitemap.xml`                                                                     | Dynamic (`ƒ`)           | Xử lý trên server theo request.                                                                                                       |
+| Trang                                           | Chiến lược render                                              | Dữ liệu và hành vi                                                                                                                                                                                                                                                       |
+| ----------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`                                             | Chuyển hướng                                                   | Trang gốc chuyển người dùng sang `/login`, không hiển thị một trang chủ nội dung riêng.                                                                                                                                                                                  |
+| `/courses` (danh mục)                           | Prerender nội dung mặc định + làm mới cache + tương tác client | Danh mục và gợi ý mặc định được cache trên server bằng `use cache` và `cacheLife`. Client xử lý tìm kiếm, lọc và phân trang.                                                                                                                                             |
+| `/courses/[courseId]` (chi tiết khóa học)       | SSG + ISR                                                      | `generateStaticParams` lấy danh sách ID khóa học đã xuất bản để prerender khi build. Nội dung chi tiết được cache bằng `use cache` và `cacheLife`; metadata được tạo từ dữ liệu khóa học.                                                                                |
+| `/login`, `/register`                           | Khung tĩnh + form tương tác client                             | Khung trang có thể tạo sẵn; client xử lý nhập liệu và gửi form. Riêng đăng nhập còn đọc tham số URL và kiểm tra trạng thái phiên phía client.                                                                                                                            |
+| `/dashboard/become-teacher`                     | PPR + CSR                                                      | Layout kiểm tra phiên trên server; client tải hồ sơ, trạng thái đơn và xử lý gửi đơn đăng ký giảng viên.                                                                                                                                                                 |
+| `/dashboard/courses/[courseId]/learn`           | PPR + tương tác client                                         | Server kiểm tra phiên, lấy dữ liệu tiến độ, giáo trình và quyền truy cập nội dung theo ghi danh. Client điều khiển trình học và các tương tác học tập.                                                                                                                   |
+| Quiz trong trình học                            | CSR trong trang học                                            | Client xử lý chọn đáp án, đếm ngược, lưu nháp tại trình duyệt và đồng bộ bài làm với server. Các yêu cầu API mặc định không dùng cache của `fetch`.                                                                                                                      |
+| `/dashboard` (tổng quan)                        | PPR + dữ liệu server + truy vấn client                         | Server tải tổng quan theo người đăng nhập. Một số khu vực, như gợi ý học tập, truy vấn phía client; thao tác làm mới tổng quan gọi `router.refresh()` để server tải lại dữ liệu.                                                                                         |
+| `/dashboard/progress` (tiến độ)                 | PPR + dữ liệu ban đầu từ server + truy vấn client              | Server kiểm tra phiên và tải tiến độ ban đầu. Client dùng React Query để quản lý dữ liệu, tải chi tiết và làm mới khi người dùng yêu cầu.                                                                                                                                |
+| `/certificates/verify/[code]`                   | PPR + tra cứu động trên server                                 | Khung chờ được prerender; server tra cứu mã theo từng yêu cầu. API không cache mặc định để lấy trạng thái chứng chỉ tại thời điểm kiểm tra.                                                                                                                              |
+| `/dashboard/instructor/*`, `/dashboard/admin/*` | PPR + server/client tùy trang                                  | Layout chung kiểm tra đăng nhập trên server. Các trang instructor và một số trang admin kiểm tra thêm vai trò trước khi tải nội dung; các trang admin khác tải dữ liệu phía client. Kiểm tra đăng nhập ở layout chung chưa đồng nghĩa với kiểm tra vai trò ở từng trang. |
+| `/api/**`, `/sitemap.xml`                       | Xử lý động trên server                                         | Xử lý yêu cầu hoặc tạo phản hồi trên server theo request.                                                                                                                                                                                                                |
 
-`loadPublicCourses` và `loadPublicCourse` trong [`src/features/courses/public-catalog.server.ts`](./src/features/courses/public-catalog.server.ts) dùng `"use cache"` với `revalidate: 300` và `expire: 3600`: dữ liệu có thể được làm mới sau 300 giây và hết hạn tối đa sau 3600 giây. Đây là cache/revalidation ở cấp dữ liệu; không đồng nghĩa toàn bộ route `/courses` được build thành một trang static hoàn chỉnh hoặc được đánh dấu ISR cấp route.
+SSG là tạo sẵn trang khi build; ISR là làm mới nội dung đã lưu theo chính sách cache; PPR (Partial Prerender) là tạo sẵn một phần trang và xử lý phần động khi có yêu cầu; CSR là xử lý giao diện phía trình duyệt. Một trang có thể kết hợp nhiều cách này. Client Component vẫn có thể được server tạo HTML ban đầu; dùng `use client` không có nghĩa toàn bộ trang chỉ render trong trình duyệt.
 
-Đã xác nhận bằng `npm run build`: Next.js 16.4.6 đánh dấu `/courses` và `/courses/[courseId]` là `◐`, đồng thời tạo `.next/server/app/courses.html`. Vì vậy danh mục có prerender theo chế độ Partial Prerender, nhưng không phải full-static (`○`). Nếu tiêu chí chấm yêu cầu toàn bộ HTML danh mục hoặc trang chi tiết được tạo sẵn ở build time / ISR cấp route, kết quả hiện tại chưa chứng minh đáp ứng tiêu chí nghiêm ngặt đó; build hiện chứng minh static shell kết hợp server-streaming và cache dữ liệu 300 giây.
+[`loadPublicCourses` và `loadPublicCourse`](./src/features/courses/public-catalog.server.ts), [danh mục mặc định](./src/components/courses/public-course-catalog.tsx) và [nội dung chi tiết khóa học](<./src/app/(public)/courses/[courseId]/page.tsx>) dùng `use cache` với `cacheLife({ revalidate: 300, expire: 3600 })`. Mốc 300 giây cho phép làm mới cache nền khi có truy cập; mốc 3.600 giây là ngưỡng hết hạn phía server, sau đó yêu cầu tiếp theo cần chờ dữ liệu mới. Đây không phải lịch tự động cập nhật toàn bộ trang sau mỗi 5 phút. Trang chi tiết đã có `generateStaticParams` để cung cấp ID lúc build, khác với phiên bản chỉ cache dữ liệu theo ID động trước đây.
+
+Để kiểm tra bản production, chạy `npm run build` khi API Gateway và Course Service có thể truy cập được: bước tạo danh sách ID và prerender danh mục cần đọc API khóa học. Đọc bảng route do lần build hiện tại tạo ra để xác nhận phần nào được tạo sẵn và phần nào xử lý theo request. Không dùng kết quả build của phiên bản code cũ để kết luận cho phiên bản hiện tại.
