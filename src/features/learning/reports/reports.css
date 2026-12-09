@@ -733,3 +733,23 @@
     gap: 16px;
   }
 }
+
+/* Reserve visible report space while its independent requests resolve. */
+.learning-reports-statistics-placeholder {
+  min-height: 100px;
+}
+.learning-reports-activity {
+  min-height: 320px;
+}
+.learning-reports-learner-panel .learning-reports-table-scroll {
+  max-height: 480px;
+  overflow: auto;
+}
+@media (max-width: 767px) {
+  .learning-reports-statistics-placeholder {
+    min-height: 260px;
+  }
+  .learning-reports-activity {
+    min-height: 540px;
+  }
+}

@@ -2017,3 +2017,143 @@ gồm các cập nhật main đã nhận tới 0e21bbd trên chính nhánh Learn
 dòng chưa commit/push ở các mục trên ghi trạng thái tại lúc sửa code.
 Không sửa thứ tự ưu tiên Tiếp tục học tập trong đợt này. Env, file hướng
 dẫn/cấu hình AI và Player cũ giữ ngoài commit; không push sang main.
+
+## 08/12/2026 - Vòng 1: Minh chứng Lighthouse PRG-05 / INS-09 / CERT-02
+
+Vị trí code:
+
+- `src/lib/cloudinary/delivery.ts`, `src/components/courses/course-cover.tsx`,
+  `src/components/courses/course-instructor.tsx`, `src/app/workspace.css`: ảnh phân phối
+  Cloudinary theo kích thước hiển thị và tương phản chữ của shell.
+- `src/features/learning/reports/course-report.tsx`, `learner-table.tsx`, `reports.css`:
+  giữ chỗ khi tải thống kê/biểu đồ/học viên, vùng bảng cuộn và heading truy cập.
+- `src/features/learning/certificates/certificate-pdf-preview.tsx`, `certificate-pdf.tsx`,
+  `certificates.css`: khung PDF ổn định, canvas theo kích thước hiển thị/DPR; PDF tải
+  về không thay đổi.
+
+Đã đo Lighthouse 13.7.0 bằng Chrome với FE production local cổng 5174, backend thật
+`https://savlivo.online`, đăng nhập tài khoản thử, khóa báo cáo 105 học viên.
+3 màn x 2 phiên bản x 3 lượt = 18 lượt; bảng lấy trung vị từng chỉ số, không chọn
+lượt cao nhất. Trước là commit `b793701`; sau là cùng code với bản tối ưu ở nhánh
+local `perf/learning-lighthouse`. Không dùng next dev để kết luận hiệu năng.
+
+| Màn                | Performance trước / sau | Accessibility trước / sau | CLS trước / sau |
+| ------------------ | ----------------------- | ------------------------- | --------------- |
+| Dashboard học viên | 95 / 95                 | 97 / 97                   | 0 / 0           |
+| Báo cáo giảng viên | 86 / 95                 | 95 / 100                  | 0,2336 / 0,0074 |
+| Chứng chỉ          | 84 / 87                 | 97 / 100                  | 0,1148 / 0,0095 |
+
+Ví dụ dễ hiểu: trước đây phần biểu đồ đang tải chỉ chiếm một dòng chữ, khi biểu
+đồ xuất hiện thì bảng phía dưới bị đẩy xuống. Nay có chỗ được dành sẵn nên vị trí
+nội dung ổn định hơn. Canvas chỉ đổi cách xem PDF trên màn hình, không tạo lại
+hoặc sửa nội dung giấy chứng chỉ đã cấp.
+
+Giới hạn: không phải mọi chỉ số đều nhanh hơn. Báo cáo có LCP trung vị 0,988 s lên
+1,124 s, Speed Index 1,225 s lên 1,738 s và TBT 0 lên 62 ms; Chứng chỉ có TBT
+235,9 lên 249,4 ms. Lợi ích rõ nhất là giảm xê dịch bố cục và sửa accessibility;
+không suy diễn điểm tổng tăng thành mọi thao tác đều nhanh hơn.
+
+API `/api/v1/learning/me/recommendations` trả 504 ở cả hai phiên bản; chưa sửa BE
+trong đợt này và không che lỗi để nâng điểm. Dashboard còn cảnh báo tương phản ở
+vùng danh mục/khám phá. Chưa đo Mobile hoặc React Profiler. Chưa push/deploy nhánh
+này; chưa thể kết luận toàn bộ hiệu năng hệ thống đã đóng.
+
+Bằng chứng HTML/JSON, ảnh trước/sau, bảng CSV và PDF nằm ngoài repo tại
+`D:/lms/output/lighthouse-learning-08-12-2026`. Lint toàn repo, format file thay đổi
+và production build đã đạt. Không đưa env, credential hoặc file AI agent vào Git.
+
+## 08/12/2026 - Vòng 2: Sửa tiếp Gợi ý 504 và PDF gây tác vụ dài
+
+Mục này cập nhật kết luận vòng 1; các số liệu vòng 1 ở trên được giữ để làm lịch sử.
+
+Vị trí và tác dụng:
+
+- `src/features/learning/certificates/certificate-pdf-renderer.ts`: chọn worker khi
+  hỗ trợ, xử lý thông điệp bitmap, thời gian chờ và hủy; tự chuyển sang cách dự phòng
+  khi worker lỗi. Bỏ qua thông điệp khởi tạo riêng của PDF.js.
+- `certificate-render.worker.ts`: đọc/vẽ PDF thật trên OffscreenCanvas, lấy văn bản
+  và chuyển ImageBitmap về UI. Dùng glyph nhúng để hiển thị tiếng Việt.
+- `certificate-pdf-fallback.ts`: chỉ nạp bộ đọc trên main thread khi cần dự phòng;
+  dọn tài nguyên/hủy tác vụ khi rời trang. Không thay byte PDF tải xuống.
+- `certificate-pdf-preview.tsx`: quản lý trạng thái tải/lỗi, canvas và mô tả truy cập;
+  gắn renderer thực tế để kiểm tra. Cùng thư mục certificates như các file trên.
+- `test/certificate-pdf-preview.test.tsx`: hồi quy giấy ngang/dọc, lỗi parse, hủy
+  khi rời trang. Khung giấy do CSS giữ ổn định, canvas vẽ theo kích thước thực.
+- `src/app/workspace.css`: tương phản vùng danh mục/khám phá; selector đủ ưu tiên
+  để không bị CSS riêng của lưới ghi đè.
+
+Ví dụ dễ hiểu: khi mở Chứng chỉ, phần đọc file và vẽ giấy chạy ở một luồng riêng;
+người dùng vẫn có thể thao tác giao diện. Ảnh gửi về là kết quả vẽ file thật,
+không dựng một chứng chỉ HTML mới. Trình duyệt cũ vẫn xem được bằng cách dự phòng.
+
+API Gợi ý đã sửa tại BE Learning (commit 0c3d70b): xét tối đa 4 khóa song song,
+xếp hạng đủ toàn bộ trước phân trang, giữ quyền và luật mở bài. Chỉ Learning đã
+được cập nhật trên server; FE đang đo production local tại 5174. Ba lần gọi public
+trả 200 trong 6,647 / 5,423 / 5,427 giây; qua FE bản cuối trả 200 trong 6,859 giây;
+không đăng nhập trả 401. Không còn 504 trong 9 lượt Lighthouse cuối. Đầu ra API
+khớp dữ liệu cũ (0 gợi ý hợp lệ của tài khoản thử), không che lỗi bằng danh sách rỗng.
+
+Kết quả trung vị: 18 lượt so sánh gốc trước / bản cuối sau, mỗi màn 3 lượt mỗi bản;
+9 lượt trung gian được lưu riêng. Trước FE b793701, sau e392e8c. Kết quả gồm cả
+bản sửa BE 0c3d70b, không gán tất cả chênh lệch cho FE.
+
+| Màn                | Performance trước / sau | Accessibility trước / sau | TBT ms trước / sau | CLS trước / sau |
+| ------------------ | ----------------------- | ------------------------- | ------------------ | --------------- |
+| Dashboard học viên | 95 / 96                 | 97 / 100                  | 4.0 / 27.1         | 0.0000 / 0.0000 |
+| Báo cáo giảng viên | 86 / 94                 | 95 / 100                  | 0.0 / 63.0         | 0.2336 / 0.0074 |
+| Chứng chỉ          | 84 / 97                 | 97 / 100                  | 235.9 / 47.0       | 0.1148 / 0.0095 |
+
+Đã xác nhận production build, ESLint các file TS thay đổi, định dạng và 4 kiểm thử
+PDF đạt; BE có 17 test đạt. Chrome chạy cả worker và fallback trên PDF thật:
+đúng tên tiếng Việt, QR giải mã ra cùng URL, không JavaScript error và không tràn
+viewport 1350 px. Giấy chứng chỉ đã cấp và URL QR cũ không bị sửa.
+
+Giới hạn còn lại: API Gợi ý vẫn khoảng 5-7 giây, chưa kiểm tra tải nhiều người.
+FCP/LCP/SI của Báo cáo so với mốc trước lần lượt khoảng 0,355/0,988/1,225 giây
+thành 0,411/1,224/1,769 giây; chưa giảm dù CLS đã giảm rõ và điểm tổng tăng.
+Không tuyên bố mọi thời gian đều cải thiện. Chưa đo Mobile/React Profiler hoặc
+FE deploy. Chưa push các nhánh perf; cần đưa bản sửa Learning vào phát hành chính
+thức để tránh deploy image cũ làm mất bản vá. Không sửa checkout FE đang có dữ
+liệu chưa commit của chủ dự án, không đưa env hoặc file AI agent vào Git.
+
+Bằng chứng mới: `D:/lms/output/lighthouse-learning-final-08-12-2026` gồm bảng,
+PDF, 27 báo cáo HTML/JSON gốc, ảnh so sánh và kết quả API/worker/backend test.
+
+## 08/12/2026 - Gộp tối ưu PRG-05 / INS-09 / CERT-02 về Learning
+
+Các commit tối ưu đã được cherry-pick vào `feat/learning/progress`, giữ riêng
+Dashboard (ảnh/tương phản), Báo cáo (bố cục tải) và Chứng chỉ (PDF worker/dự phòng).
+Mục bàn giao này cập nhật các dòng "chưa gộp/chưa push" ở hai vòng đo trước.
+Không đưa thay đổi `.env.example`, API Player hoặc các file đang sửa dở vào commit.
+
+Kiểm tra lại trên chính bản Learning sau gộp: 146 test Learning FE đạt, 2 test
+được đánh dấu skipped từ trước; lint toàn FE, format file thay đổi và production
+build đều đạt. Browser dùng tài khoản thật với backend `https://savlivo.online`:
+Dashboard nhận API Gợi ý 200; Báo cáo khóa thử có 105 học viên, bảng trang đầu
+20 người và biểu đồ hiện đúng; Chứng chỉ hiển thị PDF bằng worker. Không ghi
+nhận JavaScript/HTTP error hoặc tràn viewport 1350 px trên 3 màn trong lượt kiểm.
+Cách dự phòng cũng hiển thị đúng tiếng Việt, QR giải mã ra cùng URL với worker.
+
+Bằng chứng nằm ngoài repo tại `D:/lms/learning-fe-checks/2026-12-08/learning-merge/`.
+Các thời gian readyMs của smoke test là lúc đợi điều kiện kiểm tra dữ liệu,
+không phải chỉ số Lighthouse hay thời điểm bắt đầu hiện trang. Không chạy lại
+Lighthouse đủ 9 lượt trong lần gộp này; số đo hai vòng trước vẫn giữ nguyên.
+
+
+## 09/12/2026 - Đồng bộ Learning với main, xử lý xung đột
+
+Đã merge main `94c1be7` vào Learning. Git không có xung đột nội dung ở FE;
+nhận các cập nhật main về xuất bảng điểm CSV, AbortSignal lấy điểm Quiz,
+phân trang và vị trí Quiz, đồng thời giữ tối ưu PRG-05/INS-09/CERT-02 đã làm.
+Không thay env hoặc thêm file AI agent.
+
+Kiểm tra sau merge: 168 test thuộc Learning, vị trí Quiz và hook phân trang đạt;
+2 test được đánh dấu skipped từ trước. Lint toàn FE, production build đạt.
+Ba màn chạy với backend thật không HTTP/JavaScript error, Gợi ý trả 200.
+PDF worker và renderer dự phòng đều hiện đúng tiếng Việt, giải mã cùng QR.
+Xuất tiến độ CSV đủ 105 dòng/105 học viên/12 cột. Xuất bảng điểm CSV có
+205 dòng/105 học viên/17 cột, do một học viên có thể có nhiều kết quả Quiz.
+
+Bằng chứng: `D:/lms/learning-fe-checks/2026-12-08/main-conflict/`.
+Bản production kiểm tra chạy cổng 5176; không đo lại Lighthouse trong lượt này.
+Các thay đổi local chưa commit của chủ dự án được giữ ngoài commit merge.

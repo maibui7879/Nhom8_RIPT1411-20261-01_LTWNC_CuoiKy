@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { cloudinaryImageUrl } from "@/lib/cloudinary/delivery";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { UserRound } from "lucide-react";
@@ -74,7 +75,7 @@ export function CourseInstructor({ instructorId }: { instructorId: string }) {
         <span className="course-instructor-avatar" aria-hidden="true">
           {validAvatar ? (
             <Image
-              src={avatar}
+              src={cloudinaryImageUrl(avatar, 96)}
               alt=""
               width={32}
               height={32}
