@@ -1,5 +1,9 @@
 import { authenticatedApiRequest } from "@/lib/api-client";
 import type { ApiResponse, PageData, PageQuery } from "@/lib/types";
+import type {
+  EnrollmentRestartAvailability,
+  EnrollmentSnapshotData,
+} from "@/lib/contracts/enrollment";
 export interface PatchNotice {
   id: string;
   revisionId: string;
@@ -19,6 +23,17 @@ export const patchNoticesApi = {
   markRead(noticeId: string) {
     return authenticatedApiRequest<void>(
       `/api/v1/patch-notices/${encodeURIComponent(noticeId)}/read`,
+      { method: "POST" },
+    );
+  },
+  restartAvailability(courseId: string) {
+    return authenticatedApiRequest<ApiResponse<EnrollmentRestartAvailability>>(
+      `/api/v1/courses/${encodeURIComponent(courseId)}/enrollments/restart`,
+    );
+  },
+  restart(courseId: string, enrollmentId: string) {
+    return authenticatedApiRequest<ApiResponse<EnrollmentSnapshotData>>(
+      `/api/v1/courses/${encodeURIComponent(courseId)}/enrollments/${encodeURIComponent(enrollmentId)}/restart`,
       { method: "POST" },
     );
   },

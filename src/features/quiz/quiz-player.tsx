@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { create } from "zustand";
@@ -45,6 +46,7 @@ type Draft = {
   submitKey: string | null;
   selectedId: string;
 };
+type QuizEnrollment = { id: string; enrolledAt: string };
 const useAttemptDrafts = create(
   persistStore<{ drafts: Record<string, Draft> }>(() => ({ drafts: {} }), {
     name: "lms:quiz-attempts:v3",
@@ -83,6 +85,7 @@ function QuizRoot({
   initialAttemptId,
   lessonContext,
   required,
+  enrollment,
   children,
 }: {
   quizId: string;
@@ -94,10 +97,15 @@ function QuizRoot({
   initialAttemptId?: string;
   lessonContext?: string;
   required?: boolean;
+  enrollment?: QuizEnrollment;
   children: ReactNode;
 }) {
   const { confirm } = useAlertModal();
-  const storageKey = `lms:quiz-attempt:v1:${userId}:${quizId}:${assessmentVersion}`;
+  const legacyStorageKey = `lms:quiz-attempt:v1:${userId}:${quizId}:${assessmentVersion}`;
+  const storageKey = enrollment
+    ? `${legacyStorageKey}:${enrollment.id}`
+    : legacyStorageKey;
+  const enrolledAt = enrollment ? Date.parse(enrollment.enrolledAt) : null;
   const draft = useRef<Draft>({
     attemptId: null,
     revision: 0,
@@ -151,7 +159,13 @@ function QuizRoot({
 
   async function refreshHistory() {
     try {
-      const rows = await quizService.loadMyAttempts(quizId);
+      const history = await quizService.loadMyAttempts(quizId);
+      const rows =
+        enrolledAt === null
+          ? history
+          : history.filter(
+              ({ startedAt }) => Date.parse(startedAt) >= enrolledAt,
+            );
       setHistory(rows);
       setHistoryError(null);
       return rows;
@@ -321,8 +335,19 @@ function QuizRoot({
     let active = true;
     async function load() {
       try {
+        const [data, rows] = await Promise.all([
+          quizService.get(quizId),
+          refreshHistory(),
+        ]);
         try {
-          const value = useAttemptDrafts.getState().drafts[storageKey];
+          const drafts = useAttemptDrafts.getState().drafts;
+          const legacy = drafts[legacyStorageKey];
+          const value =
+            drafts[storageKey] ??
+            (legacy?.attemptId &&
+            rows?.some(({ attemptId }) => attemptId === legacy.attemptId)
+              ? legacy
+              : undefined);
           if (value) {
             if (
               !value ||
@@ -343,10 +368,6 @@ function QuizRoot({
             "Không đọc được bản lưu lượt làm. Hãy kiểm tra bộ nhớ trình duyệt trước khi tiếp tục.",
           );
         }
-        const [data, rows] = await Promise.all([
-          quizService.get(quizId),
-          refreshHistory(),
-        ]);
         if (data.assessmentVersion !== assessmentVersion)
           throw new Error("Phiên bản Quiz đã thay đổi. Tải lại giáo trình.");
         const currentRows = rows?.filter(
@@ -1459,6 +1480,8 @@ export const Quiz = Object.assign(QuizRoot, {
   Submit: QuizSubmit,
 });
 
+const subscribeToHydration = () => () => {};
+
 export function QuizPlayer(props: {
   quizId: string;
   assessmentVersion: number;
@@ -1468,8 +1491,15 @@ export function QuizPlayer(props: {
   initialAttemptId?: string;
   lessonContext?: string;
   required?: boolean;
+  enrollment?: QuizEnrollment;
 }) {
   const { user, loading } = useAuth();
+  // The auth provider can restore the session before this streamed quiz hydrates.
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
   useEffect(() => {
     try {
       const cleanupKey = "lms:quiz-attempts:cleanup-v3";
@@ -1498,11 +1528,12 @@ export function QuizPlayer(props: {
       }
     }
   }, [user, loading]);
-  if (loading) return <LoadingSpinner label="Đang kiểm tra đăng nhập…" />;
+  if (!hydrated || loading)
+    return <LoadingSpinner label="Đang kiểm tra đăng nhập…" />;
   if (!user) return <p role="alert">Đăng nhập để làm Quiz.</p>;
   return (
     <Quiz
-      key={`${user.id}:${props.quizId}:${props.assessmentVersion}:${props.initialAttemptId ?? "current"}`}
+      key={`${user.id}:${props.quizId}:${props.assessmentVersion}:${props.enrollment?.id ?? ""}:${props.initialAttemptId ?? "current"}`}
       {...props}
       userId={user.id}
     >

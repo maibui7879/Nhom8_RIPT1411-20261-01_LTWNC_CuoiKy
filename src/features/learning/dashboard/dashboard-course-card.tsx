@@ -14,10 +14,12 @@ export function DashboardCourseCard({ course }: { course: DashboardCourse }) {
   const { progress, action } = course;
   const needsReview =
     progress.status === "OUTDATED" || progress.status === "RESET";
-  const pendingAssessments = Math.max(
-    0,
-    progress.totalRequiredAssessments - progress.passedRequiredAssessments,
-  );
+  const lessonsFinished =
+    progress.status === "IN_PROGRESS" && progress.lessonProgressPercent === 100;
+  const pendingQuiz =
+    lessonsFinished &&
+    (progress.nextStep?.kind === "QUIZ" ||
+      progress.passedRequiredAssessments < progress.totalRequiredAssessments);
   const date =
     progress.status !== "NOT_STARTED" &&
     formatActivityDate(progress.lastActivityAt);
@@ -43,7 +45,11 @@ export function DashboardCourseCard({ course }: { course: DashboardCourse }) {
           <span
             className={`${"learning-dashboard-status"} ${needsReview ? "learning-dashboard-reviewStatus" : ""}`}
           >
-            {learningStatusLabels[progress.status]}
+            {pendingQuiz
+              ? "Còn Quiz bắt buộc"
+              : lessonsFinished
+                ? "Chưa hoàn thành khóa"
+                : learningStatusLabels[progress.status]}
           </span>
         </div>
         <h3>
@@ -68,10 +74,9 @@ export function DashboardCourseCard({ course }: { course: DashboardCourse }) {
           <p className="learning-dashboard-notice">
             Nội dung đã thay đổi. Học lại phần được yêu cầu để hoàn thành khóa.
           </p>
-        ) : progress.lessonProgressPercent === 100 && pendingAssessments > 0 ? (
+        ) : pendingQuiz ? (
           <p className="learning-dashboard-notice">
-            Đã xong các bài học; còn {pendingAssessments} quiz bắt buộc chưa
-            đạt.
+            Đã xong các bài học. Điều kiện Quiz của khóa vẫn chưa được đáp ứng.
           </p>
         ) : null}
         <div className="learning-dashboard-courseFooter">

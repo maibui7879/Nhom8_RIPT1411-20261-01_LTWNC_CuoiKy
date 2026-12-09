@@ -2355,6 +2355,9 @@
   background: #00748c;
 }
 .course-learning-header > .course-edit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin-left: auto;
   min-height: 36px;
   padding: 7px 12px;

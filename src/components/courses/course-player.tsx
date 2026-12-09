@@ -31,6 +31,7 @@ import { CourseContent, safeMediaUrl } from "./course-content";
 import { CoursePatchNotices } from "./course-patch-notices";
 import { CourseDiscussions } from "./course-discussions";
 import { DetailDialog, DetailModal } from "@/components/modals/detail-modal";
+import { useAlertModal } from "@/components/modals/alert-modal";
 import { learningService } from "@/services/learning.service";
 import { paths } from "@/route/paths";
 import type {
@@ -105,6 +106,18 @@ export function CoursePlayer({
   instructor?: boolean;
 }) {
   const router = useRouter();
+  const { alert } = useAlertModal();
+  const certificateUnavailable = progress?.certificateEnabled === false;
+  const quizEnrollment = progress?.enrolledAt
+    ? { id: progress.enrollmentId, enrolledAt: progress.enrolledAt }
+    : undefined;
+  function showCertificateUnavailable() {
+    void alert({
+      title: "Khóa học này chưa cấp chứng chỉ",
+      message: "Phiên bản khóa học bạn đang học chưa bật cấp chứng chỉ.",
+      confirmLabel: "Đóng",
+    });
+  }
   const [menu, setMenu] = useState(false);
   const [chapterQuiz, setChapterQuiz] = useState<{
     quizId: string;
@@ -337,7 +350,9 @@ export function CoursePlayer({
           <div className="course-completion-dialog-content">
             <GraduationCap size={44} aria-hidden="true" />
             <p>
-              Hãy đến trang chứng chỉ để yêu cầu cấp chứng chỉ cho khóa học này.
+              {certificateUnavailable
+                ? "Khóa học này chưa cấp chứng chỉ."
+                : "Hãy đến trang chứng chỉ để yêu cầu cấp chứng chỉ cho khóa học này."}
             </p>
             <div className="course-completion-dialog-actions">
               <button
@@ -345,15 +360,17 @@ export function CoursePlayer({
                 className="instructor-secondary-action"
                 onClick={closeCompletionDialog}
               >
-                Để sau
+                {certificateUnavailable ? "Đóng" : "Để sau"}
               </button>
-              <button
-                type="button"
-                className="course-action"
-                onClick={() => router.push(paths.certificates(courseId))}
-              >
-                Đi đến chứng chỉ
-              </button>
+              {!certificateUnavailable && (
+                <button
+                  type="button"
+                  className="course-action"
+                  onClick={() => router.push(paths.certificates(courseId))}
+                >
+                  Đi đến chứng chỉ
+                </button>
+              )}
             </div>
           </div>
         </DetailDialog>
@@ -399,7 +416,17 @@ export function CoursePlayer({
             />
           </div>
         )}
-        {!instructor && (
+        {!instructor && certificateUnavailable && (
+          <button
+            type="button"
+            className="course-edit-link"
+            onClick={showCertificateUnavailable}
+          >
+            <GraduationCap size={16} aria-hidden="true" />
+            Chứng chỉ khóa học
+          </button>
+        )}
+        {!instructor && !certificateUnavailable && (
           <Link
             className="course-edit-link"
             href={paths.certificates(courseId)}
@@ -559,6 +586,7 @@ export function CoursePlayer({
               aria-label="Quiz cuối chương"
             >
               <QuizPlayer
+                enrollment={quizEnrollment}
                 key={`chapter-quiz:${chapterQuiz.quizId}:${chapterQuiz.assessmentVersion}`}
                 quizId={chapterQuiz.quizId}
                 assessmentVersion={chapterQuiz.assessmentVersion}
@@ -711,6 +739,7 @@ export function CoursePlayer({
                     </section>
                   ) : item?.type === "QUIZ" ? (
                     <QuizPlayer
+                      enrollment={quizEnrollment}
                       key={item.id}
                       quizId={item.quizId}
                       assessmentVersion={item.assessmentVersion}

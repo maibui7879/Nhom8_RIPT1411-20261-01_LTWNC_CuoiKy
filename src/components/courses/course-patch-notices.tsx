@@ -2,6 +2,10 @@
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { Bell, ChevronRight } from "lucide-react";
 import { DetailModal } from "@/components/modals/detail-modal";
+import { useAlertModal } from "@/components/modals/alert-modal";
+import { useRouter } from "next/navigation";
+import { ApiClientError } from "@/lib/api-client";
+import { paths } from "@/route/paths";
 
 import { useRef, useState } from "react";
 import {
@@ -9,6 +13,7 @@ import {
   type PatchNotice,
 } from "@/features/courses/patch-notices-api";
 import type { PageData } from "@/lib/types";
+import type { EnrollmentRestartData } from "@/lib/contracts/enrollment";
 
 export function CoursePatchNotices({
   courseId,
@@ -17,21 +22,37 @@ export function CoursePatchNotices({
   courseId: string;
   variant?: "inline" | "sidebar";
 }) {
+  const router = useRouter();
+  const { confirm } = useAlertModal();
   const [data, setData] = useState<PageData<PatchNotice> | null>(null);
+  const [latest, setLatest] = useState<EnrollmentRestartData | null>(null);
+  const [restarting, setRestarting] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [read, setRead] = useState<string[]>([]);
   const [reading, setReading] = useState<string | null>(null);
   const busy = useRef(false);
   const readBusy = useRef(false);
+  const restartBusy = useRef(false);
   async function load(page: number) {
     if (busy.current) return;
     busy.current = true;
     setPending(true);
     setError(null);
     try {
-      const response = await patchNoticesApi.list(courseId, { page, limit: 5 });
-      setData(response.data);
+      const [notices, availability] = await Promise.allSettled([
+        patchNoticesApi.list(courseId, { page, limit: 5 }),
+        patchNoticesApi.restartAvailability(courseId),
+      ]);
+      setLatest(
+        availability.status === "fulfilled"
+          ? availability.value.data.latest
+          : null,
+      );
+      if (notices.status === "rejected") throw notices.reason;
+      setData(notices.value.data);
+      if (availability.status === "rejected")
+        setError("Không kiểm tra được phiên bản có thể nhập học lại. Thử lại.");
     } catch {
       setError("Không tải được thông báo cập nhật. Thử lại.");
     } finally {
@@ -54,7 +75,41 @@ export function CoursePatchNotices({
       setReading(null);
     }
   }
-  const content = (
+  async function restart(close?: () => void) {
+    if (!latest || pending || restartBusy.current) return;
+    restartBusy.current = true;
+    try {
+      const accepted = await confirm({
+        title: "Nhập học lại?",
+        message:
+          "Lượt ghi danh hiện tại sẽ kết thúc. Bạn sẽ bắt đầu tiến độ mới trên phiên bản mới nhất của khóa học.",
+        confirmLabel: "Nhập học lại",
+        cancelLabel: "Hủy",
+      });
+      if (!accepted) return;
+      setRestarting(true);
+      setError(null);
+      await patchNoticesApi.restart(courseId, latest.enrollmentId);
+      setLatest(null);
+      close?.();
+      router.replace(paths.learn(courseId));
+      router.refresh();
+    } catch (cause) {
+      if (cause instanceof ApiClientError && cause.status === 409) {
+        setLatest(null);
+        router.refresh();
+        setError(
+          "Lượt ghi danh hoặc phiên bản đã thay đổi. Hãy tải lại cập nhật.",
+        );
+      } else {
+        setError("Không thể nhập học lại. Vui lòng thử lại.");
+      }
+    } finally {
+      restartBusy.current = false;
+      setRestarting(false);
+    }
+  }
+  const content = (close?: () => void) => (
     <div aria-busy={pending}>
       {pending && <LoadingSpinner inline label="Đang tải cập nhật…" />}
       {error && (
@@ -68,6 +123,18 @@ export function CoursePatchNotices({
             Tải lại
           </button>
         </div>
+      )}
+      {latest && (
+        <button
+          type="button"
+          className="course-action"
+          disabled={pending || restarting}
+          onClick={() => void restart(close)}
+        >
+          {restarting
+            ? "Đang nhập học lại…"
+            : `Nhập học lại (v${latest.contentVersion})`}
+        </button>
       )}
       {data?.items.length === 0 && <p>Chưa có thông báo cập nhật.</p>}
       {data?.items.map((notice) => (
@@ -130,7 +197,7 @@ export function CoursePatchNotices({
         title="Cập nhật khóa học"
         triggerClassName="learning-updates-trigger"
         onOpen={() => {
-          if (!data) void load(1);
+          void load(1);
         }}
         trigger={
           <>
@@ -140,9 +207,11 @@ export function CoursePatchNotices({
           </>
         }
       >
-        <div className="course-patch-notices course-patch-notices-modal">
-          {content}
-        </div>
+        {(close) => (
+          <div className="course-patch-notices course-patch-notices-modal">
+            {content(close)}
+          </div>
+        )}
       </DetailModal>
     );
   }
@@ -150,11 +219,11 @@ export function CoursePatchNotices({
     <details
       className="course-patch-notices"
       onToggle={(event) => {
-        if (event.currentTarget.open && !data) void load(1);
+        if (event.currentTarget.open) void load(1);
       }}
     >
       <summary>Cập nhật khóa học</summary>
-      {content}
+      {content()}
     </details>
   );
 }
