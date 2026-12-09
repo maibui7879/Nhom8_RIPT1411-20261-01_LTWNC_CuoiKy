@@ -42,7 +42,7 @@ async function Updates({ params, searchParams }: Props) {
     Math.ceil((revisions?.total ?? 0) / (revisions?.limit ?? 15)),
   );
   return (
-    <main className="course-management">
+    <div className="course-management course-update-history">
       <Link href={paths.manageCourse(courseId)} className="dashboard-text-link">
         ← Quản lý khóa học
       </Link>
@@ -51,61 +51,73 @@ async function Updates({ params, searchParams }: Props) {
           <h1>Lịch sử bản cập nhật</h1>
           <p>{course.title}</p>
         </div>
+        {course.status === "PUBLISHED" && (
+          <span className="dashboard-course-status status-published">
+            Đang xuất bản · v{course.contentVersion}
+          </span>
+        )}
       </header>
-      {course.status === "PUBLISHED" && (
-        <p>Phiên bản đang xuất bản: v{course.contentVersion}</p>
-      )}
       {!revisions ? (
-        <p role="alert">
+        <p className="course-update-state" role="alert">
           Không tải được lịch sử bản cập nhật.{" "}
           <Link href={`${href}?page=${page}`}>Thử lại</Link>
         </p>
       ) : revisions.items.length ? (
-        <div className="admin-review-history">
-          <ol>
-            {revisions.items.map((revision) => {
-              const timestamp =
-                revision.publishedAt ??
-                revision.submittedAt ??
-                revision.createdAt;
-              return (
-                <li key={revision.id}>
+        <ol className="course-update-list">
+          {revisions.items.map((revision) => {
+            const timestamp =
+              revision.publishedAt ??
+              revision.submittedAt ??
+              revision.createdAt;
+            return (
+              <li key={revision.id}>
+                <div className="course-update-row">
+                  <div className="course-update-detail">
+                    <div className="course-update-title">
+                      <h2>
+                        {revision.contentVersion
+                          ? `Phiên bản v${revision.contentVersion}`
+                          : `Bản cập nhật từ v${revision.baseContentVersion}`}
+                      </h2>
+                      <span
+                        className={`dashboard-course-status status-${revision.status.toLowerCase()}`}
+                      >
+                        {instructorStatuses[revision.status]}
+                      </span>
+                    </div>
+                    <time dateTime={timestamp}>
+                      {revision.publishedAt
+                        ? "Xuất bản"
+                        : revision.submittedAt
+                          ? "Đã gửi"
+                          : "Đã tạo"}{" "}
+                      {date.format(new Date(timestamp))}
+                    </time>
+                  </div>
                   <Link
                     href={paths.editCourse(courseId, revision.id)}
-                    className="dashboard-text-link"
+                    className="instructor-secondary-action"
                   >
-                    {revision.contentVersion
-                      ? `Phiên bản v${revision.contentVersion}`
-                      : `Bản cập nhật từ v${revision.baseContentVersion}`}
+                    {revision.status === "IN_REVIEW"
+                      ? "Xem bản đã gửi"
+                      : "Mở bản cập nhật"}
                   </Link>
-                  {" · "}
-                  {instructorStatuses[revision.status]}
-                  <time dateTime={timestamp}>
-                    {revision.publishedAt
-                      ? "Xuất bản"
-                      : revision.submittedAt
-                        ? "Đã gửi"
-                        : "Đã tạo"}{" "}
-                    {date.format(new Date(timestamp))}
-                  </time>
-                  {revision.rejectionReason && (
-                    <p>Lý do từ chối: {revision.rejectionReason}</p>
-                  )}
-                  {revision.patchNote && (
-                    <details className="course-patch-notices">
-                      <summary>Nội dung cập nhật</summary>
-                      <p className="patch-notice-message">
-                        {revision.patchNote}
-                      </p>
-                    </details>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </div>
+                </div>
+                {revision.rejectionReason && (
+                  <p>Lý do từ chối: {revision.rejectionReason}</p>
+                )}
+                {revision.patchNote && (
+                  <details className="course-patch-notices">
+                    <summary>Nội dung cập nhật</summary>
+                    <p className="patch-notice-message">{revision.patchNote}</p>
+                  </details>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       ) : (
-        <p>
+        <p className="course-update-state">
           {page > 1
             ? "Trang này không có bản cập nhật."
             : "Chưa có bản cập nhật."}
@@ -133,7 +145,7 @@ async function Updates({ params, searchParams }: Props) {
           )}
         </nav>
       )}
-    </main>
+    </div>
   );
 }
 

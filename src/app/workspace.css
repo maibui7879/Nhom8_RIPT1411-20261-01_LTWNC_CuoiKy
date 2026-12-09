@@ -1224,6 +1224,54 @@
   font-weight: 650;
   letter-spacing: -0.9px;
 }
+.course-update-history {
+  max-width: 960px;
+  margin-inline: auto;
+}
+.course-update-history > .dashboard-text-link {
+  justify-self: start;
+}
+.course-update-history .course-management-heading p,
+.course-update-detail time {
+  color: #526779;
+}
+.course-update-list {
+  display: grid;
+  gap: 12px;
+}
+.course-update-list > li,
+.course-update-state {
+  padding: 16px 20px;
+  border: 1px solid #dfe6ef;
+  border-radius: 8px;
+  background: #fff;
+}
+.course-update-row,
+.course-update-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.course-update-row {
+  justify-content: space-between;
+}
+.course-update-detail {
+  min-width: 0;
+}
+.course-update-title h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.course-update-detail time {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.course-update-list > li > p,
+.course-update-list .course-patch-notices {
+  margin-top: 12px;
+}
 .course-action {
   display: inline-flex;
   align-items: center;
@@ -2355,7 +2403,14 @@
 .course-header-progress progress::-moz-progress-bar {
   background: #00748c;
 }
-.course-learning-header > .course-edit-link {
+.course-instructor-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+:is(.course-learning-header, .course-instructor-actions) > .course-edit-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2372,17 +2427,22 @@
   white-space: nowrap;
   text-decoration: none;
 }
-.course-learning-header > .course-edit-link:hover {
+.course-instructor-actions > .course-edit-link {
+  margin-left: 0;
+}
+:is(.course-learning-header, .course-instructor-actions)
+  > .course-edit-link:hover {
   border-color: #00748c;
   background: #edf7f8;
   color: #006477;
 }
-.course-learning-header > .course-edit-link:focus-visible {
+:is(.course-learning-header, .course-instructor-actions)
+  > .course-edit-link:focus-visible {
   outline: 2px solid #00748c;
   outline-offset: 3px;
 }
 @media (pointer: coarse) {
-  .course-learning-header > .course-edit-link {
+  :is(.course-learning-header, .course-instructor-actions) > .course-edit-link {
     min-height: 44px;
   }
 }
@@ -2656,6 +2716,11 @@
     order: 3;
     flex-basis: 100%;
     font-size: 14px;
+  }
+  .course-instructor-actions {
+    order: 4;
+    flex-basis: 100%;
+    margin-inline-start: 0;
   }
   .course-learning-heading {
     flex-basis: calc(100% - 100px);

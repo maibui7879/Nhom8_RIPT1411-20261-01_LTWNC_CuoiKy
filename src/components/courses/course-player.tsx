@@ -24,6 +24,7 @@ import {
   GraduationCap,
   MessageSquare,
   Pencil,
+  History,
   PanelRightClose,
   PanelRightOpen,
 } from "lucide-react";
@@ -436,11 +437,12 @@ export function CoursePlayer({
           </Link>
         )}
         {instructor && (
-          <>
+          <div className="course-instructor-actions">
             <Link
-              className="dashboard-text-link"
+              className="course-edit-link"
               href={paths.courseUpdates(courseId)}
             >
+              <History size={16} aria-hidden="true" />
               Lịch sử bản cập nhật
             </Link>
             <Link
@@ -450,7 +452,7 @@ export function CoursePlayer({
               <Pencil size={16} aria-hidden="true" />
               Sửa khóa học
             </Link>
-          </>
+          </div>
         )}
         <button
           type="button"

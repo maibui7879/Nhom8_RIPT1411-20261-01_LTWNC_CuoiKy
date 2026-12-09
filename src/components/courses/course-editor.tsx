@@ -475,44 +475,6 @@ export function CourseEditor({
             </button>
           )}
       </header>
-      {(revision || !editable) && (
-        <p className="editor-readonly" role="status">
-          {revision
-            ? `Bạn đang xem bản sửa giáo trình${status === "IN_REVIEW" ? " đang chờ duyệt, chỉ có thể xem" : status === "REJECTED" ? " bị từ chối, có thể chỉnh sửa và gửi lại" : status === "PUBLISHED" ? " đã được xuất bản, chỉ có thể xem" : ""}. Thông tin tổng quan chưa hỗ trợ chỉnh sửa qua bản sửa.`
-            : course.status === "PUBLISHED"
-              ? "Đang xem giáo trình đã xuất bản. Tạo bản sửa để chỉnh nội dung và gửi duyệt lại."
-              : "Khóa học đang chờ duyệt. Nội dung hiện ở chế độ chỉ xem."}
-        </p>
-      )}
-      {revision && (
-        <p className="editor-readonly">
-          {revision.contentVersion
-            ? `Phiên bản v${revision.contentVersion}`
-            : `Bản cập nhật từ v${revision.baseContentVersion}`}
-          {revision.submittedAt && (
-            <>
-              {" · Đã gửi "}
-              <time dateTime={revision.submittedAt}>
-                {new Intl.DateTimeFormat("vi-VN", {
-                  dateStyle: "medium",
-                  timeZone: "Asia/Ho_Chi_Minh",
-                }).format(new Date(revision.submittedAt))}
-              </time>
-            </>
-          )}
-          {course.status === "PUBLISHED" && (
-            <>
-              {" · "}
-              <Link
-                className="dashboard-text-link"
-                href={paths.manageCourse(course.id)}
-              >
-                Xem phiên bản đang xuất bản
-              </Link>
-            </>
-          )}
-        </p>
-      )}
       <CourseEditorWorkspace
         open={!sidebarCollapsed}
         onCollapse={() => {
@@ -541,6 +503,44 @@ export function CourseEditor({
         }
       >
         <main className="editor-main">
+          {revision ? (
+            <div className="editor-readonly editor-version-notice">
+              <p>
+                <strong>Đang xem:</strong>{" "}
+                {revision.contentVersion
+                  ? `Phiên bản v${revision.contentVersion}`
+                  : `Bản cập nhật từ v${revision.baseContentVersion}`}
+                {" · "}
+                {labels[revision.status]}
+                {revision.submittedAt && (
+                  <>
+                    {" · Đã gửi "}
+                    <time dateTime={revision.submittedAt}>
+                      {new Intl.DateTimeFormat("vi-VN", {
+                        dateStyle: "medium",
+                        timeZone: "Asia/Ho_Chi_Minh",
+                      }).format(new Date(revision.submittedAt))}
+                    </time>
+                  </>
+                )}
+              </p>
+              {course.status === "PUBLISHED" &&
+                revision.contentVersion !== course.contentVersion && (
+                  <Link
+                    className="dashboard-text-link"
+                    href={paths.manageCourse(course.id)}
+                  >
+                    Xem bản đã xuất bản (v{course.contentVersion})
+                  </Link>
+                )}
+            </div>
+          ) : !editable ? (
+            <p className="editor-readonly editor-version-notice">
+              {course.status === "PUBLISHED"
+                ? `Đang xem bản đã xuất bản v${course.contentVersion}. Tạo bản sửa để chỉnh nội dung và gửi duyệt lại.`
+                : "Khóa học đang chờ duyệt. Nội dung hiện ở chế độ chỉ xem."}
+            </p>
+          ) : null}
           {contextChapter && (
             <nav
               className="editor-context"

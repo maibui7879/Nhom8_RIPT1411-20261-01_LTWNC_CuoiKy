@@ -297,6 +297,25 @@
   overflow-y: auto !important;
 }
 
+.course-editor > .editor-grid.editor-split-workspace.is-sidebar-collapsed {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.course-editor
+  > .editor-grid.editor-split-workspace.is-sidebar-collapsed
+  > .editor-main {
+  grid-column: 1 !important;
+}
+.editor-version-notice {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+  border: 1px solid #dbe4f0;
+  border-radius: 8px;
+}
+
 @media (max-width: 767px) {
   .course-editor > .editor-grid.editor-split-workspace {
     grid-template-columns: minmax(0, 1fr) !important;
