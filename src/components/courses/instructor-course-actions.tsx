@@ -11,8 +11,9 @@ import { toast } from "@/components/shared/toast";
 import { useAlertModal } from "@/components/modals/alert-modal";
 import { DetailDialog } from "@/components/modals/detail-modal";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { loadAuthoring } from "@/features/courses/authoring-api";
+import { authoringApi, loadAuthoring } from "@/features/courses/authoring-api";
 import { publishReferencedQuizzes } from "@/features/courses/publish-course-quizzes";
+import { reviewReadinessAlert } from "@/features/courses/review-readiness";
 
 export function InstructorListRefresh() {
   const router = useRouter();
@@ -30,7 +31,7 @@ export function InstructorListRefresh() {
 }
 
 export function InstructorCourseActions({ course }: { course: Course }) {
-  const { confirm } = useAlertModal();
+  const { confirm, alert } = useAlertModal();
   const router = useRouter();
   const lock = useRef(false);
   const [pending, setPending] = useState<
@@ -71,6 +72,7 @@ export function InstructorCourseActions({ course }: { course: Course }) {
       if (action === "delete")
         await coursesApi.remove(course.id, course.version);
       else {
+        await authoringApi.checkReviewReadiness(course.id);
         const authoring = await loadAuthoring(course.id);
         await publishReferencedQuizzes(authoring.outline);
         await coursesApi.submitReview(course.id, {
@@ -83,6 +85,11 @@ export function InstructorCourseActions({ course }: { course: Course }) {
       );
       router.refresh();
     } catch (cause) {
+      const warning = action === "submit" && reviewReadinessAlert(cause);
+      if (warning) {
+        await alert(warning);
+        return;
+      }
       const conflict = cause instanceof ApiClientError && cause.status === 409;
       setStale(conflict);
       setError(

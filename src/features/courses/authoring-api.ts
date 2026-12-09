@@ -158,6 +158,12 @@ export const authoringApi = {
       { method: "POST", body },
     );
   },
+  checkReviewReadiness(courseId: string, revisionId?: string) {
+    const resource = revisionId ? "course-revisions" : "courses";
+    return authenticatedApiRequest<void>(
+      `/api/v1/${resource}/${encodeURIComponent(revisionId ?? courseId)}/review-readiness`,
+    );
+  },
   submitRevisionReview(revisionId: string, body: VersionRequest) {
     return authenticatedApiRequest<ApiResponse<CourseRevisionData>>(
       `/api/v1/course-revisions/${encodeURIComponent(revisionId)}/submit-review`,

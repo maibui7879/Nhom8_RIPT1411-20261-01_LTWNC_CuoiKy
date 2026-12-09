@@ -13,6 +13,7 @@ import {
 import { paths } from "@/route/paths";
 import { toast } from "@/components/shared/toast";
 import { CourseCompletionForm } from "./course-completion-form";
+import { reviewReadinessAlert } from "@/features/courses/review-readiness";
 import { CourseQuizDraft, type CourseQuizRecovery } from "./course-quiz-draft";
 import { QuizEdit } from "@/features/quiz/quiz-edit";
 import {
@@ -52,7 +53,7 @@ export function CourseEditor({
   initialQuizTab?: string;
 }) {
   const router = useRouter();
-  const { confirm } = useAlertModal();
+  const { confirm, alert } = useAlertModal();
   const [data, setData] = useState(initial);
   const [focusQuizQuestions, setFocusQuizQuestions] = useState(
     initialQuizTab === "questions",
@@ -230,6 +231,13 @@ export function CourseEditor({
       toast.success(notice);
       return true;
     } catch (cause) {
+      if (options.event === "submit-review") {
+        const warning = reviewReadinessAlert(cause);
+        if (warning) {
+          await alert(warning);
+          return false;
+        }
+      }
       setErrorInfo(cause instanceof ApiClientError ? cause : null);
       if (
         committed ||
@@ -918,6 +926,10 @@ export function CourseEditor({
                   onClick={() =>
                     void mutate(
                       async () => {
+                        await authoringApi.checkReviewReadiness(
+                          course.id,
+                          revision?.id,
+                        );
                         await publishReferencedQuizzes(outline);
                         return revision
                           ? authoringApi.submitRevisionReview(revision.id, {
