@@ -86,10 +86,10 @@ export const quizApi = {
       { method: "DELETE", body },
     );
   },
-  startAttempt(quizId: string, idempotencyKey: string) {
+  startAttempt(quizId: string, idempotencyKey: string, signal?: AbortSignal) {
     return authenticatedApiRequest<ApiResponse<StartAttemptData>>(
       `/api/v1/quizzes/${id(quizId)}/attempts`,
-      { method: "POST", body: {}, idempotencyKey },
+      { method: "POST", body: {}, idempotencyKey, signal },
     );
   },
   getAttempt(attemptId: string) {

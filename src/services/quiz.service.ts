@@ -39,8 +39,8 @@ export const quizService = {
   removeQuestion(questionId: string, expectedVersion: number) {
     return quizApi.removeQuestion(questionId, { expectedVersion });
   },
-  startAttempt(quizId: string, key: string) {
-    return unwrapApiResponse(quizApi.startAttempt(quizId, key));
+  startAttempt(quizId: string, key: string, signal?: AbortSignal) {
+    return unwrapApiResponse(quizApi.startAttempt(quizId, key, signal));
   },
   getAttempt(attemptId: string) {
     return unwrapApiResponse(quizApi.getAttempt(attemptId));

@@ -9,6 +9,7 @@ export function DetailDialog({
   subtitle,
   children,
   onClose,
+  closeLabel = "Đóng chi tiết",
   dialogClassName,
 }: {
   id: string;
@@ -16,6 +17,7 @@ export function DetailDialog({
   subtitle?: string;
   children: ReactNode;
   onClose: () => void;
+  closeLabel?: string;
   dialogClassName?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -50,7 +52,7 @@ export function DetailDialog({
         <button
           type="button"
           className="app-detail-modal-close"
-          aria-label="Đóng chi tiết"
+          aria-label={closeLabel}
           onClick={onClose}
           autoFocus
         >

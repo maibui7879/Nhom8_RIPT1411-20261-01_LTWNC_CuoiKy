@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useAlertModal } from "@/components/modals/alert-modal";
+import { DetailDialog } from "@/components/modals/detail-modal";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { toast } from "@/components/shared/toast";
 import { ApiClientError } from "@/lib/api-client";
@@ -69,6 +71,12 @@ const scoreFormat = new Intl.NumberFormat("vi-VN", {
   maximumFractionDigits: 2,
 });
 
+function isStartConnectionIssue(cause: unknown): boolean {
+  return cause instanceof ApiClientError
+    ? [502, 503, 504].includes(cause.status)
+    : cause instanceof TypeError;
+}
+
 function useQuiz() {
   const value = useContext(QuizContext);
   if (!value) throw new Error("Các phần của Quiz phải nằm trong <Quiz>.");
@@ -101,6 +109,7 @@ function QuizRoot({
   children: ReactNode;
 }) {
   const { confirm } = useAlertModal();
+  const startDialogId = useId();
   const legacyStorageKey = `lms:quiz-attempt:v1:${userId}:${quizId}:${assessmentVersion}`;
   const storageKey = enrollment
     ? `${legacyStorageKey}:${enrollment.id}`
@@ -118,6 +127,7 @@ function QuizRoot({
   const answerRef = useRef<QuizAnswer[]>([]);
   const dirty = useRef(false);
   const saving = useRef<Promise<void> | null>(null);
+  const starting = useRef<AbortController | null>(null);
   const busy = useRef(false);
   const clockOffset = useRef(0);
   const [quiz, setQuiz] = useState<QuizData | null>(null);
@@ -134,6 +144,10 @@ function QuizRoot({
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
+  const [startPhase, setStartPhase] = useState<
+    "starting" | "preparing" | "retrying" | "unconfirmed" | null
+  >(null);
+  const [showStartDialog, setShowStartDialog] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [storageError, setStorageError] = useState(false);
@@ -329,6 +343,7 @@ function QuizRoot({
       selectedId: selected,
       startKey: null,
     });
+    setStartPhase(null);
   }
 
   useEffect(() => {
@@ -449,6 +464,7 @@ function QuizRoot({
     void load();
     return () => {
       active = false;
+      starting.current?.abort();
     };
     // A new account, quiz or assessment mounts a new QuizRoot.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -571,10 +587,15 @@ function QuizRoot({
 
   async function start() {
     if (busy.current || !quiz || !canStart) return;
+    const controller = new AbortController();
+    starting.current = controller;
     busy.current = true;
     setPending(true);
+    let opening = true;
+    let progressTimer: number | undefined;
     try {
       if (
+        startPhase !== "unconfirmed" &&
         !(await confirm({
           title: "Bắt đầu Quiz?",
           message: `Thời lượng ${formatQuizDuration(quiz.policy.durationSeconds)}. Đồng hồ tiếp tục chạy khi bạn rời trang.`,
@@ -582,7 +603,13 @@ function QuizRoot({
         }))
       )
         return;
+      if (controller.signal.aborted) return;
       setError(null);
+      setShowStartDialog(true);
+      setStartPhase("starting");
+      progressTimer = window.setTimeout(() => {
+        setStartPhase((phase) => (phase === "starting" ? "preparing" : phase));
+      }, 1800);
       // Reuse the same key after an ambiguous response or a reload.
       const key = draft.current.startKey ?? crypto.randomUUID();
       persist({
@@ -592,7 +619,17 @@ function QuizRoot({
         revision: 0,
         submitKey: null,
       });
-      const value = await quizService.startAttempt(quizId, key);
+      let value: StartAttemptData;
+      try {
+        value = await quizService.startAttempt(quizId, key, controller.signal);
+      } catch (cause) {
+        if (controller.signal.aborted || !isStartConnectionIssue(cause))
+          throw cause;
+        setStartPhase("retrying");
+        value = await quizService.startAttempt(quizId, key, controller.signal);
+      }
+      if (controller.signal.aborted) return;
+      opening = false;
       accept(value, false);
       setResult(null);
       setViewedAttempt(null);
@@ -604,8 +641,16 @@ function QuizRoot({
       await refreshHistory();
       toast.success("Đã mở lượt làm Quiz.");
     } catch (cause) {
-      fail(cause);
+      if (controller.signal.aborted) return;
+      if (opening && isStartConnectionIssue(cause)) {
+        setStartPhase("unconfirmed");
+      } else {
+        setStartPhase(null);
+        fail(cause);
+      }
     } finally {
+      window.clearTimeout(progressTimer);
+      starting.current = null;
       busy.current = false;
       setPending(false);
     }
@@ -773,6 +818,16 @@ function QuizRoot({
     result?.gradingStatus === "GRADED" && result.maxScore > 0
       ? (result.score / result.maxScore) * 100
       : null;
+  const startProgressLabel =
+    startPhase === "starting"
+      ? "Đang khởi tạo lượt làm…"
+      : startPhase === "preparing"
+        ? quiz?.policy.shuffleQuestions
+          ? "Đang chờ máy chủ chuẩn bị và trộn câu hỏi…"
+          : "Đang chờ máy chủ chuẩn bị câu hỏi…"
+        : startPhase === "retrying"
+          ? "Máy chủ phản hồi chậm. Đang kiểm tra lại lượt làm…"
+          : null;
 
   if (loading) return <LoadingSpinner label="Đang tải Quiz…" />;
   return (
@@ -799,6 +854,25 @@ function QuizRoot({
         <p className="quiz-player-notice" role="alert">
           <AlertTriangle size={18} aria-hidden="true" />
           <span>{error}</span>
+        </p>
+      )}
+      {startProgressLabel &&
+        (showStartDialog ? (
+          <DetailDialog
+            id={startDialogId}
+            title="Đang mở Quiz"
+            closeLabel="Ẩn tiến trình"
+            onClose={() => setShowStartDialog(false)}
+          >
+            <LoadingSpinner inline label={startProgressLabel} />
+          </DetailDialog>
+        ) : (
+          <LoadingSpinner inline label={startProgressLabel} />
+        ))}
+      {startPhase === "unconfirmed" && (
+        <p className="quiz-player-notice" role="status">
+          Chưa xác nhận được lượt làm. Bạn có thể thử lại mà không tạo thêm
+          lượt.
         </p>
       )}
       <div className={result && !review ? "quiz-result-layout" : undefined}>
@@ -1222,9 +1296,14 @@ function QuizRoot({
               type="button"
               className="course-action"
               disabled={pending || !canStart}
+              aria-haspopup="dialog"
               onClick={() => void start()}
             >
-              {pending ? "Đang xử lý…" : "Bắt đầu Quiz"}
+              {pending
+                ? "Đang xử lý…"
+                : startPhase === "unconfirmed"
+                  ? "Thử lại"
+                  : "Bắt đầu Quiz"}
             </button>
           </div>
         )}
