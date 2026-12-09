@@ -17,7 +17,6 @@ import { reportSignal, reportsApi } from "./reports.api";
 import { ReportError, ReportLoading } from "./report-states";
 import { LearnerDetail } from "./learner-detail";
 import { exportLearnerProgress } from "./reports-export";
-import tableStyles from "@/components/shared/responsive-table.module.css";
 
 export function LearnerTable({
   viewerId,
@@ -191,11 +190,11 @@ export function LearnerTable({
               viên.
             </p>
           )}
-          <div className={tableStyles.container}>
-            <div className={`${tableStyles.scroll} ${tableStyles.bounded}`}>
+          <div className="responsive-data-container">
+            <div className="responsive-data-scroll responsive-data-bounded">
               <table
                 role="table"
-                className={`${tableStyles.table} learning-reports-learners`}
+                className="responsive-data-table learning-reports-learners"
               >
                 <caption className="sr-only">
                   Danh sách tiến độ học viên toàn khóa
@@ -221,14 +220,14 @@ export function LearnerTable({
                         <th
                           role="rowheader"
                           scope="row"
-                          className={tableStyles.full}
+                          className="responsive-data-full"
                         >
                           <span>{name}</span>
                         </th>
-                        <td role="cell" className={tableStyles.full}>
+                        <td role="cell" className="responsive-data-full">
                           <span
                             aria-hidden="true"
-                            className={tableStyles.label}
+                            className="responsive-data-label"
                           >
                             Tiến độ theo bài
                           </span>
@@ -250,7 +249,7 @@ export function LearnerTable({
                         <td role="cell">
                           <span
                             aria-hidden="true"
-                            className={tableStyles.label}
+                            className="responsive-data-label"
                           >
                             Trạng thái khóa
                           </span>
@@ -264,13 +263,13 @@ export function LearnerTable({
                         <td role="cell">
                           <span
                             aria-hidden="true"
-                            className={tableStyles.label}
+                            className="responsive-data-label"
                           >
                             Phiên bản
                           </span>
                           v{progress.contentVersion}
                         </td>
-                        <td role="cell" className={tableStyles.actions}>
+                        <td role="cell" className="responsive-data-actions">
                           <button
                             type="button"
                             className="learning-reports-text-button"

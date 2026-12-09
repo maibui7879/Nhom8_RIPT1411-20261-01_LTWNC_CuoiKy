@@ -3,6 +3,8 @@ import { Lexend } from "next/font/google";
 import "./globals.css";
 import "./styles/foundation.css";
 import "./workspace.css";
+import "./styles/data-tables.css";
+import "./styles/not-found.css";
 import "./density.css";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { Toaster } from "@/components/shared/toast";

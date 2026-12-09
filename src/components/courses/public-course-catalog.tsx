@@ -8,22 +8,13 @@ export async function PublicCourseCatalog() {
   "use cache";
   cacheLife({ revalidate: 300, expire: 3600 });
   const query = getCatalogQuery({});
-  const [courses, recommendations] = await Promise.all([
-    loadPublicCourses(query),
-    loadPublicCourses({
-      page: 1,
-      limit: 8,
-      sort: "createdAt",
-      direction: "desc",
-    }),
-  ]);
+  const courses = await loadPublicCourses(query);
   return (
     <PublicCatalogWorkspace
       initialData={courses}
       initialQuery={query}
       basePath={paths.publicCourses}
       headingLevel={1}
-      initialRecommendations={recommendations.items}
     />
   );
 }

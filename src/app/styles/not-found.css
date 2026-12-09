@@ -1,0 +1,47 @@
+.not-found-page {
+  display: grid;
+  flex: 1 1 auto;
+  align-items: center;
+  min-height: min(65svh, 36rem);
+  padding: clamp(2rem, 9vw, 6rem) clamp(1.25rem, 6vw, 3rem);
+  background: #f5f8fb;
+}
+
+.not-found-content {
+  width: min(100%, 38rem);
+  margin-inline: auto;
+}
+
+.not-found-code {
+  display: block;
+  margin-bottom: 0.75rem;
+  color: #006b82;
+  font-size: clamp(3.75rem, 13vw, 7rem);
+  font-weight: 650;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.055em;
+}
+
+.not-found-content h1 {
+  margin: 0 0 0.625rem;
+  color: #152d40;
+  font-size: clamp(1.625rem, 4.5vw, 2.375rem);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.not-found-content p {
+  margin: 0;
+  color: #526477;
+  line-height: 1.65;
+}
+
+.not-found-home-link {
+  margin-top: 1.5rem;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 1rem;
+}

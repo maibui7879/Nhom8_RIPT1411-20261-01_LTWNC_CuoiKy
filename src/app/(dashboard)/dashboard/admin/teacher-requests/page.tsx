@@ -22,7 +22,6 @@ import { ApiClientError } from "@/lib/api-client";
 import { paths } from "@/route/paths";
 import { toast } from "@/components/shared/toast";
 import { usePagination } from "@/hooks/use-pagination";
-import tableStyles from "@/components/shared/responsive-table.module.css";
 
 function formatDateTimeVi(iso: string): string {
   const d = new Date(iso);
@@ -297,14 +296,12 @@ export default function TeacherRequestsPage() {
       )}
 
       {/* Candidates Table */}
-      <div
-        className={`${tableStyles.container} overflow-hidden rounded-2xl border border-[#e7edf1] bg-white shadow-xs`}
-      >
-        <div className={tableStyles.scroll}>
+      <div className="responsive-data-container overflow-hidden rounded-2xl border border-[#e7edf1] bg-white shadow-xs">
+        <div className="responsive-data-scroll">
           <table
             role="table"
             aria-label="Danh sách yêu cầu giảng viên"
-            className={`${tableStyles.table} w-full text-left text-sm`}
+            className="responsive-data-table w-full text-left text-sm"
           >
             <thead
               role="rowgroup"
@@ -338,7 +335,7 @@ export default function TeacherRequestsPage() {
               ) : (
                 pagination.pageItems.map((req) => (
                   <tr role="row" key={req.id} className="hover:bg-slate-50/70">
-                    <td role="cell" className={`${tableStyles.full} px-5 py-4`}>
+                    <td role="cell" className="responsive-data-full px-5 py-4">
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e1f4f7] text-xs font-semibold text-[#00657d]">
                           {(req.user?.displayName || req.user?.email || "UV")
@@ -358,9 +355,12 @@ export default function TeacherRequestsPage() {
 
                     <td
                       role="cell"
-                      className={`${tableStyles.full} max-w-md px-5 py-4`}
+                      className="responsive-data-full max-w-md px-5 py-4"
                     >
-                      <span aria-hidden="true" className={tableStyles.label}>
+                      <span
+                        aria-hidden="true"
+                        className="responsive-data-label"
+                      >
                         Lý do đăng ký
                       </span>
                       <p className="line-clamp-2 text-xs leading-relaxed text-[#425563]">
@@ -372,14 +372,20 @@ export default function TeacherRequestsPage() {
                       role="cell"
                       className="whitespace-nowrap px-5 py-4 text-xs text-[#637381]"
                     >
-                      <span aria-hidden="true" className={tableStyles.label}>
+                      <span
+                        aria-hidden="true"
+                        className="responsive-data-label"
+                      >
                         Ngày gửi
                       </span>
                       {formatDateTimeVi(req.createdAt)}
                     </td>
 
                     <td role="cell" className="whitespace-nowrap px-5 py-4">
-                      <span aria-hidden="true" className={tableStyles.label}>
+                      <span
+                        aria-hidden="true"
+                        className="responsive-data-label"
+                      >
                         Trạng thái
                       </span>
                       <span
@@ -402,7 +408,7 @@ export default function TeacherRequestsPage() {
 
                     <td
                       role="cell"
-                      className={`${tableStyles.actions} whitespace-nowrap px-5 py-4 text-right`}
+                      className="responsive-data-actions whitespace-nowrap px-5 py-4 text-right"
                     >
                       <Link
                         href={paths.teacherRequestDetail(req.id)}

@@ -128,12 +128,6 @@ const navigationByRole: Record<UserRole, NavigationItem[]> = {
       description: "Xem và duyệt khóa học trước khi công khai.",
       icon: ShieldCheck,
     },
-    {
-      title: "Thống kê nhập học",
-      href: "/dashboard/admin/enrollments",
-      description: "Theo dõi lượt nhập học của khóa học.",
-      icon: ChartNoAxesCombined,
-    },
   ],
 };
 

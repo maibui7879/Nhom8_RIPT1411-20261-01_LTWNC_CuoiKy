@@ -1,38 +1,38 @@
-.container {
+.responsive-data-container {
   container-type: inline-size;
   min-width: 0;
 }
 
-.scroll {
+.responsive-data-scroll {
   overflow-x: auto;
 }
 
-.bounded {
+.responsive-data-bounded {
   max-height: 480px;
   overflow: auto;
 }
 
-.label {
+.responsive-data-label {
   display: none;
 }
 
-.table .full {
+.responsive-data-table .responsive-data-full {
   overflow-wrap: anywhere;
 }
 
 @container (max-width: 720px) {
-  .container .scroll {
+  .responsive-data-container .responsive-data-scroll {
     max-height: none;
     overflow: visible;
   }
 
-  .container .table {
+  .responsive-data-container .responsive-data-table {
     display: block;
     min-width: 0;
     width: 100%;
   }
 
-  .table > thead {
+  .responsive-data-table > thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -43,22 +43,22 @@
     white-space: nowrap;
   }
 
-  .table > tbody {
+  .responsive-data-table > tbody {
     display: block;
   }
 
-  .table > tbody > tr {
+  .responsive-data-table > tbody > tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
     padding: 1rem;
   }
 
-  .table > tbody > tr + tr {
+  .responsive-data-table > tbody > tr + tr {
     border-top: 1px solid #dbe5ed;
   }
 
-  .container .table > tbody > tr > :is(th, td) {
+  .responsive-data-container .responsive-data-table > tbody > tr > :is(th, td) {
     display: block;
     min-width: 0;
     width: auto;
@@ -69,7 +69,7 @@
     white-space: normal;
   }
 
-  .table .label {
+  .responsive-data-table .responsive-data-label {
     display: block;
     margin-bottom: 0.25rem;
     color: #526477;
@@ -77,23 +77,24 @@
     font-weight: 600;
   }
 
-  .table :is(.full, .actions, [colspan]) {
+  .responsive-data-table
+    :is(.responsive-data-full, .responsive-data-actions, [colspan]) {
     grid-column: 1 / -1;
   }
 
-  .container .table > tbody > tr > [colspan] {
+  .responsive-data-container .responsive-data-table > tbody > tr > [colspan] {
     padding-block: 1rem;
   }
 
-  .table .actions {
+  .responsive-data-table .responsive-data-actions {
     text-align: start;
   }
 
-  .table .actions > div {
+  .responsive-data-table .responsive-data-actions > div {
     justify-content: flex-start;
   }
 
-  .table .actions :is(button, a) {
+  .responsive-data-table .responsive-data-actions :is(button, a) {
     min-height: 44px;
   }
 }

@@ -142,6 +142,7 @@ export function CatalogView({
     : 0;
   const end = Math.min(courses.total, start + courses.items.length - 1);
   const dashboardGrid = basePath === paths.dashboard;
+  const cardGrid = dashboardGrid || basePath === paths.publicCourses;
   return (
     <section
       id="catalog"
@@ -428,7 +429,7 @@ export function CatalogView({
           ) : (
             <ul
               className={
-                dashboardGrid ? "catalog-course-grid" : "catalog-result-list"
+                cardGrid ? "catalog-course-grid" : "catalog-result-list"
               }
             >
               {courses.items.map((course) => {
@@ -446,9 +447,7 @@ export function CatalogView({
                   <li
                     key={course.id}
                     className={
-                      dashboardGrid
-                        ? "catalog-course-tile"
-                        : "catalog-result-item"
+                      cardGrid ? "catalog-course-tile" : "catalog-result-item"
                     }
                   >
                     <article className="catalog-card">
@@ -461,7 +460,7 @@ export function CatalogView({
                           src={course.thumbnailUrl}
                           title={course.title}
                         />
-                        {dashboardGrid && categories.length > 0 && (
+                        {cardGrid && categories.length > 0 && (
                           <span className="course-card-category">
                             {categories.slice(0, 2).map((category) => (
                               <span key={category}>{category}</span>
@@ -475,7 +474,7 @@ export function CatalogView({
                             {course.title}
                           </Link>
                         </h3>
-                        {!dashboardGrid &&
+                        {!cardGrid &&
                           categories.map((category) => (
                             <span
                               className="course-card-category-inline"
@@ -484,7 +483,7 @@ export function CatalogView({
                               {category}
                             </span>
                           ))}
-                        {!dashboardGrid && (
+                        {!cardGrid && (
                           <CourseInstructor
                             instructorId={course.instructorId}
                           />
@@ -529,7 +528,7 @@ export function CatalogView({
                         )}
                       </div>
                       <div className="course-card-footer">
-                        {dashboardGrid && (
+                        {cardGrid && (
                           <CourseInstructor
                             instructorId={course.instructorId}
                           />

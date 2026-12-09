@@ -22,7 +22,6 @@ import type { AccountStatus } from "@/lib/contracts/auth";
 import type { UserSummary } from "@/lib/contracts/identity";
 import type { UserRole } from "@/lib/types";
 import { roleLabels } from "@/route/dashboard";
-import tableStyles from "@/components/shared/responsive-table.module.css";
 
 const ROLES: UserRole[] = ["STUDENT", "INSTRUCTOR", "ADMIN"];
 const MIN_REASON_LENGTH = 5;
@@ -397,14 +396,12 @@ export default function AdminUsersPage() {
       </div>
 
       {/* Bảng danh sách */}
-      <div
-        className={`${tableStyles.container} overflow-hidden rounded-2xl border border-[#e7edf1] bg-white shadow-xs`}
-      >
-        <div className={tableStyles.scroll}>
+      <div className="responsive-data-container overflow-hidden rounded-2xl border border-[#e7edf1] bg-white shadow-xs">
+        <div className="responsive-data-scroll">
           <table
             role="table"
             aria-label="Danh sách người dùng"
-            className={`${tableStyles.table} w-full text-left text-sm`}
+            className="responsive-data-table w-full text-left text-sm"
           >
             <thead
               role="rowgroup"
@@ -441,7 +438,7 @@ export default function AdminUsersPage() {
                     <tr role="row" key={u.id} className="hover:bg-slate-50/70">
                       <td
                         role="cell"
-                        className={`${tableStyles.full} px-5 py-4`}
+                        className="responsive-data-full px-5 py-4"
                       >
                         <div className="flex items-center gap-3">
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e1f4f7] text-xs font-semibold text-[#00657d]">
@@ -466,7 +463,10 @@ export default function AdminUsersPage() {
                       </td>
 
                       <td role="cell" className="px-5 py-4">
-                        <span aria-hidden="true" className={tableStyles.label}>
+                        <span
+                          aria-hidden="true"
+                          className="responsive-data-label"
+                        >
                           Vai trò
                         </span>
                         <span
@@ -483,7 +483,10 @@ export default function AdminUsersPage() {
                       </td>
 
                       <td role="cell" className="px-5 py-4">
-                        <span aria-hidden="true" className={tableStyles.label}>
+                        <span
+                          aria-hidden="true"
+                          className="responsive-data-label"
+                        >
                           Trạng thái
                         </span>
                         <span
@@ -500,7 +503,7 @@ export default function AdminUsersPage() {
 
                       <td
                         role="cell"
-                        className={`${tableStyles.actions} px-5 py-4 text-right`}
+                        className="responsive-data-actions px-5 py-4 text-right"
                       >
                         <div className="inline-flex flex-wrap items-center justify-end gap-2">
                           <button
