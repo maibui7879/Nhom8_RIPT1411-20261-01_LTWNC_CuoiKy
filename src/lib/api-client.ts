@@ -61,7 +61,7 @@ function isStringArray(value: unknown): value is string[] {
   );
 }
 
-export function buildApiUrl(path: string, query?: object): URL {
+export function assertPublicGatewayPath(path: string): void {
   let decodedPath: string;
   try {
     decodedPath = decodeURIComponent(path);
@@ -81,8 +81,15 @@ export function buildApiUrl(path: string, query?: object): URL {
   ) {
     throw new Error("Only public /api/v1 Gateway routes can be requested");
   }
+}
 
-  const url = new URL(path, `${getGatewayBaseUrl()}/`);
+export function buildApiUrl(
+  path: string,
+  query?: object,
+  origin?: string,
+): URL {
+  assertPublicGatewayPath(path);
+  const url = new URL(path, origin ?? getGatewayBaseUrl());
   for (const [key, value] of Object.entries(query ?? {}) as [
     string,
     unknown,
@@ -170,14 +177,14 @@ export async function apiRequest<TResponse = unknown, TBody = unknown>(
   path: string,
   options: ApiRequestOptions<TBody> = {},
 ): Promise<TResponse> {
-  const gatewayUrl = buildApiUrl(path, options.query);
   const browser = typeof window !== "undefined";
-  const url = browser
-    ? new URL(
-        `/api/gateway${gatewayUrl.pathname.slice("/api/v1".length)}${gatewayUrl.search}`,
-        window.location.origin,
-      )
-    : gatewayUrl;
+  const url = buildApiUrl(
+    path,
+    options.query,
+    browser ? window.location.origin : undefined,
+  );
+  if (browser)
+    url.pathname = `/api/gateway${url.pathname.slice("/api/v1".length)}`;
   const headers = new Headers(options.headers);
   const responseType = options.responseType ?? "json";
 

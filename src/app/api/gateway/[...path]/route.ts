@@ -11,7 +11,7 @@ import {
   rotateSession,
   setSessionCookies,
 } from "@/lib/auth-server";
-import { buildApiUrl } from "@/lib/api-client";
+import { assertPublicGatewayPath } from "@/lib/api-client";
 import { BodyTooLarge, readBody } from "@/lib/request-body";
 
 async function forward(
@@ -24,7 +24,7 @@ async function forward(
   let gatewayPath: string;
   try {
     gatewayPath = `/api/v1/${path.map(encodeURIComponent).join("/")}`;
-    buildApiUrl(gatewayPath);
+    assertPublicGatewayPath(gatewayPath);
     if (
       /^\/api\/v1\/auth\/(login|refresh|logout|logout-all|google|github)(\/|$)/.test(
         gatewayPath,
