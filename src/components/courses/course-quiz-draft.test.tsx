@@ -457,7 +457,7 @@ it.each([
       }),
     );
     const publish = await screen.findByRole("button", {
-      name: "Xuất bản Quiz",
+      name: "Hoàn tất tạo Quiz",
     });
     await waitFor(() => expect(publish).toBeEnabled());
     await user.click(publish);
@@ -465,10 +465,10 @@ it.each([
     expect(modal).toHaveTextContent("Tổng điểm5");
     if (placement === "SECTION_END")
       expect(modal).toHaveTextContent(
-        "Điểm đạt của tham chiếu cuối chương sẽ được đồng bộ",
+        "Điểm đạt của Quiz cuối chương sẽ được đồng bộ",
       );
     await user.click(
-      within(modal).getByRole("button", { name: "Xác nhận xuất bản" }),
+      within(modal).getByRole("button", { name: "Xác nhận hoàn tất" }),
     );
     await waitFor(() =>
       expect(publishRequests).toEqual([{ expectedVersion: 2 }]),
@@ -482,7 +482,7 @@ it.each([
     expect(row).toBeInTheDocument();
     expect(quiz!.assessmentVersion).toBe(1);
     expect(
-      screen.queryByRole("button", { name: "Xuất bản Quiz" }),
+      screen.queryByRole("button", { name: "Hoàn tất tạo Quiz" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu cấu hình" })).toBeDisabled();
     await user.click(screen.getByRole("tab", { name: "Câu hỏi (1)" }));
@@ -552,7 +552,7 @@ it("saves Learning Item metadata independently and preserves an unsaved question
     }),
   );
   expect(await screen.findByRole("alertdialog")).toHaveTextContent(
-    "Bỏ thay đổi chưa lưu?",
+    "Bạn chưa hoàn thành Quiz",
   );
 });
 async function openLessonQuiz(user: ReturnType<typeof userEvent.setup>) {
@@ -833,8 +833,10 @@ it.each(["LESSON", "SECTION_END"] as const)(
       }),
     );
     const discard = await screen.findByRole("alertdialog");
-    expect(discard).toHaveTextContent("Bỏ thay đổi chưa lưu?");
-    await user.click(within(discard).getByRole("button", { name: "Hủy" }));
+    expect(discard).toHaveTextContent("Bạn chưa hoàn thành Quiz");
+    await user.click(
+      within(discard).getByRole("button", { name: "Tiếp tục làm Quiz" }),
+    );
     expect(screen.getByLabelText("Giải thích đáp án")).toHaveValue(
       "JSX dùng để mô tả giao diện.",
     );

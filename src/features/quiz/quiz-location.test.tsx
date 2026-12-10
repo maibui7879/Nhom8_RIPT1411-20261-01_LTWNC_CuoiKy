@@ -288,7 +288,7 @@ describe("QuizEdit revision display and edit permissions", () => {
       screen.getByRole("textbox", { name: "Tiêu đề Quiz" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "Xuất bản Quiz" }),
+      screen.getByRole("button", { name: "Hoàn tất tạo Quiz" }),
     ).toBeDisabled();
     expect(requests).toContainEqual({
       path: `/api/gateway/courses/${courseId}/outline`,
@@ -306,7 +306,7 @@ describe("QuizEdit revision display and edit permissions", () => {
       screen.getByRole("textbox", { name: "Tiêu đề Quiz" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "Xuất bản Quiz" }),
+      screen.getByRole("button", { name: "Hoàn tất tạo Quiz" }),
     ).toBeDisabled();
   });
 
@@ -337,7 +337,7 @@ describe("QuizEdit revision display and edit permissions", () => {
     openQuiz();
     await screen.findByText(/Chưa xác định được vị trí/);
     expect(
-      screen.getByRole("button", { name: "Xuất bản Quiz" }),
+      screen.getByRole("button", { name: "Hoàn tất tạo Quiz" }),
     ).toBeDisabled();
   });
 

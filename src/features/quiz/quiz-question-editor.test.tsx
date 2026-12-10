@@ -687,7 +687,9 @@ it("keeps published Quiz questions read-only", async () => {
 
 it("publishes through the shared editor with a complete saved-policy summary and locks editing", async () => {
   const user = mount();
-  const button = await screen.findByRole("button", { name: "Xuất bản Quiz" });
+  const button = await screen.findByRole("button", {
+    name: "Hoàn tất tạo Quiz",
+  });
   await waitFor(() => expect(button).toBeEnabled());
   await user.click(button);
   let modal = await screen.findByRole("alertdialog");
@@ -708,16 +710,16 @@ it("publishes through the shared editor with a complete saved-policy summary and
   await user.click(button);
   modal = await screen.findByRole("alertdialog");
   await user.click(
-    within(modal).getByRole("button", { name: "Xác nhận xuất bản" }),
+    within(modal).getByRole("button", { name: "Xác nhận hoàn tất" }),
   );
   await waitFor(() =>
     expect(
-      screen.queryByRole("button", { name: "Xuất bản Quiz" }),
+      screen.queryByRole("button", { name: "Hoàn tất tạo Quiz" }),
     ).not.toBeInTheDocument(),
   );
   expect(publishes).toEqual([{ expectedVersion: 1 }]);
   expect(quiz.assessmentVersion).toBe(1);
-  expect(screen.getByText("Đã xuất bản")).toBeInTheDocument();
+  expect(screen.getByText("Đã hoàn tất")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Lưu cấu hình" })).toBeDisabled();
   await user.click(screen.getByRole("tab", { name: "Câu hỏi (1)" }));
   expect(
@@ -752,7 +754,7 @@ it("publishes through the shared editor with a complete saved-policy summary and
     "href",
     `/dashboard/instructor/quizzes/${quizId}/edit`,
   );
-  expect(screen.getByText("Đã xuất bản")).toBeInTheDocument();
+  expect(screen.getByText("Đã hoàn tất")).toBeInTheDocument();
 });
 
 it.each(["empty", "invalid-answer", "dirty-config", "dirty-question"] as const)(
@@ -774,10 +776,10 @@ it.each(["empty", "invalid-answer", "dirty-config", "dirty-question"] as const)(
       });
     }
     expect(
-      screen.getByRole("button", { name: "Xuất bản Quiz" }),
+      screen.getByRole("button", { name: "Hoàn tất tạo Quiz" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "Xuất bản Quiz" }),
+      screen.getByRole("button", { name: "Hoàn tất tạo Quiz" }),
     ).toHaveAccessibleDescription(
       expect.stringContaining(
         kind === "empty"
@@ -805,12 +807,14 @@ it("prevents duplicate publish requests while pending", async () => {
     }),
   );
   const user = mount();
-  const button = await screen.findByRole("button", { name: "Xuất bản Quiz" });
+  const button = await screen.findByRole("button", {
+    name: "Hoàn tất tạo Quiz",
+  });
   await waitFor(() => expect(button).toBeEnabled());
   await user.click(button);
   await user.click(
     within(await screen.findByRole("alertdialog")).getByRole("button", {
-      name: "Xác nhận xuất bản",
+      name: "Xác nhận hoàn tất",
     }),
   );
   expect(button).toBeDisabled();
@@ -823,7 +827,9 @@ it.each(["missing-reference", "stale-version", "wrong-assessment"] as const)(
   "blocks publish preflight for %s without changing Course references",
   async (mode) => {
     const user = mount();
-    const button = await screen.findByRole("button", { name: "Xuất bản Quiz" });
+    const button = await screen.findByRole("button", {
+      name: "Hoàn tất tạo Quiz",
+    });
     await waitFor(() => expect(button).toBeEnabled());
     if (mode === "stale-version") quiz.version++;
     else {
@@ -846,7 +852,9 @@ it.each(["missing-reference", "stale-version", "wrong-assessment"] as const)(
     }
     await user.click(button);
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      mode === "stale-version" ? "Quiz đã thay đổi" : "assessmentVersion",
+      mode === "stale-version"
+        ? "Quiz đã thay đổi"
+        : "Giáo trình chưa liên kết đúng Quiz và phiên bản",
     );
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(publishes).toHaveLength(0);
@@ -869,25 +877,27 @@ it("keeps published state after a refresh failure and retries only synchronizati
     }),
   );
   const user = mount();
-  const button = await screen.findByRole("button", { name: "Xuất bản Quiz" });
+  const button = await screen.findByRole("button", {
+    name: "Hoàn tất tạo Quiz",
+  });
   await waitFor(() => expect(button).toBeEnabled());
   await user.click(button);
   await user.click(
     within(await screen.findByRole("alertdialog")).getByRole("button", {
-      name: "Xác nhận xuất bản",
+      name: "Xác nhận hoàn tất",
     }),
   );
   expect(
-    await screen.findByText(/Quiz đã xuất bản nhưng chưa đồng bộ/),
+    await screen.findByText(/Quiz đã hoàn tất nhưng chưa đồng bộ/),
   ).toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: "Xuất bản Quiz" }),
+    screen.queryByRole("button", { name: "Hoàn tất tạo Quiz" }),
   ).not.toBeInTheDocument();
   failRefresh = false;
   await user.click(screen.getByRole("button", { name: "Đồng bộ lại" }));
   await waitFor(() =>
     expect(
-      screen.queryByText(/Quiz đã xuất bản nhưng chưa đồng bộ/),
+      screen.queryByText(/Quiz đã hoàn tất nhưng chưa đồng bộ/),
     ).not.toBeInTheDocument(),
   );
   expect(publishes).toHaveLength(1);
@@ -898,12 +908,14 @@ it.each(["422", "disconnect"] as const)(
   async (mode) => {
     publishFailure = mode;
     const user = mount();
-    const button = await screen.findByRole("button", { name: "Xuất bản Quiz" });
+    const button = await screen.findByRole("button", {
+      name: "Hoàn tất tạo Quiz",
+    });
     await waitFor(() => expect(button).toBeEnabled());
     await user.click(button);
     await user.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", {
-        name: "Xác nhận xuất bản",
+        name: "Xác nhận hoàn tất",
       }),
     );
     await waitFor(() => expect(publishes).toHaveLength(1));
@@ -916,7 +928,7 @@ it.each(["422", "disconnect"] as const)(
     if (mode === "disconnect") {
       expect(button).toBeDisabled();
       await user.click(screen.getByRole("button", { name: "Tải lại Quiz" }));
-      await screen.findByText("Đã xuất bản");
+      await screen.findByText("Đã hoàn tất");
       expect(publishes).toHaveLength(1);
     }
   },
