@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -26,7 +27,9 @@ import { authenticatedApiRequest, ApiClientError } from "@/lib/api-client";
 import { paths } from "@/route/paths";
 import { toast } from "@/components/shared/toast";
 import { DetailDialog } from "@/components/modals/detail-modal";
+import { useAlertModal } from "@/components/modals/alert-modal";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { useAuthStore } from "@/store/auth-store";
 
 function isReviewSubmission(type: Notification["type"]) {
   return type === "COURSE_SUBMITTED" || type === "REVISION_SUBMITTED";
@@ -181,6 +184,10 @@ function notificationIcon(type: Notification["type"]) {
 }
 
 export function NotificationInbox({ role }: { role: UserRole }) {
+  const router = useRouter();
+  const { confirm } = useAlertModal();
+  const activeViewRole = useAuthStore((state) => state.activeViewRole);
+  const setActiveViewRole = useAuthStore((state) => state.setActiveViewRole);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
@@ -257,6 +264,7 @@ export function NotificationInbox({ role }: { role: UserRole }) {
     }
   }
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / 15));
+  const selectedDestination = selected ? destination(selected, role) : null;
   return (
     <div className="notification-inbox">
       <header className="notification-heading">
@@ -461,10 +469,37 @@ export function NotificationInbox({ role }: { role: UserRole }) {
                 Thử lại đánh dấu đã đọc
               </button>
             )}
-            {destination(selected, role) && (
+            {selectedDestination && (
               <Link
-                href={destination(selected, role)!}
+                href={selectedDestination}
                 className="notification-action"
+                onClick={(event) => {
+                  if (
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey ||
+                    role !== "ADMIN" ||
+                    activeViewRole !== "STUDENT" ||
+                    !selectedDestination.startsWith("/dashboard/admin/")
+                  )
+                    return;
+                  event.preventDefault();
+                  void confirm({
+                    title: "Chuyển sang trang quản trị?",
+                    message:
+                      "Bạn đang ở chế độ học viên. Để mở nội dung này, cần chuyển sang trang quản trị.",
+                    confirmLabel: "Chuyển sang quản trị",
+                    cancelLabel: "Ở lại chế độ học viên",
+                    variant: "warning",
+                  }).then((accepted) => {
+                    if (!accepted) return;
+                    setActiveViewRole("ADMIN");
+                    router.push(selectedDestination);
+                    router.refresh();
+                  });
+                }}
               >
                 Mở nội dung liên quan{" "}
                 <ArrowUpRight size={15} aria-hidden="true" />
