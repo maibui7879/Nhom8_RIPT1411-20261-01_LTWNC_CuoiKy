@@ -44,7 +44,11 @@ export async function generateMetadata({
   return {
     title: course.title,
     description: course.subtitle || course.description.slice(0, 160),
+    alternates: {
+      canonical: `/courses/${course.id}`,
+    },
     openGraph: {
+      type: "website",
       title: course.title,
       description: course.subtitle || course.description.slice(0, 160),
       images: course.thumbnailUrl ? [course.thumbnailUrl] : undefined,

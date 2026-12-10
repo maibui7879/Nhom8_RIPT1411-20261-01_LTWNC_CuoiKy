@@ -44,11 +44,13 @@ import type {
 import { ApiClientError } from "@/lib/api-client";
 import type { SectionEndQuizRef } from "@/lib/contracts/course";
 
+//dynamic import nằm ở đây
 const QuizPlayer = dynamic(
   () =>
     import("@/features/quiz/quiz-player").then((module) => module.QuizPlayer),
   { loading: () => <p role="status">Đang mở Quiz…</p> },
 );
+//Một học viên đang xem video hoặc đọc bài chưa cần dùng giao diện làm Quiz. Nhóm tách phần đó thành gói JavaScript riêng để không bắt màn đọc bài tải toàn bộ mã Quiz ngay từ đầu
 
 interface ChapterTree {
   id: string;

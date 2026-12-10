@@ -19,7 +19,7 @@ npm ci
 Copy-Item .env.example .env.local
 ```
 
-Trong `.env.local`, đặt `NEXT_PUBLIC_APP_URL=http://localhost:5173`. Đặt cả `API_GATEWAY_URL` và `NEXT_PUBLIC_API_URL` thành **cùng địa chỉ gốc của Gateway**, không thêm `/api/v1` hoặc `/docs`. Nếu chạy backend trên máy, dùng `http://localhost:3000`. Nếu dùng backend từ xa, giữ hoặc thay địa chỉ trong file mẫu bằng Gateway của bản demo. Khởi động lại frontend sau khi đổi cấu hình.
+Trong `.env.local`, đặt `NEXT_PUBLIC_APP_URL=http://localhost:5173`. Trên production, đặt biến này thành địa chỉ gốc chính thức của frontend để metadata, canonical URL và sitemap dùng đúng host. Đặt cả `API_GATEWAY_URL` và `NEXT_PUBLIC_API_URL` thành **cùng địa chỉ gốc của Gateway**, không thêm `/api/v1` hoặc `/docs`. Nếu chạy backend trên máy, dùng `http://localhost:3000`. Nếu dùng backend từ xa, giữ hoặc thay địa chỉ trong file mẫu bằng Gateway của bản demo. Khởi động lại frontend sau khi đổi cấu hình.
 
 ```powershell
 npm run dev
