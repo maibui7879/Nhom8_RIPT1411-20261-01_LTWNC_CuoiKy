@@ -7,12 +7,11 @@ import { AlertTriangle, ClipboardCheck, RefreshCw, Search } from "lucide-react";
 import { CourseBreadcrumb } from "@/components/shared/course-breadcrumb";
 import { DetailModal } from "@/components/modals/detail-modal";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { ApiClientError } from "@/lib/api-client";
-import type { EnrolledCourseData } from "@/lib/contracts/course";
-import type { QuizData, QuizAttemptSummaryData } from "@/lib/contracts/quiz";
-import { courseService } from "@/services/course.service";
-import { learningService } from "@/services/learning.service";
-import { quizService } from "@/services/quiz.service";
+import {
+  loadMyQuizzes,
+  type QuizCard,
+  type MyQuizData,
+} from "./my-quizzes-data";
 import { paths } from "@/route/paths";
 import "./quiz-management.css";
 
@@ -23,20 +22,6 @@ const QuizPlayer = dynamic(
   },
 );
 
-type QuizReference = {
-  quizId: string;
-  assessmentVersion: number;
-  chapter: { id: string; title: string; href: string };
-  lesson?: { title: string; href: string };
-};
-type QuizCard = QuizReference & {
-  quiz: QuizData;
-  course: EnrolledCourseData["course"];
-  locked: boolean;
-  bestAttempt: QuizAttemptSummaryData | null;
-  activeAttempt: QuizAttemptSummaryData | null;
-  latestAttempt: QuizAttemptSummaryData | null;
-};
 const statusLabels = {
   NOT_STARTED: "Chưa làm",
   IN_PROGRESS: "Đang làm",
@@ -57,158 +42,10 @@ function quizStatus(row: QuizCard): QuizStatus {
   return attempt.attemptStatus === "EXPIRED" ? "EXPIRED" : "PENDING";
 }
 
-async function loadMyQuizzes() {
-  const [enrollments, attempts] = await Promise.all([
-    (async () => {
-      const items: EnrolledCourseData[] = [];
-      for (let page = 1; ; page++) {
-        const data = await courseService.listMyEnrollments({
-          page,
-          limit: 100,
-        });
-        items.push(...data.items);
-        if (page * data.limit >= data.total) return items;
-      }
-    })(),
-    quizService.loadMyAttempts(),
-  ]);
-  const rows: QuizCard[] = [];
-  const warnings: string[] = [];
-  const courses = enrollments.map((entry) => entry.course);
-  // There is no learner Quiz-list endpoint. Use references from enrolled outlines.
-  const results = await Promise.allSettled(
-    enrollments.map(async ({ course, enrollment }) => {
-      const [outline, access] = await Promise.all([
-        courseService.getCourseOutline(course.id),
-        learningService.getChapterAccess(course.id),
-      ]);
-      if (outline.courseId !== course.id || access.courseId !== course.id)
-        throw new Error("Giáo trình không khớp khóa học.");
-      if (
-        outline.contentVersion !== enrollment.contentVersion ||
-        access.contentVersion !== enrollment.contentVersion
-      )
-        throw new Error(
-          "Giáo trình khác phiên bản ghi danh; chưa thể lấy danh sách Quiz của phiên bản đã học.",
-        );
-      const references = new Map<string, QuizReference>();
-      for (const chapter of outline.chapters) {
-        const location = {
-          id: chapter.id,
-          title: chapter.title,
-          href: paths.learn(
-            course.id,
-            chapter.lessons.flatMap((lesson) => lesson.items)[0]?.id,
-          ),
-        };
-        for (const lesson of chapter.lessons) {
-          for (const item of lesson.items) {
-            if (item.type === "QUIZ")
-              references.set(item.quizId, {
-                quizId: item.quizId,
-                assessmentVersion: item.assessmentVersion,
-                chapter: location,
-                lesson: {
-                  title: lesson.title,
-                  href: paths.learn(course.id, lesson.items[0]?.id),
-                },
-              });
-          }
-        }
-        if (chapter.endSectionQuiz)
-          references.set(chapter.endSectionQuiz.quizId, {
-            quizId: chapter.endSectionQuiz.quizId,
-            assessmentVersion: chapter.endSectionQuiz.assessmentVersion,
-            chapter: location,
-          });
-      }
-      const quizzes = await Promise.allSettled(
-        [...references.values()].map(async (reference) => {
-          const quiz = await quizService.get(reference.quizId);
-          if (
-            quiz.id !== reference.quizId ||
-            quiz.courseId !== course.id ||
-            quiz.assessmentVersion !== reference.assessmentVersion ||
-            quiz.placement !== (reference.lesson ? "LESSON" : "SECTION_END")
-          )
-            throw new Error("Quiz không khớp tham chiếu trong giáo trình.");
-          const chapterAccess = access.chapters.find(
-            (chapter) => chapter.chapterId === reference.chapter.id,
-          );
-          const history = attempts.filter(
-            (attempt) =>
-              attempt.quizId === quiz.id &&
-              attempt.courseId === course.id &&
-              attempt.assessmentVersion === reference.assessmentVersion &&
-              Date.parse(attempt.gradedAt ?? attempt.startedAt) >=
-                Date.parse(enrollment.enrolledAt),
-          );
-          // Learning compares percentages within the enrollment and assessment version.
-          // History is newest first, so equal scores keep the newer attempt.
-          let bestAttempt: QuizAttemptSummaryData | null = null;
-          let bestPercent = -1;
-          for (const attempt of history) {
-            if (
-              attempt.gradingStatus !== "GRADED" ||
-              attempt.score === null ||
-              attempt.maxScore === null ||
-              attempt.maxScore <= 0
-            )
-              continue;
-            const percent = (attempt.score / attempt.maxScore) * 100;
-            if (percent > bestPercent) {
-              bestPercent = percent;
-              bestAttempt = attempt;
-            }
-          }
-          return {
-            ...reference,
-            course,
-            quiz,
-            locked: !chapterAccess || chapterAccess.status === "LOCKED",
-            bestAttempt,
-            activeAttempt:
-              history.find(
-                (attempt) => attempt.attemptStatus === "IN_PROGRESS",
-              ) ?? null,
-            latestAttempt: history[0] ?? null,
-          } satisfies QuizCard;
-        }),
-      );
-      const items: QuizCard[] = [];
-      let unavailable = false;
-      for (const result of quizzes) {
-        if (result.status === "fulfilled") items.push(result.value);
-        else if (!(
-          result.reason instanceof ApiClientError &&
-          result.reason.code === "QUIZ_NOT_AVAILABLE"
-        ))
-          unavailable = true;
-      }
-      return { items, unavailable };
-    }),
-  );
-  results.forEach((result, index) => {
-    const title = enrollments[index].course.title;
-    if (result.status === "fulfilled") {
-      rows.push(...result.value.items);
-      if (result.value.unavailable)
-        warnings.push(`${title}: chưa tải được một số Quiz.`);
-    } else {
-      warnings.push(
-        `${title}: ${result.reason instanceof Error ? result.reason.message : "Không tải được giáo trình hoặc điều kiện mở chương."}`,
-      );
-    }
-  });
-  return { rows, courses, warnings };
-}
-
-export function MyQuizzes() {
+export function MyQuizzes({ initial }: { initial: MyQuizData | null }) {
   const router = useRouter();
-  const [data, setData] = useState<Awaited<
-    ReturnType<typeof loadMyQuizzes>
-  > | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState(initial);
+  const [loading, setLoading] = useState(!initial);
   const [error, setError] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [search, setSearch] = useState("");
@@ -222,6 +59,7 @@ export function MyQuizzes() {
   }
 
   useEffect(() => {
+    if (initial && !refresh) return;
     let active = true;
     loadMyQuizzes()
       .then((value) => {
@@ -243,7 +81,7 @@ export function MyQuizzes() {
     return () => {
       active = false;
     };
-  }, [refresh]);
+  }, [refresh, initial]);
 
   const results =
     data?.rows.filter(
