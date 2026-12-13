@@ -1,16 +1,5 @@
-import { z } from "zod";
 import { ApiClientError } from "./api-client";
 import type { ClientSession } from "./types";
-
-const sessionSchema = z.object({
-  user: z.object({
-    id: z.string(),
-    email: z.string().email(),
-    role: z.enum(["STUDENT", "INSTRUCTOR", "ADMIN"]),
-    status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
-    displayName: z.string().optional(),
-  }),
-});
 
 export async function authRequest(
   action: string,
@@ -40,5 +29,6 @@ export async function authRequest(
       undefined,
       payload,
     );
+  const { sessionSchema } = await import("./client-session-schema");
   return sessionSchema.parse(payload);
 }
