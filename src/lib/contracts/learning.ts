@@ -1,5 +1,7 @@
 // Local mirror of the backend contract. Keep synchronized with packages/contracts.
 import type { Uuid } from "./common";
+import type { LearnerProgressSummary } from "./reporting";
+import type { PageData } from "./pagination";
 import type { ProgressSyncStatus } from "./quiz";
 import type { VersionRequest } from "./pagination";
 
@@ -300,4 +302,10 @@ export interface ProgressSyncData {
   status: ProgressSyncStatus;
   updatedAt: string | null;
   error: { code: "PROJECTION_FAILED"; message: string } | null;
+}
+
+export interface LearningReportOverviewData {
+  statistics: LearningStatisticsData;
+  analytics: LearningAnalyticsData;
+  learners: PageData<LearnerProgressSummary>;
 }

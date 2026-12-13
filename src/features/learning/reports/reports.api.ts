@@ -12,6 +12,17 @@ export function reportSignal(signal: AbortSignal) {
   return AbortSignal.any([signal, AbortSignal.timeout(25_000)]);
 }
 
+export function publishedCoursesQuery(page: number, search: string) {
+  return {
+    page,
+    limit: 20,
+    status: "PUBLISHED",
+    search: search || undefined,
+    sort: "title",
+    direction: "asc",
+  };
+}
+
 export const reportsApi = {
   async quizNames(
     courseId: string,
@@ -86,14 +97,7 @@ export const reportsApi = {
       await authenticatedApiRequest<ApiResponse<PageData<Course>>>(
         "/api/v1/instructor/courses",
         {
-          query: {
-            page,
-            limit: 20,
-            status: "PUBLISHED",
-            search: search || undefined,
-            sort: "title",
-            direction: "asc",
-          },
+          query: publishedCoursesQuery(page, search),
           signal: reportSignal(signal),
         },
       )

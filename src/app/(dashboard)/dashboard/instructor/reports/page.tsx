@@ -1,6 +1,13 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { requireUser } from "@/lib/require-user";
 import { ReportsWorkspace } from "@/features/learning/reports/reports-workspace";
+
+import {
+  prepareReports,
+  prefetchPublishedCourses,
+  prefetchReportOverview,
+} from "@/features/learning/reports/reports.server";
 
 export const metadata = { title: "Báo cáo học tập" };
 
@@ -9,21 +16,35 @@ async function ReportsContent({
 }: {
   searchParams: Promise<{ courseId?: string | string[] }>;
 }) {
-  const user = await requireUser("/dashboard/instructor/reports", [
-    "INSTRUCTOR",
-  ]);
+  await connection();
   const { courseId } = await searchParams;
   const selected =
     typeof courseId === "string" &&
     /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(courseId)
       ? courseId
       : undefined;
+  const now = new Date().toISOString();
+  const prefetched = selected
+    ? prefetchReportOverview(selected, now)
+    : undefined;
+  const courses = prefetchPublishedCourses();
+  const user = await requireUser("/dashboard/instructor/reports", [
+    "INSTRUCTOR",
+  ]);
+  const initialState = await prepareReports(
+    user.id,
+    selected,
+    now,
+    prefetched,
+    courses,
+  );
   return (
     <ReportsWorkspace
       key={user.id}
       viewerId={user.id}
       initialCourseId={selected}
-      now={new Date().toISOString()}
+      now={now}
+      initialState={initialState}
     />
   );
 }

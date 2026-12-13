@@ -36,11 +36,6 @@ export function CourseReport({
         reportSignal(signal),
       ),
   });
-  const weak = useQuery({
-    queryKey: [...key, "weak-skills"],
-    queryFn: ({ signal }) =>
-      learningService.getInstructorWeakSkills(course.id, reportSignal(signal)),
-  });
   const analytics = useQuery({
     queryKey: [...key, "analytics", range],
     queryFn: ({ signal }) =>
@@ -49,6 +44,12 @@ export function CourseReport({
         analyticsDateQuery(range),
         reportSignal(signal),
       ),
+  });
+  const weak = useQuery({
+    enabled: !analytics.isPending,
+    queryKey: [...key, "weak-skills"],
+    queryFn: ({ signal }) =>
+      learningService.getInstructorWeakSkills(course.id, reportSignal(signal)),
   });
   const quizRefs = (analytics.data?.quizScores ?? []).map(
     ({ quizId, assessmentVersion }) => ({ quizId, assessmentVersion }),

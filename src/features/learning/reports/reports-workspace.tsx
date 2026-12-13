@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import {
   keepPreviousData,
+  HydrationBoundary,
+  type DehydratedState,
   QueryClient,
   QueryClientProvider,
   useQuery,
@@ -15,6 +17,7 @@ import { ReportRefresh } from "./report-refresh";
 import "./reports.css";
 
 interface WorkspaceProps {
+  initialState?: DehydratedState;
   viewerId: string;
   initialCourseId?: string;
   now: string;
@@ -36,7 +39,9 @@ export function ReportsWorkspace(props: WorkspaceProps) {
   );
   return (
     <QueryClientProvider client={client}>
-      <Workspace {...props} />
+      <HydrationBoundary state={props.initialState}>
+        <Workspace {...props} />
+      </HydrationBoundary>
     </QueryClientProvider>
   );
 }
