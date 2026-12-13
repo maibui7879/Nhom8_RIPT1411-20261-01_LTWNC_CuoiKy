@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { ApiClientError } from "@/lib/api-client";
 import { useAlertModal } from "@/components/modals/alert-modal";
@@ -59,9 +59,41 @@ export function LearnerTable({
       ),
   });
   const ids = learners.data?.items.map((row) => row.userId) ?? [];
+  const client = useQueryClient();
+  const profileKey = ["learning-reports", viewerId, courseId, "profiles", ids];
   const profiles = useQuery({
-    queryKey: ["learning-reports", viewerId, courseId, "profiles", ids],
-    queryFn: ({ signal }) => reportsApi.profiles(ids, signal),
+    queryKey: profileKey,
+    queryFn: async ({ signal }) => {
+      type Profiles = Awaited<ReturnType<typeof reportsApi.profiles>>;
+      const keyFor = (id: string) => [
+        "learning-reports",
+        viewerId,
+        courseId,
+        "profile",
+        id,
+      ];
+      const fresh: Profiles = {};
+      const missing = ids.filter((id) => {
+        const cached = client.getQueryState<Profiles[string]>(keyFor(id));
+        if (!cached?.data || Date.now() - cached.dataUpdatedAt >= 30_000)
+          return true;
+        fresh[id] = cached.data;
+        return false;
+      });
+      if (!missing.length) return fresh;
+      const loaded = await reportsApi.profiles(missing, signal, (profile) => {
+        if (signal.aborted) return;
+        client.setQueryData<Profiles>(profileKey, (previous) => ({
+          ...previous,
+          ...fresh,
+          [profile.id]: profile,
+        }));
+      });
+      signal.throwIfAborted();
+      for (const profile of Object.values(loaded))
+        client.setQueryData(keyFor(profile.id), profile);
+      return { ...fresh, ...loaded };
+    },
     enabled: ids.length > 0,
   });
 

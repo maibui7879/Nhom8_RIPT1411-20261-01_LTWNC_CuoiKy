@@ -7,6 +7,26 @@ import { WeakSkills } from "../weak-skills";
 const capture = process.env.REPORTS_WEAK_CAPTURE_PATH;
 afterEach(cleanup);
 
+const currentCapture = process.env.REPORTS_INS13_WEAK_CAPTURE_PATH;
+it.skipIf(!currentCapture)(
+  "INS-07 uses assessed learners as denominator on the 105 learner course",
+  () => {
+    const data = JSON.parse(
+      readFileSync(currentCapture!, "utf8"),
+    ) as LearningWeakSkillsData;
+    expect(data.enrolledCount).toBe(105);
+    render(<WeakSkills data={data} />);
+    const row = screen
+      .getByRole("rowheader", { name: "Đọc hiểu dữ liệu tiếng Việt" })
+      .closest("tr")!;
+    expect(
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual(["10", "8", "80%"]);
+  },
+);
+
 it.skipIf(!capture)(
   "INS-07 displays actual captured API learner counts and rates for all three skills",
   () => {

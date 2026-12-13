@@ -107,7 +107,11 @@ export const reportsApi = {
       )
     ).data;
   },
-  async profiles(ids: string[], signal: AbortSignal) {
+  async profiles(
+    ids: string[],
+    signal: AbortSignal,
+    onProfile?: (profile: PublicUserProfile) => void,
+  ) {
     const profiles: Record<string, PublicUserProfile> = {};
     let next = 0;
     await Promise.all(
@@ -121,7 +125,10 @@ export const reportsApi = {
             >(`/api/v1/users/${encodeURIComponent(id)}`, {
               signal: reportSignal(signal),
             });
+            signal.throwIfAborted();
+            if (result.data.id !== id) continue;
             profiles[id] = result.data;
+            onProfile?.(result.data);
           } catch (error) {
             signal.throwIfAborted();
             // Public profile may be unavailable; progress remains useful by user ID.

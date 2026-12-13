@@ -222,6 +222,58 @@ it("INS custom dates stay collapsed until opened; reversed dates do not reach th
   );
   expect(screen.getByLabelText("Từ ngày (UTC)")).not.toBeVisible();
 });
+it("INS-03 reuses complete fresh profiles on refresh while refetching progress", async () => {
+  vi.mocked(reportsApi.profiles).mockImplementation(
+    async (ids) =>
+      Object.fromEntries(
+        ids.map((id) => [id, { id, displayName: "Học viên thử" }]),
+      ) as Awaited<ReturnType<typeof reportsApi.profiles>>,
+  );
+  await mount();
+  await screen.findByText("Học viên thử");
+  await userEvent.click(screen.getByRole("button", { name: "Làm mới" }));
+  await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  expect(reportsApi.profiles).toHaveBeenCalledTimes(1);
+  expect(learningService.getInstructorLearners).toHaveBeenCalledTimes(2);
+});
+
+it("INS-03 retries only missing names when one public profile is unavailable", async () => {
+  vi.mocked(learningService.getInstructorLearners).mockImplementation(
+    async (id) => ({
+      page: 1,
+      limit: 20,
+      total: 2,
+      items: ["one", "two"].map((userId) => ({
+        ...learner(1),
+        userId,
+        progress: { ...learner(1).progress, courseId: id },
+      })),
+    }),
+  );
+  vi.mocked(reportsApi.profiles).mockResolvedValueOnce({
+    one: {
+      id: "one",
+      displayName: "An",
+      firstName: null,
+      lastName: null,
+      role: "STUDENT",
+      avatarUrl: null,
+      bio: null,
+      githubUrl: null,
+      linkedinUrl: null,
+      createdAt: "2026-12-01T00:00:00Z",
+    },
+  });
+  await mount();
+  await screen.findByText("An");
+  await userEvent.click(screen.getByRole("button", { name: "Làm mới" }));
+  await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  expect(vi.mocked(reportsApi.profiles).mock.calls.map(([ids]) => ids)).toEqual(
+    [["one", "two"], ["two"]],
+  );
+  expect(screen.getByText("An")).toBeInTheDocument();
+});
+
 it("INS refresh reports success only after the requests finish", async () => {
   await mount();
   let release!: (
