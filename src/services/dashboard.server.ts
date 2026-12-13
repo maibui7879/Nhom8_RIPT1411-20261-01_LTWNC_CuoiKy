@@ -1,6 +1,7 @@
 import { serverApiRequest } from "@/lib/server-api";
 import type { ApiResponse, Course, PageData } from "@/lib/types";
 
+import type { EnrolledCourseData } from "@/lib/contracts/course";
 import type { LearningDashboardData } from "@/lib/contracts/learning";
 import type { UserSummary } from "@/lib/contracts/identity";
 import type { AdminRoleRequestData } from "@/features/users/types";
@@ -17,6 +18,21 @@ export const dashboardServer = {
         },
       )
     ).data;
+  },
+  async enrolledCourses() {
+    const byEnrollment = new Map<string, EnrolledCourseData>();
+    const signal = AbortSignal.timeout(3000);
+    const limit = 100;
+    for (let page = 1; ; page++) {
+      const { data } = await serverApiRequest<
+        ApiResponse<PageData<EnrolledCourseData>>
+      >("/api/v1/enrollments/me", { query: { page, limit }, signal });
+      for (const row of data.items) {
+        if (row.enrollment.status !== "CANCELLED")
+          byEnrollment.set(row.enrollment.enrollmentId, row);
+      }
+      if (!data.items.length || page * limit >= data.total) return byEnrollment;
+    }
   },
   async instructor() {
     return (
