@@ -13,6 +13,7 @@ export const userSchema = z.object({
   role: z.enum(["STUDENT", "INSTRUCTOR", "ADMIN"]),
   status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
   displayName: z.string().optional(),
+  avatarUrl: z.string().nullish(),
 });
 export const tokenSessionSchema = z.object({
   accessToken: z.string().min(1).max(3800),

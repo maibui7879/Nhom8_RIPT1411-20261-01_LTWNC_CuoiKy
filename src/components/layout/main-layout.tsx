@@ -284,11 +284,21 @@ export function MainLayout({
   learning?: boolean;
 }) {
   const router = useRouter();
+  useEffect(() => {
+    // Seed only a pending initial session, never a logout or a newer login.
+    const state = useAuthStore.getState();
+    if (initialUser && state.loading && !state.session)
+      state.setSession({ user: initialUser });
+  }, [initialUser]);
   const storedSession = useAuthStore((state) => state.session);
   const loading = useAuthStore((state) => state.loading);
   const session =
     storedSession ?? (loading && initialUser ? { user: initialUser } : null);
   const pathname = usePathname();
+  const prefetch =
+    pathname === "/dashboard" || pathname === "/dashboard/instructor/reports"
+      ? false
+      : null;
   const [collapsed, setCollapsed] = useState(false);
   const [headerSearch, setHeaderSearch] = useState("");
   const [headerSearchFocused, setHeaderSearchFocused] = useState(false);
@@ -398,6 +408,7 @@ export function MainLayout({
       <>
         <div className="shell-brand-row">
           <Link
+            prefetch={prefetch}
             href={paths.dashboard}
             className="shell-brand"
             aria-label={
@@ -451,6 +462,7 @@ export function MainLayout({
             {navigation.map(({ title, href, icon: Icon }) => (
               <li key={href}>
                 <Link
+                  prefetch={prefetch}
                   href={href}
                   className={`shell-nav-link ${isNavigationActive(pathname, href) ? "is-active" : ""}`}
                   aria-current={

@@ -56,6 +56,22 @@ afterEach(() => {
 });
 
 describe("Dashboard role navigation", () => {
+  it("uses a verified server user only for the pending initial session", () => {
+    const user = {
+      id: "verified",
+      email: "verified@example.test",
+      role: "STUDENT" as const,
+      avatarUrl: null,
+    };
+    useAuthStore.setState({ loading: true });
+    const view = render(<MainLayout initialUser={user}>Trang học</MainLayout>);
+    expect(useAuthStore.getState().session?.user).toEqual(user);
+    expect(useAuthStore.getState().loading).toBe(false);
+    view.unmount();
+    useAuthStore.getState().clearSession();
+    render(<MainLayout initialUser={user}>Trang học</MainLayout>);
+    expect(useAuthStore.getState().session).toBeNull();
+  });
   it("opens the header search with Ctrl+K and searches within the signed-in dashboard", async () => {
     signIn("STUDENT");
     render(<MainLayout>Trang học</MainLayout>);

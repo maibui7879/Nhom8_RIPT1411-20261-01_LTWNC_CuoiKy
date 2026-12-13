@@ -41,10 +41,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
   useEffect(() => {
     let active = true;
-    authService.restoreSession().catch(() => {
-      if (active)
-        setError("Không thể kiểm tra phiên đăng nhập. Vui lòng thử lại.");
-    });
+    // On a direct entry the protected Next layout supplies a verified user.
+    // Keep explicit refresh, cross-tab updates and unauthorized events active.
+    const path = window.location.pathname;
+    if (path !== "/dashboard" && path !== "/dashboard/instructor/reports")
+      authService.restoreSession().catch(() => {
+        if (active)
+          setError("Không thể kiểm tra phiên đăng nhập. Vui lòng thử lại.");
+      });
     const expired = () => {
       clearClientSession();
       setError(null);

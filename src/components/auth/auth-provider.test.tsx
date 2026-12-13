@@ -26,6 +26,19 @@ function Consumer() {
     </>
   );
 }
+it.each(["/dashboard", "/dashboard/instructor/reports"])(
+  "leaves initial restoration to the verified layout at %s",
+  (path) => {
+    window.history.replaceState({}, "", path);
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    );
+    expect(authRequest).not.toHaveBeenCalled();
+    expect(screen.getByText("Checking session")).toBeInTheDocument();
+  },
+);
 beforeEach(() => {
   vi.mocked(authRequest).mockReset();
   router.replace.mockClear();
