@@ -69,6 +69,26 @@ beforeEach(() => {
   vi.mocked(learningService.getCourseProgress).mockResolvedValue(progress());
 });
 afterEach(cleanup);
+it("CERT-03 uses the first server page once and still verifies and refreshes", async () => {
+  rows = [certificate()];
+  render(
+    <CertificatesPage
+      viewerId={viewerId}
+      initialPage={{ page: 1, limit: 20, total: 1, items: rows }}
+    />,
+  );
+  expect(await screen.findByText("PDF certificate-1")).toBeVisible();
+  await waitFor(() =>
+    expect(learningService.verifyCertificate).toHaveBeenCalled(),
+  );
+  expect(learningService.getMyCertificates).not.toHaveBeenCalled();
+  const refresh = screen.getByRole("button", { name: "Làm mới" });
+  await waitFor(() => expect(refresh).toBeEnabled());
+  fireEvent.click(refresh);
+  await waitFor(() =>
+    expect(learningService.getMyCertificates).toHaveBeenCalledTimes(1),
+  );
+});
 it("CERT-01/03 issues from an empty account then selects and refreshes the real result", async () => {
   vi.mocked(learningService.issueCertificate).mockImplementation(async () => {
     const c = certificate();

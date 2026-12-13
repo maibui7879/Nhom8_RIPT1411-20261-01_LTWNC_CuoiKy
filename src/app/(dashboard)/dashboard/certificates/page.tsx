@@ -1,3 +1,6 @@
+import { unstable_rethrow } from "next/navigation";
+import { learningServer } from "@/services/learning.server";
+import { checkedCertificates } from "@/features/learning/certificates/certificate-page-validation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/require-user";
 import { CertificatesPage } from "@/features/learning/certificates/certificates-page";
@@ -17,6 +20,14 @@ async function CertificatesContent({
     "INSTRUCTOR",
     "ADMIN",
   ]);
+  // Keep client-side loading as fallback if the server prefetch stalls.
+  const initialPage = await learningServer
+    .getMyCertificates(1, 20, AbortSignal.timeout(2000))
+    .then((data) => checkedCertificates(user.id, data, 1, 20))
+    .catch((error: unknown) => {
+      unstable_rethrow(error);
+      return undefined;
+    });
   const params = await searchParams;
   const uuid = (value: string | string[] | undefined) =>
     typeof value === "string" &&
@@ -27,6 +38,7 @@ async function CertificatesContent({
     <CertificatesPage
       key={user.id}
       viewerId={user.id}
+      initialPage={initialPage}
       initialCertificateId={uuid(params.certificateId)}
       initialCourseId={uuid(params.courseId)}
     />

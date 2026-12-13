@@ -1,8 +1,9 @@
 import "server-only";
 import { serverApiRequest } from "@/lib/server-api";
-import type { ApiResponse } from "@/lib/types";
+import type { ApiResponse, PageData } from "@/lib/types";
 import type { CourseOutlineData } from "@/lib/contracts/course";
 import type {
+  CertificateData,
   CourseProgressData,
   CourseChapterAccessData,
   LearningResumeData,
@@ -11,6 +12,12 @@ import type {
 
 /** Authenticated server-side mappings. The access token stays in server cookies. */
 export const learningServer = {
+  async getMyCertificates(page: number, limit: number, signal: AbortSignal) {
+    const response = await serverApiRequest<
+      ApiResponse<PageData<CertificateData>>
+    >("/api/v1/learning/me/certificates", { query: { page, limit }, signal });
+    return response.data;
+  },
   async getCourseProgress(courseId: string): Promise<CourseProgressData> {
     const response = await serverApiRequest<ApiResponse<CourseProgressData>>(
       `/api/v1/learning/courses/${encodeURIComponent(courseId)}/progress`,

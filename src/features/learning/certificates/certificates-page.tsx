@@ -19,6 +19,7 @@ import { CertificateError, CertificateLoading } from "./certificate-states";
 import "./certificates.css";
 
 interface Props {
+  initialPage?: Awaited<ReturnType<typeof readCertificates>>;
   viewerId: string;
   initialCertificateId?: string;
   initialCourseId?: string;
@@ -46,7 +47,12 @@ export function CertificatesPage(props: Props) {
   );
 }
 
-function Workspace({ viewerId, initialCertificateId, initialCourseId }: Props) {
+function Workspace({
+  initialPage,
+  viewerId,
+  initialCertificateId,
+  initialCourseId,
+}: Props) {
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState(initialCertificateId ?? "");
   const [issuedMessage, setIssuedMessage] = useState<string | null>(null);
@@ -66,6 +72,7 @@ function Workspace({ viewerId, initialCertificateId, initialCourseId }: Props) {
   }
   const list = useQuery({
     queryKey: [...key, "list", page],
+    initialData: page === 1 ? initialPage : undefined,
     queryFn: ({ signal }) => readCertificates(viewerId, page, 20, signal),
   });
   const inPage = list.data?.items.find((c) => c.id === selectedId);
