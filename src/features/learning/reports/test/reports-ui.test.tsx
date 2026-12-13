@@ -218,6 +218,12 @@ it("INS-09 charts preserve band counts, show gaps as zero and keep quiz versions
       />
     </>,
   );
+  const titles = document.querySelectorAll("svg circle title");
+  expect(titles).toHaveLength(4);
+  for (const title of titles) {
+    expect(title.childNodes).toHaveLength(1);
+    expect(title.textContent).toMatch(/^\d{2}\/\d{2}: \d+ bài$/);
+  }
   const bands = screen.getByRole("list", {
     name: "Số học viên theo phần trăm bài hoàn thành",
   });

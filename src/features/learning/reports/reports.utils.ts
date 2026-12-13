@@ -38,12 +38,13 @@ export function analyticsDateQuery(range: ReportDateRange) {
 }
 
 export const shortId = (id: string) => id.slice(0, 8);
-export const reportNumber = (value: number) =>
-  new Intl.NumberFormat("vi-VN").format(value);
+const numberFormat = new Intl.NumberFormat("vi-VN");
+const percentFormat = new Intl.NumberFormat("vi-VN", {
+  maximumFractionDigits: 1,
+});
+export const reportNumber = (value: number) => numberFormat.format(value);
 export const reportPercent = (value: number | null) =>
-  value === null
-    ? "—"
-    : `${new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 }).format(value)}%`;
+  value === null ? "—" : `${percentFormat.format(value)}%`;
 export const reportDay = (day: string) =>
   `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 

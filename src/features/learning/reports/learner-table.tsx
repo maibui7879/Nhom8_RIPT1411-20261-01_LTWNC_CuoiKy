@@ -15,8 +15,12 @@ import {
 } from "./reports.utils";
 import { reportSignal, reportsApi } from "./reports.api";
 import { ReportError, ReportLoading } from "./report-states";
-import { LearnerDetail } from "./learner-detail";
-import { exportLearnerProgress } from "./reports-export";
+import dynamic from "next/dynamic";
+
+const LearnerDetail = dynamic(
+  () => import("./learner-detail").then((module) => module.LearnerDetail),
+  { loading: () => <ReportLoading label="Đang mở chi tiết học viên…" /> },
+);
 
 export function LearnerTable({
   viewerId,
@@ -105,6 +109,7 @@ export function LearnerTable({
     setExportMessage(null);
     setExporting({ loaded: 0, total: learners.data?.total ?? 0 });
     try {
+      const { exportLearnerProgress } = await import("./reports-export");
       const count = await exportLearnerProgress(
         courseId,
         courseTitle,

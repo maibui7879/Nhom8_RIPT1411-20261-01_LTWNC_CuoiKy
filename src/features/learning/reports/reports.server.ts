@@ -119,7 +119,7 @@ export async function prepareReports(
         client.setQueryData(queryKey, entry.data, { updatedAt: entry.saved });
         return;
       }
-      void client.prefetchQuery({
+      return client.prefetchQuery({
         queryKey,
         queryFn: async () => {
           const data = await load(name, query);
@@ -128,11 +128,13 @@ export async function prepareReports(
         },
       });
     };
-    preload("analytics", [range], analyticsDateQuery(range));
-    preload("learners", [1], { page: 1, limit: 20 });
-    preload("statistics", []);
+    // Use one settled snapshot for SSR and hydration. Pending queries can
+    // finish between renders and replace the loading markup on the client.
+    await Promise.all([
+      preload("analytics", [range], analyticsDateQuery(range)),
+      preload("learners", [1], { page: 1, limit: 20 }),
+      preload("statistics", []),
+    ]);
   }
-  return dehydrate(client, {
-    shouldDehydrateQuery: (q) => q.state.status !== "error",
-  });
+  return dehydrate(client);
 }

@@ -177,10 +177,9 @@ export function LessonTrend({
               aria-label="Số bài hoàn thành theo thời gian"
               aria-describedby={`${id}-description`}
             >
-              <desc id={`${id}-description`}>
-                Tổng {total} lượt hoàn thành bài; bảng số liệu nằm ngay dưới
-                biểu đồ.
-              </desc>
+              <desc
+                id={`${id}-description`}
+              >{`Tổng ${total} lượt hoàn thành bài; bảng số liệu nằm ngay dưới biểu đồ.`}</desc>
               {Array.from({ length: intervals + 1 }, (_, i) => {
                 const y = top + height - (i * height) / intervals;
                 return (
@@ -218,9 +217,7 @@ export function LessonTrend({
                       r={2.5}
                       fill="#178f92"
                     >
-                      <title>
-                        {row.label}: {row.count} bài
-                      </title>
+                      <title>{`${row.label}: ${row.count} bài`}</title>
                     </circle>
                     {labelIndexes.has(i) && (
                       <text

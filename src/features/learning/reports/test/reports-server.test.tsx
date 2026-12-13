@@ -41,7 +41,32 @@ it("INS never preloads an unapproved or unknown course", async () => {
   expect(serverApiRequest).toHaveBeenCalledTimes(4);
 });
 
-it("INS streams the approved report without requesting its three queries twice", async () => {
+it("INS hydrates one settled snapshot even when the overview arrives late", async () => {
+  const delayed = Promise.withResolvers<void>();
+  vi.mocked(serverApiRequest).mockImplementation(async (url) => {
+    if (!url.includes("report-overview")) return { data: { items: [course] } };
+    await delayed.promise;
+    return {
+      data: {
+        analytics: analytics(),
+        learners: { items: [learner(1)], page: 1, total: 105, limit: 20 },
+        statistics: { enrolledCount: 105, completedCount: 42 },
+      },
+    };
+  });
+  const request = prepareReports("teacher", courseId, now);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  delayed.resolve();
+  const state = await request;
+  expect(state.queries).toHaveLength(4);
+  for (const query of state.queries) {
+    expect(query.state.status).toBe("success");
+    expect(query.promise).toBeUndefined();
+  }
+  expect(serverApiRequest).toHaveBeenCalledTimes(2);
+});
+
+it("INS renders the approved report without requesting its three queries twice", async () => {
   vi.mocked(serverApiRequest).mockImplementation(async (url) => ({
     data: url.includes("report-overview")
       ? {
