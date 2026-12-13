@@ -2,6 +2,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DashboardStats } from "./dashboard-stats";
 import { DashboardCourseCard } from "./dashboard-course-card";
+import { DashboardCourseList } from "./dashboard-course-list";
+import { courseService } from "@/services/course.service";
 import { dashboardFixture } from "./dashboard.fixture";
 import { formatActivityDate } from "./dashboard.utils";
 import { StudentDashboard } from "./student-dashboard";
@@ -9,6 +11,9 @@ import { loadStudentDashboard } from "./dashboard.server";
 import { ApiClientError } from "@/lib/api-client";
 
 vi.mock("./dashboard.server", () => ({ loadStudentDashboard: vi.fn() }));
+vi.mock("@/services/course.service", () => ({
+  courseService: { getCourse: vi.fn() },
+}));
 vi.mock("next/navigation", () => ({
   unstable_rethrow: vi.fn(),
   useRouter: () => ({ refresh: vi.fn() }),
@@ -16,6 +21,23 @@ vi.mock("next/navigation", () => ({
 beforeEach(() => vi.clearAllMocks());
 
 afterEach(cleanup);
+it("keeps the lesson link usable before and after a cover request fails", async () => {
+  const progress = dashboardFixture().courses[0];
+  const action = { href: "/learn?item=1", label: "Học tiếp", description: "" };
+  let fail!: () => void;
+  vi.mocked(courseService.getCourse).mockReturnValueOnce(
+    new Promise((_, reject) => {
+      fail = () => reject(new Error("offline"));
+    }),
+  );
+  render(<DashboardCourseList courses={[{ progress, action }]} />);
+  const link = screen.getByRole("link", { name: action.label });
+  expect(link).toHaveAttribute("href", action.href);
+  expect(screen.getByText(progress.title)).toBeInTheDocument();
+  fail();
+  expect(await screen.findByText(/Một số ảnh/)).toBeInTheDocument();
+  expect(link).toBeInTheDocument();
+});
 it("shows a dash for missing quiz results and a real zero for a zero score", () => {
   const data = dashboardFixture();
   const { rerender } = render(<DashboardStats data={data} />);
@@ -42,8 +64,6 @@ it("does not confuse 100% lessons with course completion when a quiz is still mi
     <DashboardCourseCard
       course={{
         progress,
-        thumbnailUrl: null,
-        category: null,
         action: {
           href: "/dashboard/courses/course-1/learn?item=item-1",
           label: "Học tiếp",
@@ -69,8 +89,6 @@ it("explains a course that requires relearning without inventing completion", ()
     <DashboardCourseCard
       course={{
         progress,
-        thumbnailUrl: null,
-        category: null,
         action: { href: "/learn", label: "Học tiếp", description: "" },
       }}
     />,
@@ -93,7 +111,6 @@ it("renders the new-student empty state with discovery available", async () => {
     continuing: [],
     remainingCount: 0,
     nextCourse: null,
-    metadataUnavailable: false,
   });
   render(await StudentDashboard({ displayName: "Học viên mới" }));
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
@@ -116,7 +133,6 @@ it("shows the completed-course state separately from never enrolled", async () =
     continuing: [],
     remainingCount: 0,
     nextCourse: null,
-    metadataUnavailable: false,
   });
   render(await StudentDashboard({}));
   expect(

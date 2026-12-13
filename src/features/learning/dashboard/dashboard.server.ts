@@ -1,9 +1,9 @@
 import "server-only";
 
+import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { serverApiRequest } from "@/lib/server-api";
 import { dashboardServer } from "@/services/dashboard.server";
-import { courseService } from "@/services/course.service";
 import type { ApiResponse } from "@/lib/types";
 import type { CourseOutlineData } from "@/lib/contracts/course";
 import type { LearningDashboardCourse } from "@/lib/contracts/learning";
@@ -73,46 +73,57 @@ async function courseAction(
   }
 }
 
-export async function loadStudentDashboard(): Promise<StudentDashboardData> {
-  const dashboard = await dashboardServer.student();
-  const unfinished = dashboard.courses.filter(
-    (course) => course.status !== "COMPLETED" || course.nextStep !== null,
-  );
-  let metadataUnavailable = false;
-  const continuing = await Promise.all(
-    unfinished.slice(0, 3).map(async (progress): Promise<DashboardCourse> => {
-      const [metadata, action] = await Promise.all([
-        courseService.getCourse(progress.courseId).catch((error: unknown) => {
-          unstable_rethrow(error);
-          metadataUnavailable = true;
-          return null;
-        }),
-        courseAction(progress),
-      ]);
-      return {
-        progress,
-        thumbnailUrl: metadata?.thumbnailUrl ?? null,
-        category: metadata?.category?.join(" · ") || null,
-        action,
-      };
-    }),
-  );
-  const nextProgress = findNextDashboardCourse(unfinished);
-  const nextCourse = nextProgress
-    ? (continuing.find(
-        (course) => course.progress.courseId === nextProgress.courseId,
-      ) ?? {
-        progress: nextProgress,
-        thumbnailUrl: null,
-        category: null,
-        action: await courseAction(nextProgress),
-      })
-    : null;
-  return {
-    dashboard,
-    continuing,
-    remainingCount: unfinished.length,
-    nextCourse,
-    metadataUnavailable,
-  };
+// React scopes this promise to the current server render, including failures.
+export const loadStudentDashboard = cache(
+  async (): Promise<StudentDashboardData> => {
+    const dashboard = await dashboardServer.student();
+    const unfinished = dashboard.courses.filter(
+      (course) => course.status !== "COMPLETED" || course.nextStep !== null,
+    );
+    const continuing = await Promise.all(
+      unfinished
+        .slice(0, 3)
+        .map(async (progress): Promise<DashboardCourse> => ({
+          progress,
+          action: await courseAction(progress),
+        })),
+    );
+    const nextProgress = findNextDashboardCourse(unfinished);
+    const nextCourse = nextProgress
+      ? (continuing.find(
+          (course) => course.progress.courseId === nextProgress.courseId,
+        ) ?? {
+          progress: nextProgress,
+          action: await courseAction(nextProgress),
+        })
+      : null;
+    return {
+      dashboard,
+      continuing,
+      remainingCount: unfinished.length,
+      nextCourse,
+    };
+  },
+);
+
+// A role hint only controls speculative work. The page still requires a verified
+// session and the Learning endpoint independently authenticates the caller.
+export function preloadStudentDashboard(
+  access: string | undefined,
+  view?: string,
+) {
+  if (!access) return;
+  if (view !== "STUDENT") {
+    try {
+      const payload = JSON.parse(
+        Buffer.from(access.split(".")[1], "base64url").toString(),
+      );
+      if (payload?.role !== "STUDENT") return;
+    } catch {
+      return;
+    }
+  }
+  void loadStudentDashboard().catch(() => {
+    // StudentDashboard handles the original rejection if this view is selected.
+  });
 }

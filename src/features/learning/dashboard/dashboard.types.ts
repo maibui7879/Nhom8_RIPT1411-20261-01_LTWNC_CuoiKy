@@ -5,8 +5,6 @@ import type {
 
 export interface DashboardCourse {
   progress: LearningDashboardCourse;
-  thumbnailUrl: string | null;
-  category: string | null;
   action: { href: string; label: string; description: string };
 }
 
@@ -15,5 +13,4 @@ export interface StudentDashboardData {
   continuing: DashboardCourse[];
   remainingCount: number;
   nextCourse: DashboardCourse | null;
-  metadataUnavailable: boolean;
 }

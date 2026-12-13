@@ -7,7 +7,7 @@ import { paths } from "@/route/paths";
 import { loadStudentDashboard } from "./dashboard.server";
 import { DashboardStats } from "./dashboard-stats";
 import { DashboardHeader } from "./dashboard-header";
-import { DashboardCourseCard } from "./dashboard-course-card";
+import { DashboardCourseList } from "./dashboard-course-list";
 import { DashboardActivity } from "./dashboard-activity";
 import { DashboardRefresh } from "./dashboard-refresh";
 import { DashboardError } from "./dashboard-states";
@@ -71,23 +71,14 @@ export async function StudentDashboard({
           </div>
           {data.continuing.length ? (
             <>
-              <ul className="learning-dashboard-courseList">
-                {data.continuing.map((course) => (
-                  <li key={course.progress.courseId}>
-                    <DashboardCourseCard course={course} />
-                  </li>
-                ))}
-              </ul>
+              <DashboardCourseList
+                key={refreshVersion}
+                courses={data.continuing}
+              />
               {data.remainingCount > data.continuing.length && (
                 <p className="learning-dashboard-listNote">
                   Hiển thị {data.continuing.length} khóa có hoạt động gần nhất
                   trong {data.remainingCount} khóa còn bước học tiếp theo.
-                </p>
-              )}
-              {data.metadataUnavailable && (
-                <p className="learning-dashboard-listNote">
-                  Một số ảnh hoặc danh mục khóa học chưa tải được. Tiến độ học
-                  tập vẫn được hiển thị.
                 </p>
               )}
             </>

@@ -15,15 +15,12 @@ function headerData(): StudentDashboardData {
     remainingCount: 1,
     nextCourse: {
       progress: dashboard.courses[0],
-      thumbnailUrl: null,
-      category: null,
       action: {
         href: "/dashboard/courses/course-1/learn?item=item-1",
         label: "Học tiếp",
         description: "Tiếp tục bài học.",
       },
     },
-    metadataUnavailable: false,
   };
 }
 

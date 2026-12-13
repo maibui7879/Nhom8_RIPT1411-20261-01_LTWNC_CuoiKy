@@ -10,7 +10,15 @@ import {
 } from "./dashboard.utils";
 import "./dashboard.css";
 
-export function DashboardCourseCard({ course }: { course: DashboardCourse }) {
+export function DashboardCourseCard({
+  course,
+  thumbnailUrl,
+  category,
+}: {
+  course: DashboardCourse;
+  thumbnailUrl?: string | null;
+  category?: string;
+}) {
   const { progress, action } = course;
   const needsReview =
     progress.status === "OUTDATED" || progress.status === "RESET";
@@ -33,14 +41,12 @@ export function DashboardCourseCard({ course }: { course: DashboardCourse }) {
         aria-hidden="true"
         prefetch={false}
       >
-        <CourseCover src={course.thumbnailUrl} title={progress.title} />
+        <CourseCover src={thumbnailUrl} title={progress.title} />
       </Link>
       <div className="learning-dashboard-courseCopy">
         <div className="learning-dashboard-courseMeta">
-          {course.category && (
-            <span className="learning-dashboard-category">
-              {course.category}
-            </span>
+          {category && (
+            <span className="learning-dashboard-category">{category}</span>
           )}
           <span
             className={`${"learning-dashboard-status"} ${needsReview ? "learning-dashboard-reviewStatus" : ""}`}

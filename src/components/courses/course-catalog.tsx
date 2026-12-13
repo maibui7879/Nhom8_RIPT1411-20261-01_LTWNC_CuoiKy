@@ -1,10 +1,11 @@
+import { cache } from "react";
 import { courseService } from "@/services/course.service";
 import {
   getCatalogQuery,
   type CatalogSearchParams,
 } from "@/features/courses/catalog-query";
 import { CatalogWorkspace } from "@/features/courses/catalog/catalog-workspace";
-import type { Course, CourseQuery, PageData } from "@/lib/types";
+import type { CourseQuery } from "@/lib/types";
 import { ApiClientError } from "@/lib/api-client";
 
 export { CatalogView } from "@/features/courses/catalog/catalog-view";
@@ -20,9 +21,24 @@ export async function CourseCatalog({
   headingLevel?: 1 | 2;
   courseHref?: (courseId: string) => string;
 }) {
-  const query = getCatalogQuery(await searchParams);
-  let courses: PageData<Course>;
-  let recommendations: Course[] = [];
+  const params = await searchParams;
+  const query = getCatalogQuery(params);
+  const result = await loadCatalog(params);
+  return (
+    <CatalogWorkspace
+      initialData={result?.courses}
+      initialError={!result}
+      initialQuery={query}
+      basePath={basePath}
+      headingLevel={headingLevel}
+      courseHref={courseHref}
+      initialRecommendations={result?.recommendations ?? []}
+    />
+  );
+}
+
+const loadCatalog = cache(async (params: CatalogSearchParams) => {
+  const query = getCatalogQuery(params);
   try {
     const recommendationQuery: CourseQuery = {
       page: 1,
@@ -34,29 +50,17 @@ export async function CourseCatalog({
       courseService.listCourses(query),
       courseService.listCourses(recommendationQuery),
     ]);
-    courses = loadedCourses;
-    recommendations = recommendationData.items;
+    return {
+      courses: loadedCourses,
+      recommendations: recommendationData.items,
+    };
   } catch (error) {
     if (!(error instanceof ApiClientError) || error.status < 500) throw error;
-    return (
-      <CatalogWorkspace
-        initialQuery={query}
-        initialError
-        basePath={basePath}
-        headingLevel={headingLevel}
-        courseHref={courseHref}
-        initialRecommendations={recommendations}
-      />
-    );
+    return null;
   }
-  return (
-    <CatalogWorkspace
-      initialData={courses}
-      initialQuery={query}
-      basePath={basePath}
-      headingLevel={headingLevel}
-      courseHref={courseHref}
-      initialRecommendations={recommendations}
-    />
-  );
+});
+
+export function preloadCatalog(params: CatalogSearchParams) {
+  // CourseCatalog reads the same promise (including errors) in this render.
+  void loadCatalog(params).catch(() => {});
 }

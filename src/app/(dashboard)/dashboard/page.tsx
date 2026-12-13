@@ -3,9 +3,14 @@ import { cookies } from "next/headers";
 import { DashboardOverview } from "@/components/layout/dashboard-overview";
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
-import { CourseCatalog } from "@/components/courses/course-catalog";
+import {
+  CourseCatalog,
+  preloadCatalog,
+} from "@/components/courses/course-catalog";
 import type { CatalogSearchParams } from "@/features/courses/catalog-query";
 import { Suspense } from "react";
+import { ACCESS_COOKIE } from "@/lib/auth-server";
+import { preloadStudentDashboard } from "@/features/learning/dashboard/dashboard.server";
 import { requireUser } from "@/lib/require-user";
 import { getDashboardRoute, overviewTitles, paths } from "@/route";
 import { DashboardLoading } from "@/features/learning/dashboard/dashboard-states";
@@ -20,17 +25,18 @@ async function ProtectedOverview({
 }: {
   searchParams: Promise<CatalogSearchParams>;
 }) {
-  const user = await requireUser(paths.dashboard);
-  const query = await searchParams;
-
   const cookieStore = await cookies();
   const viewCookie = cookieStore.get("lumina_view_role")?.value;
+  preloadStudentDashboard(cookieStore.get(ACCESS_COOKIE)?.value, viewCookie);
+  const user = await requireUser(paths.dashboard);
+  const query = await searchParams;
   const effectiveRole =
     (user.role === "INSTRUCTOR" || user.role === "ADMIN") &&
     viewCookie === "STUDENT"
       ? "STUDENT"
       : user.role;
 
+  if (effectiveRole === "STUDENT") preloadCatalog(query);
   const catalog =
     effectiveRole === "STUDENT" || typeof query.search === "string" ? (
       <Suspense fallback={<p role="status">Đang tải khóa học…</p>}>
