@@ -182,10 +182,12 @@ function VerificationResult({
 export async function PublicCertificateVerification({
   params,
 }: {
-  params: Promise<{ code: string }>;
+  params: Promise<{ code?: string | string[] }>;
 }) {
   await connection();
-  const { code } = await params;
+  const { code: raw } = await params;
+  const code = typeof raw === "string" ? raw.trim() : "";
+  if (!code) return <PublicVerificationStart />;
   let data: CertificateVerificationData | undefined;
   let error: string | undefined;
   if (!/^[A-Za-z0-9_-]{32}$/.test(code)) {

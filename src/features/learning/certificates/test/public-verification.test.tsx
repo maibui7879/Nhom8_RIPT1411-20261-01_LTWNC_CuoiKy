@@ -136,6 +136,18 @@ it.each([
     );
   },
 );
+it.each([undefined, "  ", [code, code]])(
+  "CERT-05 shows the form without verifying an empty or ambiguous query",
+  async (value) => {
+    render(
+      await PublicCertificateVerification({
+        params: Promise.resolve({ code: value }),
+      }),
+    );
+    expect(screen.getByRole("textbox", { name: "Mã xác minh" })).toBeVisible();
+    expect(learningService.verifyCertificate).not.toHaveBeenCalled();
+  },
+);
 it("CERT-05 exposes a public GET form with a labeled code field", () => {
   render(<PublicVerificationStart />);
   const field = screen.getByRole("textbox", { name: "Mã xác minh" });
