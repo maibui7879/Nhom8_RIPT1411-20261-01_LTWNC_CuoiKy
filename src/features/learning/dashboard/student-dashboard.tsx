@@ -108,7 +108,13 @@ export async function StudentDashboard({
         <DashboardRecommendations
           key={data.dashboard.courses[0]?.userId ?? "no-courses"}
           viewerId={data.dashboard.courses[0]?.userId ?? "no-courses"}
-          courses={data.dashboard.courses}
+          courses={data.dashboard.courses.map(
+            ({ courseId, title, contentVersion }) => ({
+              courseId,
+              title,
+              contentVersion,
+            }),
+          )}
           refreshVersion={refreshVersion}
         />
         <DashboardActivity data={data} />
