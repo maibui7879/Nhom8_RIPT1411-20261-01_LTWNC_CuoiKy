@@ -8,7 +8,7 @@ import {
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
-import type { Course } from "@/lib/types";
+import type { ReportCourse } from "./reports.api";
 import { reportsApi } from "./reports.api";
 import { ReportError, ReportLoading } from "./report-states";
 import { CourseReport } from "./course-report";
@@ -51,7 +51,7 @@ function Workspace({ viewerId, initialCourseId, now }: WorkspaceProps) {
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState(initialCourseId ?? "");
-  const [choice, setChoice] = useState<Course | null>(null);
+  const [choice, setChoice] = useState<ReportCourse | null>(null);
   useEffect(() => {
     if (input.trim() === search) return;
     const timer = window.setTimeout(() => {

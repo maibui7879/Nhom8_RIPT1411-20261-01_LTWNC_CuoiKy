@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { Course } from "@/lib/types";
+import type { ReportCourse } from "./reports.api";
 import { learningService } from "@/services/learning.service";
 import { reportSignal, reportsApi } from "./reports.api";
 import {
@@ -22,7 +22,7 @@ export function CourseReport({
   now,
 }: {
   viewerId: string;
-  course: Course;
+  course: ReportCourse;
   now: string;
 }) {
   const [range, setRange] = useState(() => dateRangeFor(30, now));
@@ -45,8 +45,28 @@ export function CourseReport({
         reportSignal(signal),
       ),
   });
+  // Leave bandwidth for the first learner page. Start the lower sections
+  // shortly before they become visible, including on keyboard navigation.
+  const secondary = useRef<HTMLDivElement>(null);
+  const [nearby, setNearby] = useState(false);
+  useEffect(() => {
+    if (nearby) return;
+    const target = secondary.current;
+    if (!target || typeof IntersectionObserver === "undefined") {
+      setNearby(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setNearby(true);
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [nearby]);
   const weak = useQuery({
-    enabled: !analytics.isPending,
+    enabled: nearby && !analytics.isPending,
     queryKey: [...key, "weak-skills"],
     queryFn: ({ signal }) =>
       learningService.getInstructorWeakSkills(course.id, reportSignal(signal)),
@@ -57,7 +77,7 @@ export function CourseReport({
   const quizNames = useQuery({
     queryKey: [...key, "quiz-names", quizRefs],
     queryFn: ({ signal }) => reportsApi.quizNames(course.id, quizRefs, signal),
-    enabled: quizRefs.length > 0,
+    enabled: nearby && quizRefs.length > 0,
   });
   return (
     <div className="learning-reports-body">
@@ -137,35 +157,37 @@ export function CourseReport({
         courseTitle={course.title}
         expectedCount={statistics.data?.enrolledCount}
       />
-      {analytics.data && !analytics.isError && (
-        <>
-          <QuizScores
-            key={`${course.id}:${range.from}:${range.to}`}
-            data={analytics.data}
-            quizNames={quizNames.data}
-          />
-          {quizNames.isError && (
-            <ReportError
-              error={quizNames.error}
-              retry={() => void quizNames.refetch()}
+      <div ref={secondary} className="grid gap-4">
+        {nearby && analytics.data && !analytics.isError && (
+          <>
+            <QuizScores
+              key={`${course.id}:${range.from}:${range.to}`}
+              data={analytics.data}
+              quizNames={quizNames.data}
             />
-          )}
-        </>
-      )}
-      <section className="learning-reports-panel">
-        <h3>Kỹ năng cần cải thiện</h3>
-        <p className="learning-reports-note">
-          Tính trên học viên có đủ bằng chứng đánh giá; thiếu bằng chứng không
-          được tính là kỹ năng yếu.
-        </p>
-        {weak.isPending ? (
-          <ReportLoading />
-        ) : weak.isError ? (
-          <ReportError error={weak.error} retry={() => void weak.refetch()} />
-        ) : (
-          <WeakSkills data={weak.data} />
+            {quizNames.isError && (
+              <ReportError
+                error={quizNames.error}
+                retry={() => void quizNames.refetch()}
+              />
+            )}
+          </>
         )}
-      </section>
+        <section className="learning-reports-panel">
+          <h3>Kỹ năng cần cải thiện</h3>
+          <p className="learning-reports-note">
+            Tính trên học viên có đủ bằng chứng đánh giá; thiếu bằng chứng không
+            được tính là kỹ năng yếu.
+          </p>
+          {weak.isPending ? (
+            <ReportLoading />
+          ) : weak.isError ? (
+            <ReportError error={weak.error} retry={() => void weak.refetch()} />
+          ) : (
+            <WeakSkills data={weak.data} />
+          )}
+        </section>
+      </div>
     </div>
   );
 }

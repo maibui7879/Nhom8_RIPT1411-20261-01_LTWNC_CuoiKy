@@ -44,7 +44,12 @@ it("INS never preloads an unapproved or unknown course", async () => {
 it("INS hydrates one settled snapshot even when the overview arrives late", async () => {
   const delayed = Promise.withResolvers<void>();
   vi.mocked(serverApiRequest).mockImplementation(async (url) => {
-    if (!url.includes("report-overview")) return { data: { items: [course] } };
+    if (!url.includes("report-overview"))
+      return {
+        data: {
+          items: [{ ...course, description: "Long course description" }],
+        },
+      };
     await delayed.promise;
     return {
       data: {
@@ -59,6 +64,8 @@ it("INS hydrates one settled snapshot even when the overview arrives late", asyn
   delayed.resolve();
   const state = await request;
   expect(state.queries).toHaveLength(4);
+  const list = state.queries.find((q) => q.queryKey[2] === "courses");
+  expect(list?.state.data).toEqual({ items: [course] });
   for (const query of state.queries) {
     expect(query.state.status).toBe("success");
     expect(query.promise).toBeUndefined();

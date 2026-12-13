@@ -136,5 +136,21 @@ export async function prepareReports(
       preload("statistics", []),
     ]);
   }
+  // Keep full metadata for ownership/version checks above, then send only
+  // the fields used by the picker. Preserve the original freshness timestamp.
+  if (list) {
+    client.setQueryData(
+      listKey,
+      {
+        ...list,
+        items: list.items.map(({ id, title, status }) => ({
+          id,
+          title,
+          status,
+        })),
+      },
+      { updatedAt: client.getQueryState(listKey)?.dataUpdatedAt },
+    );
+  }
   return dehydrate(client);
 }

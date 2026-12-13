@@ -8,7 +8,8 @@ import {
   ChevronRight,
   Search,
 } from "lucide-react";
-import type { Course, PageData } from "@/lib/types";
+import type { ReportCourse } from "./reports.api";
+import type { PageData } from "@/lib/types";
 import { reportError } from "./reports.utils";
 
 export function ReportCoursePicker({
@@ -23,15 +24,15 @@ export function ReportCoursePicker({
   onSelect,
   retry,
 }: {
-  course?: Course;
-  data?: PageData<Course>;
+  course?: ReportCourse;
+  data?: PageData<ReportCourse>;
   input: string;
   page: number;
   pending: boolean;
   error: unknown;
   onSearch: (value: string) => void;
   onPage: (page: number) => void;
-  onSelect: (course: Course) => void;
+  onSelect: (course: ReportCourse) => void;
   retry: () => void;
 }) {
   const [open, setOpen] = useState(false);

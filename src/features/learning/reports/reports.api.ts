@@ -4,6 +4,7 @@ import type { PublicUserProfile } from "@/lib/contracts/identity";
 import type { CourseOutlineData } from "@/lib/contracts/course";
 import type { QuizData } from "@/lib/contracts/quiz";
 
+export type ReportCourse = Pick<Course, "id" | "title" | "status">;
 export type ReportQuizRef = { quizId: string; assessmentVersion: number };
 export const reportQuizKey = (quiz: ReportQuizRef) =>
   `${quiz.quizId}:${quiz.assessmentVersion}`;
