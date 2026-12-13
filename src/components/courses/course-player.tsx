@@ -37,12 +37,9 @@ import { learningService } from "@/services/learning.service";
 import { paths } from "@/route/paths";
 import type {
   CourseProgress,
-  LearningItem,
-  LearningResume,
-  LessonProgress,
+  CoursePlayerData,
 } from "@/features/courses/learning-types";
 import { ApiClientError } from "@/lib/api-client";
-import type { SectionEndQuizRef } from "@/lib/contracts/course";
 
 //dynamic import nằm ở đây
 const QuizPlayer = dynamic(
@@ -52,23 +49,6 @@ const QuizPlayer = dynamic(
 );
 //Một học viên đang xem video hoặc đọc bài chưa cần dùng giao diện làm Quiz. Nhóm tách phần đó thành gói JavaScript riêng để không bắt màn đọc bài tải toàn bộ mã Quiz ngay từ đầu
 
-interface ChapterTree {
-  id: string;
-  title: string;
-  locked: boolean;
-  completed: boolean;
-  endSectionQuiz?: SectionEndQuizRef | null;
-  lessons: {
-    id: string;
-    title: string;
-    items: {
-      id: string;
-      title: string;
-      type: LearningItem["type"];
-      required: boolean;
-    }[];
-  }[];
-}
 const icons = { VIDEO: PlayCircle, READING: FileText, QUIZ: ClipboardCheck };
 const completionStorageEvent = "lms:course-completion-storage";
 
@@ -91,21 +71,11 @@ export function CoursePlayer({
   resume,
   locked,
   instructor = false,
-}: {
+}: CoursePlayerData & {
   courseId: string;
   /** Kept for compatibility with course pages that pass instructor context. */
   courseInstructorId?: string;
-  title: string;
-  chapters: ChapterTree[];
   progress: CourseProgress | null;
-  selected: {
-    item: LearningItem;
-    lessonTitle: string;
-    chapterTitle: string;
-  } | null;
-  lessonProgress: LessonProgress | null;
-  resume: LearningResume | null;
-  locked: boolean;
   instructor?: boolean;
 }) {
   const router = useRouter();

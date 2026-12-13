@@ -1,4 +1,5 @@
 import "server-only";
+import type { CoursePlayerData } from "@/features/courses/learning-types";
 import { serverApiRequest } from "@/lib/server-api";
 import type { ApiResponse, PageData } from "@/lib/types";
 import type { CourseOutlineData } from "@/lib/contracts/course";
@@ -16,6 +17,14 @@ export const learningServer = {
     const response = await serverApiRequest<
       ApiResponse<PageData<CertificateData>>
     >("/api/v1/learning/me/certificates", { query: { page, limit }, signal });
+    return response.data;
+  },
+  async getPlayerProgress(courseId: string, itemId?: string) {
+    const response = await serverApiRequest<
+      ApiResponse<CourseProgressData & { player: CoursePlayerData }>
+    >(`/api/v1/learning/courses/${encodeURIComponent(courseId)}/progress`, {
+      query: { includePlayer: true, itemId },
+    });
     return response.data;
   },
   async getCourseProgress(courseId: string): Promise<CourseProgressData> {
