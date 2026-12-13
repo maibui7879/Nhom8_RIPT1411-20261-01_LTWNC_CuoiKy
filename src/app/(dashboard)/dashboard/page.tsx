@@ -27,16 +27,22 @@ async function ProtectedOverview({
 }) {
   const cookieStore = await cookies();
   const viewCookie = cookieStore.get("lumina_view_role")?.value;
-  preloadStudentDashboard(cookieStore.get(ACCESS_COOKIE)?.value, viewCookie);
-  const user = await requireUser(paths.dashboard);
+  const studentHint = preloadStudentDashboard(
+    cookieStore.get(ACCESS_COOKIE)?.value,
+    viewCookie,
+  );
   const query = await searchParams;
+  // Start the public catalog alongside session verification. Only the verified
+  // role below determines what is rendered.
+  if (studentHint) preloadCatalog(query);
+  const user = await requireUser(paths.dashboard);
   const effectiveRole =
     (user.role === "INSTRUCTOR" || user.role === "ADMIN") &&
     viewCookie === "STUDENT"
       ? "STUDENT"
       : user.role;
 
-  if (effectiveRole === "STUDENT") preloadCatalog(query);
+  if (!studentHint && effectiveRole === "STUDENT") preloadCatalog(query);
   const catalog =
     effectiveRole === "STUDENT" || typeof query.search === "string" ? (
       <Suspense fallback={<p role="status">Đang tải khóa học…</p>}>

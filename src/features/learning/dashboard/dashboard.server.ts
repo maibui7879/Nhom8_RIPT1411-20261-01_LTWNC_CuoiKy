@@ -112,18 +112,19 @@ export function preloadStudentDashboard(
   access: string | undefined,
   view?: string,
 ) {
-  if (!access) return;
+  if (!access) return false;
   if (view !== "STUDENT") {
     try {
       const payload = JSON.parse(
         Buffer.from(access.split(".")[1], "base64url").toString(),
       );
-      if (payload?.role !== "STUDENT") return;
+      if (payload?.role !== "STUDENT") return false;
     } catch {
-      return;
+      return false;
     }
   }
   void loadStudentDashboard().catch(() => {
     // StudentDashboard handles the original rejection if this view is selected.
   });
+  return true;
 }
