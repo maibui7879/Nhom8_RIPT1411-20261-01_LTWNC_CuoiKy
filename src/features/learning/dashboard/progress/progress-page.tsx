@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { dashboardServer } from "@/services/dashboard.server";
 import type { LearningDashboardData } from "@/lib/contracts/learning";
@@ -8,10 +9,12 @@ import { DashboardError } from "../dashboard-states";
 import { ProgressWorkspace } from "./progress-workspace";
 import "./progress.css";
 
+export const loadProgress = cache(() => dashboardServer.student(true));
+
 export async function PersonalProgress({ viewerId }: { viewerId: string }) {
   let data: LearningDashboardData;
   try {
-    data = await dashboardServer.student();
+    data = await loadProgress();
     if (data.courses.some((course) => course.userId !== viewerId)) {
       throw new Error("Unexpected progress owner");
     }

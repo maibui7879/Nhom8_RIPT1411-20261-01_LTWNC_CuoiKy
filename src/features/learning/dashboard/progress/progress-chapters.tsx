@@ -18,6 +18,7 @@ export function ProgressChapters({
   onRefresh: () => Promise<void>;
 }) {
   const query = useQuery({
+    enabled: !course.chapterAccess,
     queryKey: [
       "personal-progress",
       viewerId,
@@ -29,7 +30,8 @@ export function ProgressChapters({
     ],
     queryFn: ({ signal }) => readProgressChapters(course.courseId, signal),
   });
-  if (query.isPending)
+  const access = course.chapterAccess ?? query.data;
+  if (!access && query.isPending)
     return (
       <section
         className="personal-progress-chapters"
@@ -47,7 +49,7 @@ export function ProgressChapters({
         </p>
       </section>
     );
-  if (query.isError)
+  if (!access || (!course.chapterAccess && query.isError))
     return (
       <section className="personal-progress-chapters" role="alert">
         <h3>Chưa tải được tiến độ chương</h3>
@@ -66,7 +68,6 @@ export function ProgressChapters({
         )}
       </section>
     );
-  const access = query.data;
   if (
     access.courseId !== course.courseId ||
     access.contentVersion !== course.contentVersion ||

@@ -88,6 +88,15 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+it("PRG-03 uses the chapter snapshot from the dashboard without a second request", async () => {
+  const initial = data();
+  for (const course of initial.courses) {
+    course.chapterAccess = chapters(course.courseId);
+  }
+  render(<ProgressWorkspace viewerId="user-1" initialData={initial} />);
+  await screen.findByRole("heading", { name: "Tiến độ chương 0/1 hoàn thành" });
+  expect(readProgressChapters).not.toHaveBeenCalled();
+});
 async function open() {
   render(<ProgressWorkspace viewerId="user-1" initialData={data()} />);
   await screen.findByRole("heading", { name: "Tiến độ chương 0/1 hoàn thành" });

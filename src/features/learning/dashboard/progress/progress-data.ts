@@ -12,6 +12,7 @@ export async function readProgressDashboard(
   const { data } = await authenticatedApiRequest<
     ApiResponse<LearningDashboardData>
   >("/api/v1/learning/me/dashboard", {
+    query: { includeChapters: "true" },
     signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
   });
   const seen = new Set<string>();

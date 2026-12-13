@@ -7,11 +7,14 @@ import type { AdminRoleRequestData } from "@/features/users/types";
 export type LearningDashboard = LearningDashboardData;
 
 export const dashboardServer = {
-  async student() {
+  async student(includeChapters = false) {
     return (
       await serverApiRequest<ApiResponse<LearningDashboard>>(
         "/api/v1/learning/me/dashboard",
-        { signal: AbortSignal.timeout(20_000) },
+        {
+          query: includeChapters ? { includeChapters: "true" } : undefined,
+          signal: AbortSignal.timeout(20_000),
+        },
       )
     ).data;
   },

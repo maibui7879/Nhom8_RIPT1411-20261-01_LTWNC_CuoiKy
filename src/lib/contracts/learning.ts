@@ -108,6 +108,7 @@ export interface LearningDashboardCourse extends CourseProgressData {
   title: string;
   lastActivityAt: string;
   nextStep: LearningNextStep | null;
+  chapterAccess?: CourseChapterAccessData;
 }
 
 export interface LearningRecentQuiz {

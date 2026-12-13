@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { requireUser } from "@/lib/require-user";
 import { paths } from "@/route/paths";
 import {
+  loadProgress,
   PersonalProgress,
   ProgressHeading,
 } from "@/features/learning/dashboard/progress/progress-page";
@@ -9,6 +10,8 @@ import {
 export const metadata = { title: "Tiến độ học tập" };
 
 async function ProgressContent() {
+  // PersonalProgress handles the cached result or error after session checks.
+  void loadProgress().catch(() => {});
   const user = await requireUser(paths.progress, [
     "STUDENT",
     "INSTRUCTOR",
