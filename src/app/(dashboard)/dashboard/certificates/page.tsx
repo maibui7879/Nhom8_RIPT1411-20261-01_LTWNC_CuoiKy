@@ -15,20 +15,23 @@ async function CertificatesContent({
     courseId?: string | string[];
   }>;
 }) {
-  const user = await requireUser("/dashboard/certificates", [
-    "STUDENT",
-    "INSTRUCTOR",
-    "ADMIN",
+  const [user, page, params] = await Promise.all([
+    requireUser("/dashboard/certificates", ["STUDENT", "INSTRUCTOR", "ADMIN"]),
+    learningServer
+      .getMyCertificates(1, 20, AbortSignal.timeout(2000))
+      .catch((error: unknown) => {
+        unstable_rethrow(error);
+        return undefined;
+      }),
+    searchParams,
   ]);
-  // Keep client-side loading as fallback if the server prefetch stalls.
-  const initialPage = await learningServer
-    .getMyCertificates(1, 20, AbortSignal.timeout(2000))
-    .then((data) => checkedCertificates(user.id, data, 1, 20))
-    .catch((error: unknown) => {
-      unstable_rethrow(error);
-      return undefined;
-    });
-  const params = await searchParams;
+  // Reject mismatched data before passing it to the client.
+  let initialPage;
+  try {
+    initialPage = page && checkedCertificates(user.id, page, 1, 20);
+  } catch {
+    initialPage = undefined;
+  }
   const uuid = (value: string | string[] | undefined) =>
     typeof value === "string" &&
     /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(value)
