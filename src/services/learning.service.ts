@@ -20,16 +20,36 @@ export const learningService = {
     return unwrapApiResponse(learningApi.getCourseProgress(courseId, signal));
   },
 
-  async getLessonProgress(lessonId: string) {
-    return unwrapApiResponse(learningApi.getLessonProgress(lessonId));
+  async getLessonProgress(
+    lessonId: string,
+    courseId?: string,
+    contentVersion?: number,
+  ) {
+    return unwrapApiResponse(
+      learningApi.getLessonProgress(lessonId, courseId, contentVersion),
+    );
   },
 
-  async completeLesson(lessonId: string, input: CompleteLessonRequest) {
-    return unwrapApiResponse(learningApi.completeLesson(lessonId, input));
+  async completeLesson(
+    lessonId: string,
+    input: CompleteLessonRequest,
+    signal?: AbortSignal,
+    courseId?: string,
+  ) {
+    return unwrapApiResponse(
+      learningApi.completeLesson(lessonId, input, signal, courseId),
+    );
   },
 
-  async completeItem(itemId: string, input: CompleteItemRequest) {
-    return unwrapApiResponse(learningApi.completeItem(itemId, input));
+  async completeItem(
+    itemId: string,
+    input: CompleteItemRequest,
+    signal?: AbortSignal,
+    courseId?: string,
+  ) {
+    return unwrapApiResponse(
+      learningApi.completeItem(itemId, input, signal, courseId),
+    );
   },
 
   async getResume(courseId: string) {
@@ -40,8 +60,12 @@ export const learningService = {
     return unwrapApiResponse(learningApi.getChapterAccess(courseId));
   },
 
-  async saveResume(courseId: string, input: SaveResumeRequest) {
-    return unwrapApiResponse(learningApi.saveResume(courseId, input));
+  async saveResume(
+    courseId: string,
+    input: SaveResumeRequest,
+    signal?: AbortSignal,
+  ) {
+    return unwrapApiResponse(learningApi.saveResume(courseId, input, signal));
   },
 
   async getRecommendations(query?: PageQuery, signal?: AbortSignal) {

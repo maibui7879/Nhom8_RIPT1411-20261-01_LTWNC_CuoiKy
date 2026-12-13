@@ -31,9 +31,14 @@ export const learningServer = {
     >(`/api/v1/learning/courses/${encodeURIComponent(courseId)}/resume`);
     return response.data;
   },
-  async getLessonProgress(lessonId: string): Promise<LessonProgressData> {
+  async getLessonProgress(
+    lessonId: string,
+    courseId?: string,
+    contentVersion?: number,
+  ): Promise<LessonProgressData> {
     const response = await serverApiRequest<ApiResponse<LessonProgressData>>(
       `/api/v1/learning/lessons/${encodeURIComponent(lessonId)}/progress`,
+      { ...(courseId ? { query: { courseId, contentVersion } } : {}) },
     );
     return response.data;
   },

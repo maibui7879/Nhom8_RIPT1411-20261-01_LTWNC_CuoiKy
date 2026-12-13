@@ -195,10 +195,15 @@ export function CoursePlayer({
     if (!readyLessonId || contentVersion == null) return;
     let active = true;
     void learningService
-      .completeLesson(readyLessonId, {
-        completed: true,
-        contentVersion,
-      })
+      .completeLesson(
+        readyLessonId,
+        {
+          completed: true,
+          contentVersion,
+        },
+        undefined,
+        courseId,
+      )
       .then(() => {
         if (active) router.refresh();
       })
@@ -213,7 +218,7 @@ export function CoursePlayer({
     return () => {
       active = false;
     };
-  }, [readyLessonId, contentVersion, router]);
+  }, [readyLessonId, contentVersion, router, courseId]);
   function openCompletionDialog(contentVersion: number) {
     const key = `lms:course-completed:${courseId}:${contentVersion}`;
     try {
@@ -275,8 +280,15 @@ export function CoursePlayer({
         completed: true as const,
         contentVersion: progress.contentVersion,
       };
-      if (lesson) await learningService.completeLesson(item.lessonId, body);
-      else await learningService.completeItem(item.id, body);
+      if (lesson)
+        await learningService.completeLesson(
+          item.lessonId,
+          body,
+          undefined,
+          courseId,
+        );
+      else
+        await learningService.completeItem(item.id, body, undefined, courseId);
       router.refresh();
     } catch (cause) {
       setError(

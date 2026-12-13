@@ -85,7 +85,11 @@ async function LearningPage({
     entries.find((entry) => canOpen(entry.chapter.id));
   const selected = active && canOpen(active.chapter.id) ? active : undefined;
   const lessonProgress = selected
-    ? await learningServer.getLessonProgress(selected.lesson.id)
+    ? await learningServer.getLessonProgress(
+        selected.lesson.id,
+        courseId,
+        progress.contentVersion,
+      )
     : null;
   const tree = outline.chapters.map((chapter) => ({
     id: chapter.id,

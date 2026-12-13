@@ -50,24 +50,52 @@ export const learningApi = {
     );
   },
 
-  getLessonProgress(lessonId: string) {
+  getLessonProgress(
+    lessonId: string,
+    courseId?: string,
+    contentVersion?: number,
+  ) {
     return authenticatedApiRequest<ApiResponse<LessonProgressData>>(
       `/api/v1/learning/lessons/${encodeURIComponent(lessonId)}/progress`,
-      {},
+      { ...(courseId ? { query: { courseId, contentVersion } } : {}) },
     );
   },
 
-  completeLesson(lessonId: string, input: CompleteLessonRequest) {
+  completeLesson(
+    lessonId: string,
+    input: CompleteLessonRequest,
+    signal?: AbortSignal,
+    courseId?: string,
+  ) {
     return authenticatedApiRequest<ApiResponse<LessonProgressData>>(
       `/api/v1/learning/lessons/${encodeURIComponent(lessonId)}/completion`,
-      { body: input, method: "PUT" },
+      {
+        body: input,
+        method: "PUT",
+        signal,
+        ...(courseId
+          ? { query: { courseId, contentVersion: input.contentVersion } }
+          : {}),
+      },
     );
   },
 
-  completeItem(itemId: string, input: CompleteItemRequest) {
+  completeItem(
+    itemId: string,
+    input: CompleteItemRequest,
+    signal?: AbortSignal,
+    courseId?: string,
+  ) {
     return authenticatedApiRequest<ApiResponse<ItemProgressData>>(
       `/api/v1/learning/items/${encodeURIComponent(itemId)}/completion`,
-      { body: input, method: "PUT" },
+      {
+        body: input,
+        method: "PUT",
+        signal,
+        ...(courseId
+          ? { query: { courseId, contentVersion: input.contentVersion } }
+          : {}),
+      },
     );
   },
 
@@ -78,10 +106,10 @@ export const learningApi = {
     );
   },
 
-  saveResume(courseId: string, input: SaveResumeRequest) {
+  saveResume(courseId: string, input: SaveResumeRequest, signal?: AbortSignal) {
     return authenticatedApiRequest<ApiResponse<LearningResumeData>>(
       `/api/v1/learning/courses/${encodeURIComponent(courseId)}/resume`,
-      { body: input, method: "PUT" },
+      { body: input, method: "PUT", signal },
     );
   },
 
