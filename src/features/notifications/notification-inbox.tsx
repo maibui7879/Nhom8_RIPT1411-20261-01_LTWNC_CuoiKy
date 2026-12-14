@@ -183,7 +183,13 @@ function notificationIcon(type: Notification["type"]) {
   return BookOpen;
 }
 
-export function NotificationInbox({ role }: { role: UserRole }) {
+export function NotificationInbox({
+  role,
+  initial,
+}: {
+  role: UserRole;
+  initial?: { data: PageData<Notification>; count: number } | null;
+}) {
   const router = useRouter();
   const { confirm } = useAlertModal();
   const activeViewRole = useAuthStore((state) => state.activeViewRole);
@@ -191,9 +197,11 @@ export function NotificationInbox({ role }: { role: UserRole }) {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
-  const [data, setData] = useState<PageData<Notification> | null>(null);
-  const [count, setCount] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<PageData<Notification> | null>(
+    initial?.data ?? null,
+  );
+  const [count, setCount] = useState<number | null>(initial?.count ?? null);
+  const [loading, setLoading] = useState(!initial);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const lock = useRef(false);
@@ -202,6 +210,7 @@ export function NotificationInbox({ role }: { role: UserRole }) {
   const trigger = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
+    if (!loading) return;
     const controller = new AbortController();
     void Promise.all([
       notificationsApi.list({ page, limit: 15, unreadOnly }, controller.signal),
@@ -216,16 +225,15 @@ export function NotificationInbox({ role }: { role: UserRole }) {
         setData(response.data);
         setCount(unread?.data.count ?? null);
         setError(null);
+        setLoading(false);
       })
       .catch(() => {
-        if (!controller.signal.aborted)
-          setError("Không thể tải thông báo. Vui lòng thử lại.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (controller.signal.aborted) return;
+        setError("Không thể tải thông báo. Vui lòng thử lại.");
+        setLoading(false);
       });
     return () => controller.abort();
-  }, [page, unreadOnly, reload]);
+  }, [loading, page, unreadOnly, reload]);
 
   function refresh() {
     setLoading(true);
@@ -375,6 +383,7 @@ export function NotificationInbox({ role }: { role: UserRole }) {
                         </span>
                         <time dateTime={item.createdAt}>
                           {new Date(item.createdAt).toLocaleString("vi-VN", {
+                            timeZone: "Asia/Ho_Chi_Minh",
                             day: "2-digit",
                             month: "2-digit",
                             year: "numeric",
@@ -431,7 +440,9 @@ export function NotificationInbox({ role }: { role: UserRole }) {
         <DetailDialog
           id={dialogId}
           title={selected.title}
-          subtitle={new Date(selected.createdAt).toLocaleString("vi-VN")}
+          subtitle={new Date(selected.createdAt).toLocaleString("vi-VN", {
+            timeZone: "Asia/Ho_Chi_Minh",
+          })}
           dialogClassName="notification-detail"
           onClose={() => {
             setSelected(null);
