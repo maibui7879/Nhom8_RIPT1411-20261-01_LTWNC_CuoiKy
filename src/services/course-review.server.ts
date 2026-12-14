@@ -7,7 +7,6 @@ import type {
   CourseData,
   CourseCompletionPolicy,
   CourseOutlineData,
-  CourseReviewData,
   CourseRevisionData,
   CourseRevisionChangesPreview,
   MyCourseReviewData,
@@ -122,17 +121,6 @@ export const courseReviewServer = {
     return (
       await serverApiRequest<ApiResponse<CourseOutlineData>>(
         `/api/v1/course-revisions/${encodeURIComponent(revisionId)}/outline`,
-      )
-    ).data;
-  },
-  async listHistory(
-    courseId: string,
-    query: PageQuery,
-  ): Promise<PageData<CourseReviewData>> {
-    return (
-      await serverApiRequest<ApiResponse<PageData<CourseReviewData>>>(
-        `/api/v1/courses/${encodeURIComponent(courseId)}/reviews`,
-        { query },
       )
     ).data;
   },

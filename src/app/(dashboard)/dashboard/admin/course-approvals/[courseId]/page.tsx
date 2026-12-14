@@ -49,7 +49,7 @@ async function Detail({ params, searchParams }: Props) {
       unstable_rethrow(error);
       return null;
     });
-  const [, result, history, revisions] = await Promise.all([
+  const [, result, revisions] = await Promise.all([
     session,
     Promise.all([
       outlineRequest,
@@ -76,9 +76,6 @@ async function Detail({ params, searchParams }: Props) {
           return "missing" as const;
         return null;
       }),
-    courseReviewServer
-      .listHistory(courseId, { page: 1, limit: 10 })
-      .catch(() => null),
     courseReviewServer
       .listRevisions(courseId, { page: revisionPage, limit: 10 })
       .catch(() => null),
@@ -224,47 +221,7 @@ async function Detail({ params, searchParams }: Props) {
                 <AdminReviewOutline outline={outline} />
               </>
             }
-            history={
-              <section id="review-history" className="admin-review-history">
-                <h2>Lịch sử duyệt khóa học</h2>
-                {history ? (
-                  history.items.length ? (
-                    <>
-                      <ol>
-                        {history.items.map((entry) => (
-                          <li key={entry.id}>
-                            <strong>
-                              {entry.decision === "APPROVE"
-                                ? "Đã duyệt"
-                                : "Đã từ chối"}
-                            </strong>
-                            <time dateTime={entry.reviewedAt}>
-                              {new Intl.DateTimeFormat("vi-VN", {
-                                dateStyle: "medium",
-                                timeStyle: "short",
-                              }).format(new Date(entry.reviewedAt))}
-                            </time>
-                            {entry.rejectionReason && (
-                              <p>{entry.rejectionReason}</p>
-                            )}
-                          </li>
-                        ))}
-                      </ol>
-                      {history.total > history.limit && (
-                        <p>
-                          Hiển thị {history.items.length}/{history.total} lần
-                          xét duyệt gần nhất.
-                        </p>
-                      )}
-                    </>
-                  ) : (
-                    <p>Chưa có lần xét duyệt trước.</p>
-                  )
-                ) : (
-                  <p role="status">Không tải được lịch sử xét duyệt.</p>
-                )}
-              </section>
-            }
+            courseId={courseId}
           />
         </div>
         <aside className="admin-review-detail-side">
