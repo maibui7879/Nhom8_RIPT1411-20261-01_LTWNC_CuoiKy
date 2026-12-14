@@ -96,6 +96,58 @@ afterEach(() => {
   });
 });
 
+it("uses the server page once and fetches fresh data after filtering and reloading", async () => {
+  const user = userEvent.setup();
+  render(
+    <AlertModalProvider>
+      <NotificationInbox
+        role="ADMIN"
+        initial={{
+          data: { items: [notification], page: 1, limit: 15, total: 22 },
+          count: 0,
+        }}
+      />
+    </AlertModalProvider>,
+  );
+  expect(screen.getByText("0 chưa đọc")).toBeTruthy();
+  expect(notificationsApi.list).not.toHaveBeenCalled();
+  expect(notificationsApi.getUnreadCount).not.toHaveBeenCalled();
+  for (const name of ["Chưa đọc", "Tất cả", "Tải lại"]) {
+    await user.click(screen.getByRole("button", { name }));
+    await waitFor(() =>
+      expect(notificationsApi.list).toHaveBeenLastCalledWith(
+        { page: 1, limit: 15, unreadOnly: name === "Chưa đọc" },
+        expect.any(AbortSignal),
+      ),
+    );
+  }
+  expect(notificationsApi.list).toHaveBeenCalledTimes(3);
+});
+
+it("returns to a fresh first page if the last page becomes empty", async () => {
+  const user = userEvent.setup();
+  vi.mocked(notificationsApi.list).mockResolvedValueOnce({
+    data: { items: [], page: 2, limit: 15, total: 15 },
+    meta: { requestId: "empty-page" },
+  });
+  render(
+    <AlertModalProvider>
+      <NotificationInbox
+        role="ADMIN"
+        initial={{
+          data: { items: [notification], page: 1, limit: 15, total: 16 },
+          count: 0,
+        }}
+      />
+    </AlertModalProvider>,
+  );
+  await user.click(screen.getByRole("button", { name: "Trang sau" }));
+  expect(await screen.findByText("1 thông báo")).toBeTruthy();
+  expect(
+    vi.mocked(notificationsApi.list).mock.calls.map(([q]) => q?.page),
+  ).toEqual([2, 1]);
+});
+
 describe("NotificationInbox role transitions", () => {
   async function openReviewNotification(
     user: ReturnType<typeof userEvent.setup>,
