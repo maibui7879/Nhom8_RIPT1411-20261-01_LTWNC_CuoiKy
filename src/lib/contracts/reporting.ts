@@ -5,6 +5,7 @@ export type CourseProgressSummary = Omit<
   "userId" | "enrollmentId"
 >;
 export interface LearnerProgressSummary {
+  displayName?: string | null;
   userId: Uuid;
   progress: CourseProgressSummary;
 }

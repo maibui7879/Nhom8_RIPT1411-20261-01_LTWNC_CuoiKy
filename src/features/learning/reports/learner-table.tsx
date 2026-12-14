@@ -62,7 +62,11 @@ export function LearnerTable({
         reportSignal(signal),
       ),
   });
-  const ids = learners.data?.items.map((row) => row.userId) ?? [];
+  // Only legacy responses omit displayName. Null means no public name is available.
+  const ids =
+    learners.data?.items
+      .filter((row) => row.displayName === undefined)
+      .map((row) => row.userId) ?? [];
   const client = useQueryClient();
   const profileKey = ["learning-reports", viewerId, courseId, "profiles", ids];
   const profiles = useQuery({
@@ -248,77 +252,80 @@ export function LearnerTable({
                   </tr>
                 </thead>
                 <tbody role="rowgroup">
-                  {learners.data.items.map(({ userId, progress }) => {
-                    const name =
-                      profiles.data?.[userId]?.displayName ||
-                      `Học viên ${shortId(userId)}`;
-                    return (
-                      <tr role="row" key={userId}>
-                        <th
-                          role="rowheader"
-                          scope="row"
-                          className="responsive-data-full"
-                        >
-                          <span>{name}</span>
-                        </th>
-                        <td role="cell" className="responsive-data-full">
-                          <span
-                            aria-hidden="true"
-                            className="responsive-data-label"
+                  {learners.data.items.map(
+                    ({ userId, progress, displayName }) => {
+                      const name =
+                        (displayName === undefined
+                          ? profiles.data?.[userId]?.displayName
+                          : displayName) || `Học viên ${shortId(userId)}`;
+                      return (
+                        <tr role="row" key={userId}>
+                          <th
+                            role="rowheader"
+                            scope="row"
+                            className="responsive-data-full"
                           >
-                            Tiến độ theo bài
-                          </span>
-                          <div className="learning-reports-progress-label">
-                            <span>
-                              {progress.completedRequiredLessons}/
-                              {progress.totalRequiredLessons} bài
+                            <span>{name}</span>
+                          </th>
+                          <td role="cell" className="responsive-data-full">
+                            <span
+                              aria-hidden="true"
+                              className="responsive-data-label"
+                            >
+                              Tiến độ theo bài
                             </span>
-                            <strong>
-                              {reportPercent(progress.lessonProgressPercent)}
-                            </strong>
-                          </div>
-                          <progress
-                            value={progress.lessonProgressPercent}
-                            max={100}
-                            aria-label={`Tiến độ ${name}`}
-                          />
-                        </td>
-                        <td role="cell">
-                          <span
-                            aria-hidden="true"
-                            className="responsive-data-label"
-                          >
-                            Trạng thái khóa
-                          </span>
-                          <span
-                            className="learning-reports-status"
-                            data-status={progress.status}
-                          >
-                            {learningStatusLabels[progress.status]}
-                          </span>
-                        </td>
-                        <td role="cell">
-                          <span
-                            aria-hidden="true"
-                            className="responsive-data-label"
-                          >
-                            Phiên bản
-                          </span>
-                          v{progress.contentVersion}
-                        </td>
-                        <td role="cell" className="responsive-data-actions">
-                          <button
-                            type="button"
-                            className="learning-reports-text-button"
-                            onClick={() => setSelected({ id: userId, name })}
-                            aria-label={`Xem chi tiết ${name}`}
-                          >
-                            Xem chi tiết
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                            <div className="learning-reports-progress-label">
+                              <span>
+                                {progress.completedRequiredLessons}/
+                                {progress.totalRequiredLessons} bài
+                              </span>
+                              <strong>
+                                {reportPercent(progress.lessonProgressPercent)}
+                              </strong>
+                            </div>
+                            <progress
+                              value={progress.lessonProgressPercent}
+                              max={100}
+                              aria-label={`Tiến độ ${name}`}
+                            />
+                          </td>
+                          <td role="cell">
+                            <span
+                              aria-hidden="true"
+                              className="responsive-data-label"
+                            >
+                              Trạng thái khóa
+                            </span>
+                            <span
+                              className="learning-reports-status"
+                              data-status={progress.status}
+                            >
+                              {learningStatusLabels[progress.status]}
+                            </span>
+                          </td>
+                          <td role="cell">
+                            <span
+                              aria-hidden="true"
+                              className="responsive-data-label"
+                            >
+                              Phiên bản
+                            </span>
+                            v{progress.contentVersion}
+                          </td>
+                          <td role="cell" className="responsive-data-actions">
+                            <button
+                              type="button"
+                              className="learning-reports-text-button"
+                              onClick={() => setSelected({ id: userId, name })}
+                              aria-label={`Xem chi tiết ${name}`}
+                            >
+                              Xem chi tiết
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    },
+                  )}
                 </tbody>
               </table>
             </div>

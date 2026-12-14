@@ -222,6 +222,26 @@ it("INS custom dates stay collapsed until opened; reversed dates do not reach th
   );
   expect(screen.getByLabelText("Từ ngày (UTC)")).not.toBeVisible();
 });
+it("INS-03 renders roster names without individual profile calls even for an unavailable name", async () => {
+  vi.mocked(learningService.getInstructorLearners).mockImplementation(
+    async (id) => ({
+      page: 1,
+      limit: 20,
+      total: 105,
+      items: Array.from({ length: 20 }, (_, i) => ({
+        ...learner(1),
+        userId: String(i),
+        displayName: i === 0 ? null : "Tên thử " + i,
+        progress: { ...learner(1).progress, courseId: id },
+      })),
+    }),
+  );
+  await mount();
+  expect(await screen.findByText("Tên thử 19")).toBeVisible();
+  expect(screen.getByText("Học viên 0")).toBeVisible();
+  expect(reportsApi.profiles).not.toHaveBeenCalled();
+});
+
 it("INS-03 reuses complete fresh profiles on refresh while refetching progress", async () => {
   vi.mocked(reportsApi.profiles).mockImplementation(
     async (ids) =>
