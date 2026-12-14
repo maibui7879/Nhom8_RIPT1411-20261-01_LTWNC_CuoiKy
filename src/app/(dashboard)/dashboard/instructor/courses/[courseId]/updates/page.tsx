@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound, unstable_rethrow } from "next/navigation";
 import Loading from "@/app/loading";
 import {
-  findOwnedCourse,
+  getInstructorCourse,
   listOwnedRevisions,
 } from "@/services/course-authoring.server";
+import { ApiClientError } from "@/lib/api-client";
 import { requireUser } from "@/lib/require-user";
 import { instructorStatuses } from "@/features/courses/instructor-query";
 import { paths } from "@/route/paths";
@@ -18,21 +19,34 @@ type Props = {
 };
 
 async function Updates({ params, searchParams }: Props) {
-  const { courseId } = await params;
+  const [{ courseId }, query] = await Promise.all([params, searchParams]);
+  if (!/^[0-9a-f-]{36}$/i.test(courseId)) notFound();
   const href = paths.courseUpdates(courseId);
-  const user = await requireUser(href, ["INSTRUCTOR"]);
-  const course = await findOwnedCourse(courseId, user);
-  if (!course) notFound();
-
-  const requested = Number((await searchParams).page ?? 1);
+  const requested = Number(query.page ?? 1);
   const page =
     Number.isSafeInteger(requested) && requested > 0 && requested <= 100000
       ? requested
       : 1;
-  const revisions = await listOwnedRevisions(courseId, page).catch((error) => {
-    unstable_rethrow(error);
-    return null;
+  const session = requireUser(href, ["INSTRUCTOR"]);
+  const [user, course, revisions] = await Promise.all([
+    session,
+    getInstructorCourse(courseId),
+    listOwnedRevisions(courseId, page).catch((error) => {
+      unstable_rethrow(error);
+      return null;
+    }),
+  ]).catch(async (error) => {
+    await session;
+    if (error instanceof ApiClientError && [403, 404].includes(error.status))
+      notFound();
+    throw error;
   });
+  if (
+    user.status === "INACTIVE" ||
+    course.id !== courseId ||
+    course.instructorId !== user.id
+  )
+    notFound();
   const date = new Intl.DateTimeFormat("vi-VN", {
     dateStyle: "medium",
     timeZone: "Asia/Ho_Chi_Minh",
