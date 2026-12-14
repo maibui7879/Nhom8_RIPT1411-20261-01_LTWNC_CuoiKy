@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { serverApiRequest } from "@/lib/server-api";
 import type { ApiResponse, Course, PageData } from "@/lib/types";
 
@@ -63,7 +64,8 @@ export const dashboardServer = {
       result.status === "fulfilled" ? result.value : null,
     );
   },
-  async admin() {
+  // Share the preload with AdminOverview only during this server render.
+  admin: cache(async () => {
     const results = await Promise.allSettled([
       serverApiRequest<ApiResponse<PageData<UserSummary>>>(
         "/api/v1/admin/users",
@@ -83,5 +85,5 @@ export const dashboardServer = {
     return results.map((result) =>
       result.status === "fulfilled" ? result.value : null,
     );
-  },
+  }),
 };
