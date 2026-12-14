@@ -49,7 +49,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       path !== "/dashboard/instructor/reports" &&
       path !== paths.newCourse &&
       path !== paths.newQuiz &&
-      path !== paths.becomeTeacher
+      path !== paths.becomeTeacher &&
+      path !== paths.instructorCourses
     )
       authService.restoreSession().catch(() => {
         if (active)
