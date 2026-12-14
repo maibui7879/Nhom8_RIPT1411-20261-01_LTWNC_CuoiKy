@@ -79,15 +79,6 @@ async function Detail({ params, searchParams }: Props) {
     courseReviewServer
       .listRevisions(courseId, { page: revisionPage, limit: 10 })
       .catch(() => null),
-    Promise.all([session, outlineRequest])
-      .then(([, outline]) => {
-        if (
-          outline.courseId === courseId &&
-          (!search.revisionId || outline.revisionId === search.revisionId)
-        )
-          courseReviewServer.preloadQuizzes(outline);
-      })
-      .catch(unstable_rethrow),
   ]);
   if (result === "missing") notFound();
   if (!result)

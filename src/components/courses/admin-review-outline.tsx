@@ -1,5 +1,4 @@
-import { ChevronDown, ClipboardCheck, FileText, Video } from "lucide-react";
-import { Suspense } from "react";
+import { ChevronDown, FileText, Video } from "lucide-react";
 import type { CourseOutlineData } from "@/lib/contracts/course";
 import { CourseContent, safeMediaUrl } from "./course-content";
 import { AdminReviewQuiz } from "./admin-review-quiz";
@@ -50,117 +49,98 @@ export function AdminReviewOutline({
               {!lesson.items.length && <p>Chưa có nội dung.</p>}
               {lesson.items.map((item) => (
                 <div key={item.id} className="admin-review-item">
-                  <details className="admin-review-preview">
-                    <summary
-                      className="admin-review-item-trigger"
-                      id={`review-content-${item.id}`}
-                    >
-                      {item.type === "VIDEO" ? (
-                        <Video size={16} aria-hidden="true" />
-                      ) : item.type === "READING" ? (
-                        <FileText size={16} aria-hidden="true" />
-                      ) : (
-                        <ClipboardCheck size={16} aria-hidden="true" />
-                      )}
-                      <span>{item.title}</span>
-                      <small>
-                        {item.type === "VIDEO"
-                          ? "Video"
-                          : item.type === "READING"
-                            ? "Bài đọc"
-                            : "Quiz"}
-                        {item.required ? " · Bắt buộc" : " · Tùy chọn"}
-                      </small>
-                      <ChevronDown
-                        className="admin-review-chevron"
-                        size={15}
-                        aria-hidden="true"
-                      />
-                    </summary>
-                    <div className="admin-review-item-body">
-                      {item.type === "READING" && (
-                        <CourseContent
-                          body={item.body}
-                          format={item.bodyFormat ?? "PLAIN_TEXT"}
+                  {item.type === "QUIZ" ? (
+                    <AdminReviewQuiz
+                      courseId={outline.courseId}
+                      quizId={item.quizId}
+                      assessmentVersion={item.assessmentVersion}
+                      title={item.title}
+                      summaryId={`review-content-${item.id}`}
+                      label={
+                        item.required ? "Quiz · Bắt buộc" : "Quiz · Tùy chọn"
+                      }
+                    />
+                  ) : (
+                    <details className="admin-review-preview">
+                      <summary
+                        className="admin-review-item-trigger"
+                        id={`review-content-${item.id}`}
+                      >
+                        {item.type === "VIDEO" ? (
+                          <Video size={16} aria-hidden="true" />
+                        ) : (
+                          <FileText size={16} aria-hidden="true" />
+                        )}
+                        <span>{item.title}</span>
+                        <small>
+                          {item.type === "VIDEO" ? "Video" : "Bài đọc"}
+                          {item.required ? " · Bắt buộc" : " · Tùy chọn"}
+                        </small>
+                        <ChevronDown
+                          className="admin-review-chevron"
+                          size={15}
+                          aria-hidden="true"
                         />
-                      )}
-                      {item.type === "VIDEO" && (
-                        <>
-                          {safeMediaUrl(item.videoUrl) ? (
-                            <video
-                              src={safeMediaUrl(item.videoUrl)}
-                              controls
-                              preload="none"
-                              playsInline
-                              aria-label={item.title}
-                            />
-                          ) : (
-                            <p>Đường dẫn video không hợp lệ.</p>
-                          )}
-                          <p>
-                            Thời lượng: {Math.floor(item.durationSeconds / 60)}{" "}
-                            phút {item.durationSeconds % 60} giây
-                          </p>
-                          {!!item.attachments?.length && (
-                            <ul>
-                              {item.attachments.map(
-                                (attachment, attachmentIndex) => (
-                                  <li key={attachmentIndex}>
-                                    <a
-                                      href={safeMediaUrl(attachment.fileUrl)}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                    >
-                                      {attachment.fileName}
-                                    </a>
-                                  </li>
-                                ),
-                              )}
-                            </ul>
-                          )}
-                        </>
-                      )}
-                      {item.type === "QUIZ" && (
-                        <Suspense
-                          fallback={<p role="status">Đang tải Quiz…</p>}
-                        >
-                          <AdminReviewQuiz
-                            courseId={outline.courseId}
-                            quizId={item.quizId}
-                            assessmentVersion={item.assessmentVersion}
+                      </summary>
+                      <div className="admin-review-item-body">
+                        {item.type === "READING" && (
+                          <CourseContent
+                            body={item.body}
+                            format={item.bodyFormat ?? "PLAIN_TEXT"}
                           />
-                        </Suspense>
-                      )}
-                    </div>
-                  </details>
+                        )}
+                        {item.type === "VIDEO" && (
+                          <>
+                            {safeMediaUrl(item.videoUrl) ? (
+                              <video
+                                src={safeMediaUrl(item.videoUrl)}
+                                controls
+                                preload="none"
+                                playsInline
+                                aria-label={item.title}
+                              />
+                            ) : (
+                              <p>Đường dẫn video không hợp lệ.</p>
+                            )}
+                            <p>
+                              Thời lượng:{" "}
+                              {Math.floor(item.durationSeconds / 60)} phút{" "}
+                              {item.durationSeconds % 60} giây
+                            </p>
+                            {!!item.attachments?.length && (
+                              <ul>
+                                {item.attachments.map(
+                                  (attachment, attachmentIndex) => (
+                                    <li key={attachmentIndex}>
+                                      <a
+                                        href={safeMediaUrl(attachment.fileUrl)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                      >
+                                        {attachment.fileName}
+                                      </a>
+                                    </li>
+                                  ),
+                                )}
+                              </ul>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </details>
+                  )}
                 </div>
               ))}
             </div>
           ))}
           {chapter.endSectionQuiz && (
-            <details className="admin-review-preview">
-              <summary className="admin-review-item-trigger">
-                <ClipboardCheck size={16} aria-hidden="true" />
-                <span>Quiz tổng kết chương</span>
-                <small>
-                  Điểm đạt {chapter.endSectionQuiz.passingScorePercent}%
-                </small>
-                <ChevronDown
-                  className="admin-review-chevron"
-                  size={15}
-                  aria-hidden="true"
-                />
-              </summary>
-              <div className="admin-review-item-body">
-                <Suspense fallback={<p role="status">Đang tải Quiz…</p>}>
-                  <AdminReviewQuiz
-                    courseId={outline.courseId}
-                    quizId={chapter.endSectionQuiz.quizId}
-                    assessmentVersion={chapter.endSectionQuiz.assessmentVersion}
-                  />
-                </Suspense>
-              </div>
-            </details>
+            <AdminReviewQuiz
+              courseId={outline.courseId}
+              quizId={chapter.endSectionQuiz.quizId}
+              assessmentVersion={chapter.endSectionQuiz.assessmentVersion}
+              title="Quiz tổng kết chương"
+              label={`Điểm đạt ${chapter.endSectionQuiz.passingScorePercent}%`}
+            />
           )}
         </details>
       ))}
