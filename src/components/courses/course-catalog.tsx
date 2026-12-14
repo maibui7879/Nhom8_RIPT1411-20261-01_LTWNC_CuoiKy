@@ -46,14 +46,33 @@ const loadCatalog = cache(async (params: CatalogSearchParams) => {
       sort: "createdAt",
       direction: "desc",
     };
-    const [loadedCourses, recommendationData] = await Promise.all([
-      courseService.listCourses(query),
-      courseService.listCourses(recommendationQuery),
+    // The unfiltered first page is the first six of the same eight newest courses.
+    const latest = courseService.listCourses(recommendationQuery);
+    const limit = query.limit ?? 6;
+    const shareFirstPage =
+      query.page === 1 &&
+      limit <= 8 &&
+      !query.search &&
+      !query.category &&
+      !query.level &&
+      (query.sort ?? "createdAt") === recommendationQuery.sort &&
+      (query.direction ?? "desc") === recommendationQuery.direction;
+    const [courses, recommendations] = await Promise.all([
+      shareFirstPage
+        ? latest.then((page) => ({
+            ...page,
+            limit,
+            items: page.items.slice(0, limit),
+          }))
+        : courseService.listCourses(query),
+      latest
+        .then((page) => page.items)
+        .catch((error) => {
+          if (error instanceof ApiClientError && error.status >= 500) return [];
+          throw error;
+        }),
     ]);
-    return {
-      courses: loadedCourses,
-      recommendations: recommendationData.items,
-    };
+    return { courses, recommendations };
   } catch (error) {
     if (!(error instanceof ApiClientError) || error.status < 500) throw error;
     return null;
