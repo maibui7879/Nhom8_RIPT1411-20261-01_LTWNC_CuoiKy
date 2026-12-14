@@ -31,6 +31,7 @@ it.each([
   "/dashboard/instructor/reports",
   "/dashboard/instructor/courses/new",
   "/dashboard/instructor/quizzes/new",
+  "/dashboard/become-teacher",
 ])("leaves initial restoration to the verified layout at %s", (path) => {
   window.history.replaceState({}, "", path);
   render(
