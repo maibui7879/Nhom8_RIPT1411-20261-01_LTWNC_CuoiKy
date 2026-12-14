@@ -7,7 +7,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { authService, clearClientSession } from "@/services/auth.service";
+import {
+  authService,
+  clearClientSession,
+  listenForSessionChanges,
+} from "@/services/auth.service";
 import { useAuthStore } from "@/store/auth-store";
 import { useRouter } from "next/navigation";
 import { safeReturnPath } from "@/lib/auth-path";
@@ -70,26 +74,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
     window.addEventListener("lms:unauthorized", expired);
-    const channel =
-      typeof BroadcastChannel === "undefined"
-        ? null
-        : new BroadcastChannel("lms-auth");
-    if (channel)
-      channel.onmessage = (event: MessageEvent) => {
-        if (event.data === "logout") {
-          clearClientSession();
-          setError(null);
-          router.refresh();
-          return;
-        }
-        authService.restoreSession().catch(() => {
-          if (active)
-            setError("Không thể kiểm tra phiên đăng nhập. Vui lòng thử lại.");
-        });
-      };
+    const unsubscribe = listenForSessionChanges((event) => {
+      if (event.data === "logout") {
+        clearClientSession();
+        setError(null);
+        router.refresh();
+        return;
+      }
+      authService.restoreSession().catch(() => {
+        if (active)
+          setError("Không thể kiểm tra phiên đăng nhập. Vui lòng thử lại.");
+      });
+    });
     return () => {
       active = false;
-      channel?.close();
+      unsubscribe?.();
       window.removeEventListener("lms:unauthorized", expired);
     };
   }, [router]);

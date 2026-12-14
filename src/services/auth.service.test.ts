@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { authApi } from "@/features/auth/api";
 import type { ClientSession } from "@/lib/types";
 import { useAuthStore } from "@/store/auth-store";
-import { authService } from "./auth.service";
+import { authService, listenForSessionChanges } from "./auth.service";
 
 vi.mock("@/features/auth/api", () => ({
   authApi: {
@@ -40,6 +40,28 @@ describe("authService", () => {
     ).resolves.toEqual(session);
 
     expect(useAuthStore.getState().session).toEqual(session);
+  });
+
+  it("notifies other tabs without restoring the session in the signing-in tab", async () => {
+    const local = vi.fn();
+    const unsubscribe = listenForSessionChanges(local);
+    const other = new BroadcastChannel("lms-auth");
+    const received = vi.fn();
+    other.onmessage = (event) => received(event.data);
+    try {
+      vi.mocked(authApi.login).mockResolvedValueOnce(session);
+      await authService.login({
+        email: session.user.email,
+        password: "example-password",
+      });
+      await vi.waitFor(() =>
+        expect(received).toHaveBeenCalledWith("session-changed"),
+      );
+      expect(local).not.toHaveBeenCalled();
+    } finally {
+      other.close();
+      unsubscribe?.();
+    }
   });
 
   it("clears the local session while surfacing a logout failure", async () => {

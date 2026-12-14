@@ -12,9 +12,28 @@ import type { ClientSession, LoginInput } from "@/lib/types";
 
 let generation = 0;
 let restoring: Promise<ClientSession | null> | null = null;
+let sessionChannel: BroadcastChannel | undefined;
+
+// BroadcastChannel excludes the sending object, not other channels in the same tab.
+export function listenForSessionChanges(
+  onMessage: (event: MessageEvent) => void,
+) {
+  if (typeof BroadcastChannel === "undefined") return;
+  const channel = new BroadcastChannel("lms-auth");
+  sessionChannel = channel;
+  channel.onmessage = onMessage;
+  return () => {
+    if (sessionChannel === channel) sessionChannel = undefined;
+    channel.close();
+  };
+}
 
 function notifyTabs(action = "session-changed") {
   if (typeof BroadcastChannel === "undefined") return;
+  if (sessionChannel && action === "session-changed") {
+    sessionChannel.postMessage(action);
+    return;
+  }
   const channel = new BroadcastChannel("lms-auth");
   channel.postMessage(action);
   channel.close();
