@@ -35,6 +35,7 @@ import {
 } from "@/route";
 import { authService } from "@/services/auth.service";
 import { usersApi } from "@/features/users/api";
+import { useVerifiedSession } from "@/components/auth/verified-session";
 import { useAuthStore } from "@/store/auth-store";
 import { toast } from "@/components/shared/toast";
 import { useAlertModal } from "@/components/modals/alert-modal";
@@ -284,12 +285,7 @@ export function MainLayout({
   learning?: boolean;
 }) {
   const router = useRouter();
-  useEffect(() => {
-    // Seed only a pending initial session, never a logout or a newer login.
-    const state = useAuthStore.getState();
-    if (initialUser && state.loading && !state.session)
-      state.setSession({ user: initialUser });
-  }, [initialUser]);
+  useVerifiedSession(initialUser);
   const storedSession = useAuthStore((state) => state.session);
   const loading = useAuthStore((state) => state.loading);
   const session =

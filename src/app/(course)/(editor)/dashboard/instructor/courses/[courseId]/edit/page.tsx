@@ -1,3 +1,4 @@
+import { VerifiedSession } from "@/components/auth/verified-session";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ApiClientError } from "@/lib/api-client";
@@ -85,12 +86,15 @@ async function Editor({
   )
     notFound();
   return (
-    <CourseEditor
-      key={`${initial.revision?.id ?? course.id}:${initial.revision?.status ?? course.status}`}
-      initial={initial}
-      initialSelection={initialSelectionFromQuery(search)}
-      initialQuizTab={search.quizTab}
-    />
+    <>
+      <VerifiedSession user={user} />
+      <CourseEditor
+        key={`${initial.revision?.id ?? course.id}:${initial.revision?.status ?? course.status}`}
+        initial={initial}
+        initialSelection={initialSelectionFromQuery(search)}
+        initialQuizTab={search.quizTab}
+      />
+    </>
   );
 }
 export default function Page(props: {

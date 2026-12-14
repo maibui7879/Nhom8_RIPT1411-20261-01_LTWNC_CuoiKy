@@ -45,17 +45,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
   useEffect(() => {
     let active = true;
-    // On a direct entry the protected Next layout supplies a verified user.
-    // Keep explicit refresh, cross-tab updates and unauthorized events active.
+    // Protected dashboard pages seed the store from requireUser on the server.
     const path = window.location.pathname;
-    if (
-      path !== paths.dashboard &&
-      path !== "/dashboard/instructor/reports" &&
-      path !== paths.newCourse &&
-      path !== paths.newQuiz &&
-      path !== paths.becomeTeacher &&
-      path !== paths.instructorCourses
-    )
+    const protectedDashboard =
+      (path === paths.dashboard || path.startsWith(paths.dashboard + "/")) &&
+      !isPublicDashboardPath(path);
+    if (!protectedDashboard)
       authService.restoreSession().catch(() => {
         if (active)
           setError("Không thể kiểm tra phiên đăng nhập. Vui lòng thử lại.");
@@ -64,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearClientSession();
       setError(null);
       if (
-        window.location.pathname.startsWith("/dashboard") &&
+        window.location.pathname.startsWith(paths.dashboard) &&
         !isPublicDashboardPath(window.location.pathname)
       ) {
         router.replace(

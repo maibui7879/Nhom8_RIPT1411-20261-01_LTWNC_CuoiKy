@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { VerifiedSession } from "./verified-session";
 import { AuthProvider, useAuth } from "./auth-provider";
 import { authRequest } from "@/lib/auth-client";
 import { ApiClientError } from "@/lib/api-client";
@@ -28,6 +29,10 @@ function Consumer() {
 }
 it.each([
   "/dashboard",
+  "/dashboard/admin/users",
+  "/dashboard/courses/c1/learn",
+  "/dashboard/instructor/courses/c1/edit",
+  "/dashboard/progress",
   "/dashboard/instructor/reports",
   "/dashboard/instructor/courses/new",
   "/dashboard/instructor/quizzes/new",
@@ -58,13 +63,14 @@ afterEach(() => {
 describe("AuthProvider", () => {
   it("redirects an expired session on course details to login with a return path", async () => {
     window.history.replaceState({}, "", "/dashboard/courses/c1?tab=info");
-    vi.mocked(authRequest).mockResolvedValueOnce(identity);
     render(
       <AuthProvider>
+        <VerifiedSession user={identity.user} />
         <Consumer />
       </AuthProvider>,
     );
     await screen.findByText(identity.user.email);
+    expect(authRequest).not.toHaveBeenCalled();
     window.dispatchEvent(new Event("lms:unauthorized"));
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith(

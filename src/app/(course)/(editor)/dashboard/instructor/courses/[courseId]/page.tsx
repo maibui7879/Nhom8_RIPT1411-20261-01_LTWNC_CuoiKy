@@ -1,3 +1,4 @@
+import { VerifiedSession } from "@/components/auth/verified-session";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Loading from "@/app/loading";
@@ -55,29 +56,32 @@ async function Management({
     : entries[0];
   if (itemId && !selected) notFound();
   return (
-    <CoursePlayer
-      key={`${course.id}:${selected?.item.id ?? "empty"}`}
-      courseId={course.id}
-      courseInstructorId={course.instructorId}
-      title={course.title}
-      chapters={outline.chapters.map((chapter) => ({
-        id: chapter.id,
-        title: chapter.title,
-        locked: false,
-        completed: false,
-        lessons: chapter.lessons.map((lesson) => ({
-          id: lesson.id,
-          title: lesson.title,
-          items: lesson.items,
-        })),
-      }))}
-      selected={selected ?? null}
-      progress={null}
-      lessonProgress={null}
-      resume={null}
-      locked={false}
-      instructor
-    />
+    <>
+      <VerifiedSession user={user} />
+      <CoursePlayer
+        key={`${course.id}:${selected?.item.id ?? "empty"}`}
+        courseId={course.id}
+        courseInstructorId={course.instructorId}
+        title={course.title}
+        chapters={outline.chapters.map((chapter) => ({
+          id: chapter.id,
+          title: chapter.title,
+          locked: false,
+          completed: false,
+          lessons: chapter.lessons.map((lesson) => ({
+            id: lesson.id,
+            title: lesson.title,
+            items: lesson.items,
+          })),
+        }))}
+        selected={selected ?? null}
+        progress={null}
+        lessonProgress={null}
+        resume={null}
+        locked={false}
+        instructor
+      />
+    </>
   );
 }
 
