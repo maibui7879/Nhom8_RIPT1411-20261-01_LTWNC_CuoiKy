@@ -11,7 +11,7 @@ import { authService, clearClientSession } from "@/services/auth.service";
 import { useAuthStore } from "@/store/auth-store";
 import { useRouter } from "next/navigation";
 import { safeReturnPath } from "@/lib/auth-path";
-import { isPublicDashboardPath } from "@/route/paths";
+import { isPublicDashboardPath, paths } from "@/route/paths";
 import type { AuthUser } from "@/lib/types";
 
 interface AuthContextValue {
@@ -44,7 +44,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // On a direct entry the protected Next layout supplies a verified user.
     // Keep explicit refresh, cross-tab updates and unauthorized events active.
     const path = window.location.pathname;
-    if (path !== "/dashboard" && path !== "/dashboard/instructor/reports")
+    if (
+      path !== paths.dashboard &&
+      path !== "/dashboard/instructor/reports" &&
+      path !== paths.newCourse
+    )
       authService.restoreSession().catch(() => {
         if (active)
           setError("Không thể kiểm tra phiên đăng nhập. Vui lòng thử lại.");
