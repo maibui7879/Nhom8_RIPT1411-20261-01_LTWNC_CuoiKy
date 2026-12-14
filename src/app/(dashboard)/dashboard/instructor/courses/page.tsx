@@ -1,6 +1,7 @@
 import { InstructorCourseFilters } from "@/components/courses/instructor-course-filters";
 import { Suspense } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import {
   Plus,
   BookOpen,
@@ -33,13 +34,16 @@ async function CourseList({
 }: {
   searchParams: Promise<CatalogSearchParams>;
 }) {
-  await requireUser(paths.instructorCourses, ["INSTRUCTOR"]);
   const params = await searchParams;
   const query = instructorQuery(params);
-  let result: Awaited<ReturnType<typeof loadInstructorCourses>>;
-  try {
-    result = await loadInstructorCourses(query);
-  } catch {
+  const [, data] = await Promise.all([
+    requireUser(paths.instructorCourses, ["INSTRUCTOR"]),
+    loadInstructorCourses(query).catch((error) => {
+      unstable_rethrow(error);
+      return null;
+    }),
+  ]);
+  if (!data) {
     return (
       <div className="course-management">
         <header className="course-management-heading">
@@ -56,8 +60,7 @@ async function CourseList({
       </div>
     );
   }
-  const data = result;
-  const { counts, courseCount } = result;
+  const { counts, courseCount } = data;
   const pages = Math.max(1, Math.ceil(data.total / data.limit));
   const filtered = !!(query.search || query.status);
   const outOfRange = !data.items.length && data.total > 0;
@@ -249,7 +252,13 @@ async function CourseList({
                     {!revision && (
                       <InstructorCourseActions
                         key={`${course.id}-${course.version}`}
-                        course={course}
+                        course={{
+                          id: course.id,
+                          title: course.title,
+                          status: course.status,
+                          moderationStatus: course.moderationStatus,
+                          version: course.version,
+                        }}
                       />
                     )}
                   </div>

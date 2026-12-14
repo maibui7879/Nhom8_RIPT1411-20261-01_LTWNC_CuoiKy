@@ -32,7 +32,14 @@ export function InstructorListRefresh() {
   );
 }
 
-export function InstructorCourseActions({ course }: { course: Course }) {
+export function InstructorCourseActions({
+  course,
+}: {
+  course: Pick<
+    Course,
+    "id" | "title" | "status" | "moderationStatus" | "version"
+  >;
+}) {
   const { confirm, alert } = useAlertModal();
   const router = useRouter();
   const lock = useRef(false);
