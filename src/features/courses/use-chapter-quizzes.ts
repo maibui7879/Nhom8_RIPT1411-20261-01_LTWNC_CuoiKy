@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ChapterOutline } from "@/lib/contracts/course";
+import type { EditorQuiz } from "./authoring-types";
 import type { QuizData } from "@/lib/contracts/quiz";
 import { quizApi } from "@/features/quiz/api";
 
@@ -16,6 +17,7 @@ type QuizEntry = { quiz?: QuizSummary; error?: string };
 export function useChapterQuizzes(
   courseId: string,
   chapters: ChapterOutline[],
+  quizzes?: EditorQuiz[],
 ) {
   const [snapshot, setSnapshot] = useState<{
     courseId: string;
@@ -62,9 +64,16 @@ export function useChapterQuizzes(
           ]),
         ).values(),
       ];
+      const byId = new Map((retry ? [] : quizzes)?.map((q) => [q.id, q]));
       const results = await Promise.allSettled(
         references.map(async (reference) => {
-          const { data } = await quizApi.get(reference.quizId);
+          const cached = byId.get(reference.quizId);
+          const data =
+            cached?.assessmentVersion === reference.assessmentVersion &&
+            cached.placement === reference.placement &&
+            cached.courseId === courseId
+              ? cached
+              : (await quizApi.get(reference.quizId)).data;
           // A revision can inherit a published Quiz from an older chapter ID.
           // The current outline reference is authoritative in that case.
           if (
@@ -99,7 +108,7 @@ export function useChapterQuizzes(
     return () => {
       cancelled = true;
     };
-  }, [courseId, chapters, retry]);
+  }, [courseId, chapters, retry, quizzes]);
 
   return {
     entries: snapshot.courseId === courseId ? snapshot.entries : {},

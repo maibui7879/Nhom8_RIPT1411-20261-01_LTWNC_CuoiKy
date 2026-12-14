@@ -2,10 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ApiClientError } from "@/lib/api-client";
 import { requireUser } from "@/lib/require-user";
-import {
-  findOwnedCourse,
-  loadCourseAuthoring,
-} from "@/services/course-authoring.server";
+import { preloadEditor } from "@/services/course-authoring.server";
 import { paths } from "@/route/paths";
 import { CourseEditor } from "@/components/courses/course-editor";
 import Loading from "@/app/loading";
@@ -67,18 +64,26 @@ async function Editor({
   const search = await searchParams;
   const revisionId = search.revisionId;
   if (revisionId && !/^[0-9a-f-]{36}$/i.test(revisionId)) notFound();
-  const user = await requireUser(paths.editCourse(courseId, revisionId), [
+  if (!/^[0-9a-f-]{36}$/i.test(courseId)) notFound();
+  const session = requireUser(paths.editCourse(courseId, revisionId), [
     "INSTRUCTOR",
   ]);
-  const course = await findOwnedCourse(courseId, user);
-  if (!course) notFound();
-  const initial = await loadCourseAuthoring(course, revisionId).catch(
-    (error) => {
-      if (error instanceof ApiClientError && [403, 404].includes(error.status))
-        notFound();
-      throw error;
-    },
-  );
+  const [user, initial] = await Promise.all([
+    session,
+    preloadEditor(courseId, revisionId),
+  ]).catch(async (error) => {
+    await session;
+    if (error instanceof ApiClientError && [403, 404].includes(error.status))
+      notFound();
+    throw error;
+  });
+  const { course } = initial;
+  if (
+    user.status === "INACTIVE" ||
+    course.id !== courseId ||
+    course.instructorId !== user.id
+  )
+    notFound();
   return (
     <CourseEditor
       key={`${initial.revision?.id ?? course.id}:${initial.revision?.status ?? course.status}`}

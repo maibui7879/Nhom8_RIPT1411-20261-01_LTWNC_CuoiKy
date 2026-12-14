@@ -132,11 +132,11 @@ export function CourseEditor({
     }
     if (focusQuizQuestions) params.set("quizTab", "questions");
     else params.delete("quizTab");
-    const query = params.toString();
-    router.replace(`${window.location.pathname}${query ? `?${query}` : ""}`, {
-      scroll: false,
-    });
-  }, [focusQuizQuestions, router, selection]);
+    // Selection is already local. A router navigation would reload the entire outline.
+    const search = "?" + params.toString();
+    if (window.location.search !== search)
+      window.history.replaceState(null, "", search + window.location.hash);
+  }, [focusQuizQuestions, selection]);
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (dirty || quizDirty || uploading) {
@@ -522,6 +522,7 @@ export function CourseEditor({
         }}
         sidebar={
           <CourseCurriculumTree
+            quizzes={data.quizzes}
             chapters={chapters}
             courseId={course.id}
             selection={selection}

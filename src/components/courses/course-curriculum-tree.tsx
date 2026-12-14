@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import type { ChapterOutline } from "@/features/courses/learning-types";
 import type { ContentOrderTarget } from "@/features/courses/authoring-api";
+import type { EditorQuiz } from "@/features/courses/authoring-types";
 import { useChapterQuizzes } from "@/features/courses/use-chapter-quizzes";
 
 export type CurriculumSelection =
@@ -132,6 +133,7 @@ function Tools({
 export function CourseCurriculumTree({
   chapters,
   courseId,
+  quizzes,
   selection,
   disabled,
   navigationBusy,
@@ -142,6 +144,7 @@ export function CourseCurriculumTree({
 }: {
   chapters: ChapterOutline[];
   courseId: string;
+  quizzes?: EditorQuiz[];
   selection: CurriculumSelection;
   disabled: boolean;
   navigationBusy: boolean;
@@ -212,7 +215,7 @@ export function CourseCurriculumTree({
     };
   }
   const curriculumId = useId();
-  const chapterQuizzes = useChapterQuizzes(courseId, chapters);
+  const chapterQuizzes = useChapterQuizzes(courseId, chapters, quizzes);
   const inCurriculum = !["course", "completion", "review"].includes(
     selection.type,
   );

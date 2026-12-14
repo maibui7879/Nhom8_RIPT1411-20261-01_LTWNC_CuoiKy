@@ -3,6 +3,7 @@ import { serverApiRequest } from "@/lib/server-api";
 import { ApiClientError } from "@/lib/api-client";
 import type {
   AuthoringData,
+  EditorQuiz,
   CourseRevision,
 } from "@/features/courses/authoring-types";
 import type { CourseOutline } from "@/features/courses/learning-types";
@@ -82,4 +83,28 @@ export async function loadCourseAuthoring(
       : `/api/v1/courses/${encodeURIComponent(course.id)}/outline`,
   );
   return { course, outline, revision };
+}
+
+// The gateway enforces instructor access on both requests. Keep the legacy
+// outline loader for older Course deployments and post-save refreshes.
+export async function preloadEditor(
+  courseId: string,
+  revisionId?: string,
+): Promise<AuthoringData> {
+  const [response, quizzes] = await Promise.all([
+    serverApiRequest<ApiResponse<AuthoringData | Course>>(
+      "/api/v1/instructor/courses/" + courseId,
+      { query: { editor: true, revisionId } },
+    ),
+    serverApiRequest<ApiResponse<PageData<EditorQuiz>>>(
+      "/api/v1/quizzes/mine",
+      { query: { editor: true, courseId, page: 1, limit: 20 } },
+    )
+      .then((r) => r.data.items)
+      .catch(() => undefined),
+  ]);
+  const data = response.data;
+  const initial =
+    "outline" in data ? data : await loadCourseAuthoring(data, revisionId);
+  return { ...initial, quizzes };
 }
