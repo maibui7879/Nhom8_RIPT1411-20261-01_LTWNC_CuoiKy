@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/require-user";
 import { ApiClientError } from "@/lib/api-client";
@@ -30,28 +30,63 @@ const statuses = {
 async function Detail({ params, searchParams }: Props) {
   const { courseId } = await params;
   const search = await searchParams;
-  await requireUser(paths.reviewCourse(courseId, search.revisionId), ["ADMIN"]);
   if (
     !z.uuid().safeParse(courseId).success ||
     (search.revisionId && !z.uuid().safeParse(search.revisionId).success)
   )
     notFound();
-  const result = await (async () => {
-    const [course, revision] = await Promise.all([
+  const parsed = Number(search.revisionPage);
+  const revisionPage = Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
+  const session = requireUser(paths.reviewCourse(courseId, search.revisionId), [
+    "ADMIN",
+  ]);
+  const outlineRequest = search.revisionId
+    ? courseReviewServer.getRevisionOutline(search.revisionId)
+    : courseReviewServer.getOutline(courseId);
+  const [, result, history, revisions] = await Promise.all([
+    session,
+    Promise.all([
+      outlineRequest,
       courseReviewServer.getCourse(courseId),
       search.revisionId
         ? courseReviewServer.getRevision(search.revisionId)
         : null,
-    ]);
-    if (revision && revision.courseId !== courseId) return null;
-    const outline = revision
-      ? await courseReviewServer.getRevisionOutline(revision.id)
-      : await courseReviewServer.getOutline(courseId);
-    return { course, revision, outline };
-  })().catch((error) => {
-    if (error instanceof ApiClientError && error.status === 404) notFound();
-    return null;
-  });
+    ])
+      .then(([outline, course, revision]) => {
+        if (
+          course.id !== courseId ||
+          outline.courseId !== courseId ||
+          (search.revisionId &&
+            (revision?.id !== search.revisionId ||
+              revision.courseId !== courseId ||
+              outline.revisionId !== revision.id))
+        )
+          return null;
+        return { course, revision, outline };
+      })
+      .catch((error) => {
+        unstable_rethrow(error);
+        if (error instanceof ApiClientError && error.status === 404)
+          return "missing" as const;
+        return null;
+      }),
+    courseReviewServer
+      .listHistory(courseId, { page: 1, limit: 10 })
+      .catch(() => null),
+    courseReviewServer
+      .listRevisions(courseId, { page: revisionPage, limit: 10 })
+      .catch(() => null),
+    Promise.all([session, outlineRequest])
+      .then(([, outline]) => {
+        if (
+          outline.courseId === courseId &&
+          (!search.revisionId || outline.revisionId === search.revisionId)
+        )
+          courseReviewServer.preloadQuizzes(outline);
+      })
+      .catch(unstable_rethrow),
+  ]);
+  if (result === "missing") notFound();
   if (!result)
     return (
       <div className="dashboard-page admin-review-page">
@@ -66,16 +101,6 @@ async function Detail({ params, searchParams }: Props) {
       </div>
     );
   const { course, revision, outline } = result;
-  const parsed = Number(search.revisionPage);
-  const revisionPage = Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
-  const [history, revisions] = await Promise.all([
-    courseReviewServer
-      .listHistory(courseId, { page: 1, limit: 10 })
-      .catch(() => null),
-    courseReviewServer
-      .listRevisions(courseId, { page: revisionPage, limit: 10 })
-      .catch(() => null),
-  ]);
   const revisionHref = (page: number) =>
     `${paths.reviewCourse(courseId, revision?.id)}${revision ? "&" : "?"}revisionPage=${page}`;
   return (
