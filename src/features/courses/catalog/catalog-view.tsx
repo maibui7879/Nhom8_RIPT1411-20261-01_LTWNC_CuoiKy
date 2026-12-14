@@ -11,12 +11,14 @@ import {
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  UserRound,
 } from "lucide-react";
 import { CourseCover } from "@/components/courses/course-cover";
 import { CourseInstructor } from "@/components/courses/course-instructor";
 import { categorySuggestions } from "@/components/courses/course-field-options";
 import { Dropdown } from "@/components/shared/dropdown";
 import { paths } from "@/route/paths";
+import { useAuthStore } from "@/store/auth-store";
 import { catalogPageHref, getCatalogQuery } from "../catalog-query";
 import { CatalogSearch } from "./catalog-search";
 import type { Course, CourseQuery, PageData } from "@/lib/types";
@@ -156,7 +158,9 @@ export function CatalogView({
     : 0;
   const end = Math.min(courses.total, start + courses.items.length - 1);
   const dashboardGrid = basePath === paths.dashboard;
-  const cardGrid = dashboardGrid || basePath === paths.publicCourses;
+  const publicCatalog = basePath === paths.publicCourses;
+  const guest = useAuthStore((state) => publicCatalog && !state.session);
+  const cardGrid = dashboardGrid || publicCatalog;
   return (
     <section
       id="catalog"
@@ -532,10 +536,24 @@ export function CatalogView({
                         )}
                       </div>
                       <div className="course-card-footer">
-                        {cardGrid && (
-                          <CourseInstructor
-                            instructorId={course.instructorId}
-                          />
+                        {guest ? (
+                          <Link
+                            className="course-instructor-link"
+                            href={`${paths.login}?next=${encodeURIComponent(paths.userProfile(course.instructorId))}`}
+                            prefetch={false}
+                            aria-label={`Đăng nhập để xem giảng viên khóa ${course.title}`}
+                          >
+                            <UserRound size={16} aria-hidden="true" />
+                            <span className="course-instructor-copy">
+                              <span>Xem giảng viên</span>
+                            </span>
+                          </Link>
+                        ) : (
+                          cardGrid && (
+                            <CourseInstructor
+                              instructorId={course.instructorId}
+                            />
+                          )
                         )}
                         <Link
                           className="catalog-course-link"

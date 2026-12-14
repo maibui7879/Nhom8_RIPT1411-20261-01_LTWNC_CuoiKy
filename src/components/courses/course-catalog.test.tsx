@@ -16,6 +16,25 @@ const course: Course = {
   createdAt: "2026-01-01",
   updatedAt: "2026-01-01",
 };
+it("keeps the public course accessible and routes guests to login for the instructor profile", () => {
+  render(
+    <CatalogView
+      courses={{ items: [course], total: 1, page: 1, limit: 6 }}
+      query={{}}
+      basePath="/courses"
+      courseHref={(id) => `/courses/${id}`}
+    />,
+  );
+  expect(
+    screen.getByRole("link", { name: /Đăng nhập để xem giảng viên/ }),
+  ).toHaveAttribute("href", "/login?next=%2Fdashboard%2Fusers%2Fi1");
+  expect(screen.getByRole("link", { name: /Xem chi tiết/ })).toHaveAttribute(
+    "href",
+    "/courses/c1",
+  );
+  expect(screen.queryByText(/Đang tải thông tin/)).not.toBeInTheDocument();
+});
+
 it("renders real data without invented ratings, price or duration", () => {
   render(
     <CatalogView
