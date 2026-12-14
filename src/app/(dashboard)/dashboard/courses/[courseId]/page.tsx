@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
@@ -12,6 +12,9 @@ import {
   ListChecks,
   UsersRound,
 } from "lucide-react";
+import { serverApiRequest } from "@/lib/server-api";
+import type { ApiResponse } from "@/lib/types";
+import type { PublicUserProfile } from "@/lib/contracts/identity";
 import { courseService } from "@/services/course.service";
 import { learningServer } from "@/services/learning.server";
 import { ApiClientError } from "@/lib/api-client";
@@ -28,8 +31,32 @@ import Loading from "@/app/loading";
 export const metadata = { title: "Thông tin khóa học" };
 async function Overview({ params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = await params;
-  const user = await requireUser(paths.course(courseId));
-  const course = await courseService.getCourse(courseId).catch((error) => {
+  const session = requireUser(paths.course(courseId));
+  const details = courseService.getCourse(courseId).then(async (course) => {
+    // A missing profile must not block access to the course. The client can retry.
+    const profile = await serverApiRequest<ApiResponse<PublicUserProfile>>(
+      "/api/v1/users/" + encodeURIComponent(course.instructorId) + "/profile",
+      { signal: AbortSignal.timeout(1500) },
+    )
+      .then((r) => r.data)
+      .catch((error) => {
+        unstable_rethrow(error);
+        return undefined;
+      });
+    return { course, profile };
+  });
+  const curriculum = learningServer
+    .getCourseOutlineSummary(courseId)
+    .catch((error) => {
+      if (error instanceof ApiClientError && error.status === 403) return null;
+      throw error;
+    });
+  const [user, { course, profile }, outline] = await Promise.all([
+    session,
+    details,
+    curriculum,
+  ]).catch(async (error) => {
+    await session;
     if (error instanceof ApiClientError && error.status === 404) notFound();
     throw error;
   });
@@ -46,12 +73,6 @@ async function Overview({ params }: { params: Promise<{ courseId: string }> }) {
             throw error;
           })
       : false;
-  const outline = await learningServer
-    .getCourseOutline(courseId)
-    .catch((error) => {
-      if (error instanceof ApiClientError && error.status === 403) return null;
-      throw error;
-    });
   const lessons = outline?.chapters.flatMap((chapter) => chapter.lessons) ?? [];
   const language = course.language
     ? ((
@@ -212,7 +233,10 @@ async function Overview({ params }: { params: Promise<{ courseId: string }> }) {
             )}
             <h1>{course.title}</h1>
             {course.subtitle && <p>{course.subtitle}</p>}
-            <CourseInstructor instructorId={course.instructorId} />
+            <CourseInstructor
+              instructorId={course.instructorId}
+              initialProfile={profile}
+            />
             <div className="course-detail-meta">
               {language && (
                 <span>

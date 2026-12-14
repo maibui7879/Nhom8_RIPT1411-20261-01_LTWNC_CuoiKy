@@ -2,7 +2,11 @@ import "server-only";
 import type { CoursePlayerData } from "@/features/courses/learning-types";
 import { serverApiRequest } from "@/lib/server-api";
 import type { ApiResponse, PageData } from "@/lib/types";
-import type { CourseOutlineData } from "@/lib/contracts/course";
+import type {
+  CourseOutlineData,
+  ChapterOutline,
+  LessonOutline,
+} from "@/lib/contracts/course";
 import type {
   CertificateData,
   CourseProgressData,
@@ -57,6 +61,17 @@ export const learningServer = {
       { ...(courseId ? { query: { courseId, contentVersion } } : {}) },
     );
     return response.data;
+  },
+  async getCourseOutlineSummary(courseId: string) {
+    type ChapterSummary = Pick<ChapterOutline, "id" | "title"> & {
+      lessons: Pick<LessonOutline, "id" | "title">[];
+    };
+    const { data } = await serverApiRequest<
+      ApiResponse<{ chapters: ChapterSummary[] }>
+    >(`/api/v1/courses/${encodeURIComponent(courseId)}/outline`, {
+      query: { summary: true },
+    });
+    return data;
   },
   async getCourseOutline(courseId: string): Promise<CourseOutlineData> {
     const response = await serverApiRequest<ApiResponse<CourseOutlineData>>(

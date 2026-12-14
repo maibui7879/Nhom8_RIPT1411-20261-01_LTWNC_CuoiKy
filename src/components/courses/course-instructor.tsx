@@ -22,13 +22,22 @@ function loadProfile(id: string) {
   return request;
 }
 
-export function CourseInstructor({ instructorId }: { instructorId: string }) {
+export function CourseInstructor({
+  instructorId,
+  initialProfile,
+}: {
+  instructorId: string;
+  initialProfile?: PublicUserProfile;
+}) {
+  const initial =
+    initialProfile?.id === instructorId ? initialProfile : undefined;
   const [result, setResult] = useState<{
     id: string;
     profile: PublicUserProfile | null;
   } | null>(null);
   const [failedImage, setFailedImage] = useState<string | null>(null);
   useEffect(() => {
+    if (initial) return;
     let cancelled = false;
     loadProfile(instructorId)
       .then((profile) => {
@@ -40,8 +49,9 @@ export function CourseInstructor({ instructorId }: { instructorId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [instructorId]);
-  const profile = result?.id === instructorId ? result.profile : null;
+  }, [instructorId, initial]);
+  const profile =
+    initial ?? (result?.id === instructorId ? result.profile : null);
   const name =
     profile?.displayName?.trim() ||
     [profile?.lastName, profile?.firstName].filter(Boolean).join(" ");
