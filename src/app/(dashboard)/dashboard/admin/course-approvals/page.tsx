@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { ClipboardCheck, ArrowRight } from "lucide-react";
 import { requireUser } from "@/lib/require-user";
 import { courseReviewServer } from "@/services/course-review.server";
@@ -18,16 +19,21 @@ async function Queue({
 }: {
   searchParams: Promise<{ page?: string; view?: string }>;
 }) {
-  await requireUser(paths.courseApprovals, ["ADMIN"]);
   const search = await searchParams;
+  const session = requireUser(paths.courseApprovals, ["ADMIN"]);
   const parsed = Number(search.page);
   const page = Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
   if (search.view === "approved" || search.view === "rejected") {
+    await session;
     return <AdminReviewPersonalHistory view={search.view} page={page} />;
   }
-  const data = await courseReviewServer
-    .listQueue({ page, limit: 12 })
-    .catch(() => null);
+  const [, data] = await Promise.all([
+    session,
+    courseReviewServer.listQueue({ page, limit: 12 }).catch((error) => {
+      unstable_rethrow(error);
+      return null;
+    }),
+  ]);
   return (
     <div className="dashboard-page admin-review-page">
       <header className="admin-review-heading">
