@@ -43,6 +43,12 @@ async function Detail({ params, searchParams }: Props) {
   const outlineRequest = search.revisionId
     ? courseReviewServer.getRevisionOutline(search.revisionId)
     : courseReviewServer.getOutline(courseId);
+  const policyRequest = courseReviewServer
+    .getCompletionPolicy(courseId, search.revisionId)
+    .catch((error) => {
+      unstable_rethrow(error);
+      return null;
+    });
   const [, result, history, revisions] = await Promise.all([
     session,
     Promise.all([
@@ -212,7 +218,7 @@ async function Detail({ params, searchParams }: Props) {
                 >
                   <AdminReviewCompletionPolicy
                     outline={outline}
-                    revisionId={revision?.id}
+                    policyRequest={policyRequest}
                   />
                 </Suspense>
                 <AdminReviewOutline outline={outline} />

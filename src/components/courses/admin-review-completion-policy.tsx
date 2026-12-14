@@ -1,23 +1,17 @@
-import { unstable_rethrow } from "next/navigation";
 import type {
+  CourseCompletionPolicy,
   CourseOutlineData,
   RequiredAssessment,
 } from "@/lib/contracts/course";
-import { courseReviewServer } from "@/services/course-review.server";
 
 export async function AdminReviewCompletionPolicy({
   outline,
-  revisionId,
+  policyRequest,
 }: {
   outline: CourseOutlineData;
-  revisionId?: string;
+  policyRequest: Promise<CourseCompletionPolicy | null>;
 }) {
-  const policy = await courseReviewServer
-    .getCompletionPolicy(outline.courseId, revisionId)
-    .catch((error) => {
-      unstable_rethrow(error);
-      return null;
-    });
+  const policy = await policyRequest;
   const quizTitles = new Map<string, string>();
   const chapterTitles = new Map<string, string>();
   for (const chapter of outline.chapters) {
