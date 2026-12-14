@@ -161,6 +161,7 @@ export function CatalogView({
   const publicCatalog = basePath === paths.publicCourses;
   const guest = useAuthStore((state) => publicCatalog && !state.session);
   const cardGrid = dashboardGrid || publicCatalog;
+  const prefetch = publicCatalog ? false : undefined;
   return (
     <section
       id="catalog"
@@ -461,6 +462,7 @@ export function CatalogView({
                     <article className="catalog-card">
                       <Link
                         className="course-card-cover-link"
+                        prefetch={prefetch}
                         href={courseHref(course.id)}
                         aria-label={`${course.title} - Xem khóa học`}
                       >
@@ -478,7 +480,10 @@ export function CatalogView({
                       </Link>
                       <div className="catalog-course-copy">
                         <h3>
-                          <Link href={courseHref(course.id)}>
+                          <Link
+                            href={courseHref(course.id)}
+                            prefetch={prefetch}
+                          >
                             {course.title}
                           </Link>
                         </h3>
@@ -557,6 +562,7 @@ export function CatalogView({
                         )}
                         <Link
                           className="catalog-course-link"
+                          prefetch={prefetch}
                           href={courseHref(course.id)}
                         >
                           Xem chi tiết{" "}
