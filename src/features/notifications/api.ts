@@ -4,8 +4,6 @@ import type { ApiResponse, PageData, PageQuery } from "@/lib/types";
 import type { NotificationType } from "@/lib/contracts/notification-event";
 export type { NotificationType } from "@/lib/contracts/notification-event";
 
-export const notificationReadEvent = "lms:notification-read";
-
 export interface Notification {
   id: string;
   courseId: string | null;

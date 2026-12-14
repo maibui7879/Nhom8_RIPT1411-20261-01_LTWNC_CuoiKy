@@ -6,6 +6,8 @@ import type { Notification } from "./api";
 import { notificationsApi } from "./api";
 import { paths } from "@/route/paths";
 import { useAuthStore } from "@/store/auth-store";
+import { NotificationBell } from "./notification-bell";
+import { UnreadCountProvider } from "./unread-count";
 import { NotificationInbox } from "./notification-inbox";
 
 const { push, refresh } = vi.hoisted(() => ({
@@ -18,7 +20,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("./api", () => ({
-  notificationReadEvent: "lms:notification-read",
   notificationsApi: {
     list: vi.fn(),
     getUnreadCount: vi.fn(),
@@ -50,8 +51,18 @@ const notification: Notification = {
   readAt: "2026-12-10T00:00:00.000Z",
 };
 
-function renderInbox() {
+function renderInboxPage(content: React.ReactNode) {
+  window.history.replaceState(null, "", paths.notifications);
   return render(
+    <UnreadCountProvider>
+      <NotificationBell />
+      {content}
+    </UnreadCountProvider>,
+  );
+}
+
+function renderInbox() {
+  return renderInboxPage(
     <AlertModalProvider>
       <NotificationInbox role="ADMIN" />
     </AlertModalProvider>,
@@ -89,6 +100,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, "", "/");
   useAuthStore.setState({
     session: null,
     loading: false,
@@ -98,18 +110,21 @@ afterEach(() => {
 
 it("uses the server page once and fetches fresh data after filtering and reloading", async () => {
   const user = userEvent.setup();
-  render(
+  renderInboxPage(
     <AlertModalProvider>
       <NotificationInbox
         role="ADMIN"
         initial={{
           data: { items: [notification], page: 1, limit: 15, total: 22 },
-          count: 0,
+          count: 2,
         }}
       />
     </AlertModalProvider>,
   );
-  expect(screen.getByText("0 chưa đọc")).toBeTruthy();
+  expect(screen.getByText("2 chưa đọc")).toBeTruthy();
+  expect(
+    screen.getByRole("link", { name: "Thông báo, có thông báo chưa đọc" }),
+  ).toBeTruthy();
   expect(notificationsApi.list).not.toHaveBeenCalled();
   expect(notificationsApi.getUnreadCount).not.toHaveBeenCalled();
   for (const name of ["Chưa đọc", "Tất cả", "Tải lại"]) {
@@ -122,6 +137,49 @@ it("uses the server page once and fetches fresh data after filtering and reloadi
     );
   }
   expect(notificationsApi.list).toHaveBeenCalledTimes(3);
+  expect(notificationsApi.getUnreadCount).toHaveBeenCalledTimes(3);
+  expect(screen.getByRole("link", { name: "Thông báo" })).toBeTruthy();
+});
+
+it("shares the client fallback and clears the bell after reading the last item", async () => {
+  const user = userEvent.setup();
+  vi.mocked(notificationsApi.list).mockResolvedValueOnce({
+    data: {
+      items: [{ ...notification, readAt: null }],
+      page: 1,
+      limit: 15,
+      total: 1,
+    },
+    meta: { requestId: "list" },
+  });
+  vi.mocked(notificationsApi.getUnreadCount).mockResolvedValueOnce({
+    data: { count: 1 },
+    meta: { requestId: "count" },
+  });
+  vi.mocked(notificationsApi.markAsRead).mockResolvedValueOnce({
+    data: notification,
+    meta: { requestId: "read" },
+  });
+  renderInbox();
+  await screen.findByText("1 chưa đọc");
+  expect(
+    screen.getByRole("link", { name: /có thông báo chưa đọc/ }),
+  ).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: /Xem thông báo:/ }));
+  await screen.findByText("0 chưa đọc");
+  expect(document.querySelector(".shell-notification-dot")).toBeNull();
+  expect(notificationsApi.getUnreadCount).toHaveBeenCalledTimes(1);
+});
+
+it("still loads the bell outside the inbox", async () => {
+  render(
+    <UnreadCountProvider>
+      <NotificationBell />
+    </UnreadCountProvider>,
+  );
+  await waitFor(() =>
+    expect(notificationsApi.getUnreadCount).toHaveBeenCalledTimes(1),
+  );
 });
 
 it("returns to a fresh first page if the last page becomes empty", async () => {
@@ -130,7 +188,7 @@ it("returns to a fresh first page if the last page becomes empty", async () => {
     data: { items: [], page: 2, limit: 15, total: 15 },
     meta: { requestId: "empty-page" },
   });
-  render(
+  renderInboxPage(
     <AlertModalProvider>
       <NotificationInbox
         role="ADMIN"

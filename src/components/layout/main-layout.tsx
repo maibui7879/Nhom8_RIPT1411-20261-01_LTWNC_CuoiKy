@@ -39,6 +39,7 @@ import { useVerifiedSession } from "@/components/auth/verified-session";
 import { useAuthStore } from "@/store/auth-store";
 import { toast } from "@/components/shared/toast";
 import { useAlertModal } from "@/components/modals/alert-modal";
+import { UnreadCountProvider } from "@/features/notifications/unread-count";
 import { NotificationBell } from "@/features/notifications/notification-bell";
 import { UserAvatar } from "./user-avatar";
 
@@ -490,7 +491,7 @@ export function MainLayout({
 
   const Content = learning ? "div" : "main";
 
-  return (
+  const shell = (
     <div
       className={`dashboard-shell ${learning ? "learning-layout" : collapsed ? "sidebar-collapsed" : ""}`}
     >
@@ -634,7 +635,7 @@ export function MainLayout({
               </div>
             </details>
             <>
-              <NotificationBell key={session.user.id} />
+              <NotificationBell />
               <span className="shell-header-divider" />
               <AccountMenu
                 user={session.user}
@@ -652,5 +653,8 @@ export function MainLayout({
         </Content>
       </div>
     </div>
+  );
+  return (
+    <UnreadCountProvider key={session.user.id}>{shell}</UnreadCountProvider>
   );
 }

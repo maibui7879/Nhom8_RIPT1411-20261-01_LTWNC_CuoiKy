@@ -17,13 +17,10 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import {
-  notificationReadEvent,
-  notificationsApi,
-  type Notification,
-} from "./api";
+import { notificationsApi, type Notification } from "./api";
 import type { ApiResponse, Course, PageData, UserRole } from "@/lib/types";
 import { authenticatedApiRequest, ApiClientError } from "@/lib/api-client";
+import { useUnreadCount } from "./unread-count";
 import { paths } from "@/route/paths";
 import { toast } from "@/components/shared/toast";
 import { DetailDialog } from "@/components/modals/detail-modal";
@@ -200,7 +197,11 @@ export function NotificationInbox({
   const [data, setData] = useState<PageData<Notification> | null>(
     initial?.data ?? null,
   );
-  const [count, setCount] = useState<number | null>(initial?.count ?? null);
+  const [sharedCount, setCount] = useUnreadCount();
+  const count = sharedCount ?? initial?.count ?? null;
+  useEffect(() => {
+    if (initial) setCount(initial.count);
+  }, [initial, setCount]);
   const [loading, setLoading] = useState(!initial);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
@@ -223,7 +224,7 @@ export function NotificationInbox({
           return;
         }
         setData(response.data);
-        setCount(unread?.data.count ?? null);
+        if (unread) setCount(unread.data.count);
         setError(null);
         setLoading(false);
       })
@@ -233,7 +234,7 @@ export function NotificationInbox({
         setLoading(false);
       });
     return () => controller.abort();
-  }, [loading, page, unreadOnly, reload]);
+  }, [loading, page, unreadOnly, reload, setCount]);
 
   function refresh() {
     setLoading(true);
@@ -246,7 +247,6 @@ export function NotificationInbox({
     setPending(item.id);
     try {
       const { data: updated } = await notificationsApi.markAsRead(item.id);
-      window.dispatchEvent(new Event(notificationReadEvent));
       setData((previous) =>
         previous
           ? {

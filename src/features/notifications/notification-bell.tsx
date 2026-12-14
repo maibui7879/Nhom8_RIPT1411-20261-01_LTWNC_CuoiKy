@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { Bell } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { paths } from "@/route/paths";
-import { notificationReadEvent, notificationsApi } from "./api";
+import { useUnreadCount } from "./unread-count";
+import { notificationsApi } from "./api";
 
 export function NotificationBell() {
-  const [hasUnread, setHasUnread] = useState(false);
+  const [count, setCount] = useUnreadCount();
+  const hasUnread = (count ?? 0) > 0;
 
   useEffect(() => {
     let request: AbortController | undefined;
@@ -18,7 +20,7 @@ export function NotificationBell() {
       request = controller;
       void notificationsApi.getUnreadCount(controller.signal).then(
         ({ data }) => {
-          if (!controller.signal.aborted) setHasUnread(data.count > 0);
+          if (!controller.signal.aborted) setCount(data.count);
         },
         () => {
           // Keep the last confirmed state through transient request failures.
@@ -26,17 +28,16 @@ export function NotificationBell() {
       );
     }
 
-    refresh();
+    // The inbox supplies the initial count from SSR or its client retry.
+    if (window.location.pathname !== paths.notifications) refresh();
     const timer = window.setInterval(refresh, 30_000);
     document.addEventListener("visibilitychange", refresh);
-    window.addEventListener(notificationReadEvent, refresh);
     return () => {
       request?.abort();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
-      window.removeEventListener(notificationReadEvent, refresh);
     };
-  }, []);
+  }, [setCount]);
 
   return (
     <Link
