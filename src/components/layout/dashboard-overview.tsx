@@ -73,10 +73,8 @@ export function DashboardShortcuts({ role }: { role: UserRole }) {
 }
 
 async function InstructorOverview() {
-  const [data, counts] = await Promise.all([
-    dashboardServer.instructor(),
-    dashboardServer.instructorCounts(),
-  ]);
+  const data = await dashboardServer.instructor();
+  const { counts } = data;
   return (
     <>
       <section className="overview-stat-grid" aria-label="Tổng quan giảng dạy">

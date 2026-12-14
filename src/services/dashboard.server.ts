@@ -6,6 +6,7 @@ import type { LearningDashboardData } from "@/lib/contracts/learning";
 import type { UserSummary } from "@/lib/contracts/identity";
 import type { AdminRoleRequestData } from "@/features/users/types";
 export type LearningDashboard = LearningDashboardData;
+const instructorStatuses = ["PUBLISHED", "IN_REVIEW", "DRAFT"] as const;
 
 export const dashboardServer = {
   async student(includeChapters = false) {
@@ -35,16 +36,23 @@ export const dashboardServer = {
     }
   },
   async instructor() {
-    return (
-      await serverApiRequest<ApiResponse<PageData<Course>>>(
-        "/api/v1/instructor/courses",
-        { query: { page: 1, limit: 6 } },
-      )
-    ).data;
+    const { data } = await serverApiRequest<ApiResponse<PageData<Course>>>(
+      "/api/v1/instructor/courses",
+      { query: { page: 1, limit: 20 } },
+    );
+    // Only count locally when this page contains the entire instructor catalog.
+    const counts =
+      data.items.length === data.total
+        ? instructorStatuses.map(
+            (status) =>
+              data.items.filter((course) => course.status === status).length,
+          )
+        : await dashboardServer.instructorCounts();
+    return { items: data.items.slice(0, 6), total: data.total, counts };
   },
   async instructorCounts() {
     const results = await Promise.allSettled(
-      ["PUBLISHED", "IN_REVIEW", "DRAFT"].map((status) =>
+      instructorStatuses.map((status) =>
         serverApiRequest<ApiResponse<PageData<Course>>>(
           "/api/v1/instructor/courses",
           { query: { status, page: 1, limit: 1 } },
