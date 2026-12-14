@@ -2,6 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import { learningServer } from "@/services/learning.server";
 import { checkedCertificates } from "@/features/learning/certificates/certificate-page-validation";
 import { Suspense } from "react";
+import { preload } from "react-dom";
 import { requireUser } from "@/lib/require-user";
 import { CertificatesPage } from "@/features/learning/certificates/certificates-page";
 
@@ -37,12 +38,22 @@ async function CertificatesContent({
     /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(value)
       ? value.toLowerCase()
       : undefined;
+  const initialCertificateId = uuid(params.certificateId);
+  const selected = initialCertificateId
+    ? initialPage?.items.find((item) => item.id === initialCertificateId)
+    : initialPage?.items[0];
+  if (selected && selected.status !== "REVOKED") {
+    preload(
+      `/api/gateway/learning/me/certificates/${encodeURIComponent(selected.id)}/download`,
+      { as: "fetch", crossOrigin: "anonymous" },
+    );
+  }
   return (
     <CertificatesPage
       key={user.id}
       viewerId={user.id}
       initialPage={initialPage}
-      initialCertificateId={uuid(params.certificateId)}
+      initialCertificateId={initialCertificateId}
       initialCourseId={uuid(params.courseId)}
     />
   );

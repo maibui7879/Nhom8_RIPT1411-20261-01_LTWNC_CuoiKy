@@ -54,7 +54,26 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+it("CERT-02 starts the renderer during download and releases it on cancellation", () => {
+  const terminate = vi.fn();
+  const WorkerMock = vi.fn(
+    class {
+      terminate = terminate;
+    },
+  );
+  vi.stubGlobal("Worker", WorkerMock);
+  vi.stubGlobal("OffscreenCanvas", class {});
+  vi.mocked(learningService.downloadCertificate).mockReturnValueOnce(
+    deferred<Blob>().promise,
+  );
+  const { unmount } = render(<CertificatePdf certificateId="pending" />);
+  expect(WorkerMock).toHaveBeenCalledOnce();
+  expect(terminate).not.toHaveBeenCalled();
+  unmount();
+  expect(terminate).toHaveBeenCalledOnce();
 });
 it("CERT-02 previews and downloads the exact server PDF; releases URL on unmount", async () => {
   const binary = pdf();

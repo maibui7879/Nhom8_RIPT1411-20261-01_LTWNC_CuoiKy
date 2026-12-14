@@ -37,7 +37,7 @@ function PdfContent() {
     );
   return (
     <>
-      <CertificatePdfPreview pdf={state.pdf} />
+      <CertificatePdfPreview pdf={state.pdf} worker={state.worker} />
       <footer className="certificates-preview-footer">
         <span>
           <FileText size={14} aria-hidden="true" /> Bản PDF chính thức

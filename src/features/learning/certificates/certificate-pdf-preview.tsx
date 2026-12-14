@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { renderCertificatePdf } from "./certificate-pdf-renderer";
+import {
+  renderCertificatePdf,
+  type preparePdfWorker,
+} from "./certificate-pdf-renderer";
 import { CertificateLoading } from "./certificate-states";
 
 /** Draw the downloaded PDF itself; never reconstruct certificate fields in HTML. */
-export function CertificatePdfPreview({ pdf }: { pdf: Blob }) {
+export function CertificatePdfPreview({
+  pdf,
+  worker,
+}: {
+  pdf: Blob;
+  worker?: ReturnType<typeof preparePdfWorker>;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -13,7 +22,7 @@ export function CertificatePdfPreview({ pdf }: { pdf: Blob }) {
     const controller = new AbortController();
     const target = canvas.current;
     if (!target) return;
-    void renderCertificatePdf(pdf, target, controller.signal)
+    void renderCertificatePdf(pdf, target, controller.signal, worker)
       .then((result) => {
         if (controller.signal.aborted) return;
         setDescription(result.description);
@@ -24,7 +33,7 @@ export function CertificatePdfPreview({ pdf }: { pdf: Blob }) {
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, [pdf]);
+  }, [pdf, worker]);
   return (
     <div
       className="certificates-pdf-viewer"

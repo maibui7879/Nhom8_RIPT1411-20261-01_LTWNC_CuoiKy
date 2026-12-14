@@ -7,9 +7,17 @@ import {
 } from "react";
 import { learningService } from "@/services/learning.service";
 import { certificateSignal } from "./certificates.utils";
+import { preparePdfWorker } from "./certificate-pdf-renderer";
 
 export type CertificatePdfState =
-  { url: string; bytes: number; pdf: Blob } | { error: unknown } | null;
+  | {
+      url: string;
+      bytes: number;
+      pdf: Blob;
+      worker: ReturnType<typeof preparePdfWorker>;
+    }
+  | { error: unknown }
+  | null;
 const PdfContext = createContext<{
   certificateId: string;
   state: CertificatePdfState;
@@ -31,6 +39,7 @@ export function CertificatePdfProvider({
     const controller = new AbortController();
     let active = true;
     let url: string | undefined;
+    const worker = preparePdfWorker();
     void (async () => {
       try {
         const pdf = await learningService.downloadCertificate(
@@ -45,14 +54,16 @@ export function CertificatePdfProvider({
             ? pdf
             : new Blob([pdf], { type: "application/pdf" }),
         );
-        setState({ url, bytes: pdf.size, pdf });
+        setState({ url, bytes: pdf.size, pdf, worker });
       } catch (error) {
+        worker?.dispose();
         if (active && !controller.signal.aborted) setState({ error });
       }
     })();
     return () => {
       active = false;
       controller.abort();
+      worker?.dispose();
       if (url) URL.revokeObjectURL(url);
     };
   }, [certificateId, attempt]);
