@@ -4,7 +4,8 @@ import Loading from "@/app/loading";
 import { CoursePlayer } from "@/components/courses/course-player";
 import { requireUser } from "@/lib/require-user";
 import { paths } from "@/route/paths";
-import { findOwnedCourse } from "@/services/course-authoring.server";
+import { ApiClientError } from "@/lib/api-client";
+import { getInstructorCourse } from "@/services/course-authoring.server";
 import { learningServer } from "@/services/learning.server";
 
 export const metadata = { title: "Quản lý khóa học" };
@@ -19,14 +20,27 @@ async function Management({
   const { courseId } = await params;
   const query = await searchParams;
   const itemId = typeof query.item === "string" ? query.item : undefined;
-  const user = await requireUser(paths.manageCourse(courseId, itemId), [
+  if (!/^[0-9a-f-]{36}$/i.test(courseId)) notFound();
+  const session = requireUser(paths.manageCourse(courseId, itemId), [
     "INSTRUCTOR",
   ]);
-  const course = await findOwnedCourse(courseId, user);
-  if (!course) notFound();
-  // Read the actual course outline, not an automatically selected draft revision.
-  // Ownership is verified above and again by the outline endpoint on the backend.
-  const outline = await learningServer.getCourseOutline(course.id);
+  // Both endpoints enforce access. Use the current outline, never a draft revision.
+  const [user, course, outline] = await Promise.all([
+    session,
+    getInstructorCourse(courseId),
+    learningServer.getCourseOutline(courseId),
+  ]).catch(async (error) => {
+    await session;
+    if (error instanceof ApiClientError && [403, 404].includes(error.status))
+      notFound();
+    throw error;
+  });
+  if (
+    user.status === "INACTIVE" ||
+    course.id !== courseId ||
+    course.instructorId !== user.id
+  )
+    notFound();
   const entries = outline.chapters.flatMap((chapter) =>
     chapter.lessons.flatMap((lesson) =>
       lesson.items.map((item) => ({
