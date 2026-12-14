@@ -298,7 +298,8 @@ export function MainLayout({
   const prefetch =
     pathname === paths.dashboard ||
     pathname === "/dashboard/instructor/reports" ||
-    pathname === paths.newCourse
+    pathname === paths.newCourse ||
+    pathname === paths.newQuiz
       ? false
       : null;
   const [collapsed, setCollapsed] = useState(false);
