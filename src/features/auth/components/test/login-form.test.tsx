@@ -70,6 +70,7 @@ it("AUTH hydrated login intercepts native submission and keeps credentials out o
     expect(replace).toHaveBeenCalledWith("/dashboard/progress"),
   );
   expect(replace).toHaveBeenCalledTimes(1);
+  expect(refresh).not.toHaveBeenCalled();
   expect(window.location.search).not.toContain("password");
 });
 it("AUTH a rejected password stays in the form and never causes a GET navigation", async () => {

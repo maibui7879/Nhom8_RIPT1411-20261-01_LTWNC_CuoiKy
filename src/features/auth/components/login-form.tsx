@@ -95,7 +95,6 @@ export function LoginForm() {
       });
       redirectStarted.current = true;
       router.replace(nextPath);
-      router.refresh();
     } catch (error) {
       setError("root.server", {
         type: "server",
@@ -124,6 +123,7 @@ export function LoginForm() {
         </span>
         <Link
           href="/register"
+          prefetch={false}
           className="flex items-center justify-center gap-2 rounded-lg py-2.5 text-[#2563eb] transition hover:bg-white/60"
         >
           <UserPlus className="h-4 w-4" aria-hidden="true" />
@@ -284,6 +284,7 @@ export function LoginForm() {
         <div className="flex items-center justify-between pt-0.5 text-sm">
           <Link
             href="/forgot-password"
+            prefetch={false}
             className="font-medium text-[#00738c] hover:underline"
           >
             Quên mật khẩu?
@@ -313,6 +314,7 @@ export function LoginForm() {
         Chưa có tài khoản?{" "}
         <Link
           href="/register"
+          prefetch={false}
           className="font-semibold text-[#00738c] hover:underline"
         >
           Đăng ký ngay
