@@ -97,3 +97,19 @@ it("keeps filters in search submissions and page links", () => {
     "BEGINNER",
   );
 });
+
+it("resets the submitted category when navigation clears the filters", () => {
+  const view = (query: { category?: string }) => (
+    <CatalogView
+      courses={{ items: [], total: 0, page: 1, limit: 6 }}
+      query={query}
+      basePath="/dashboard/courses"
+    />
+  );
+  const { rerender } = render(view({ category: "Lập trình" }));
+  const category = () =>
+    new FormData(screen.getByRole("search") as HTMLFormElement).get("category");
+  expect(category()).toBe("Lập trình");
+  rerender(view({}));
+  expect(category()).toBe("");
+});

@@ -23,6 +23,33 @@ import type { Course, CourseQuery, PageData } from "@/lib/types";
 import "./catalog.css";
 import "./catalog-course-grid.css";
 
+function CatalogCategory({ category }: { category?: string }) {
+  const [selectedCategory, setSelectedCategory] = useState(category ?? "");
+  const categoryOptions = [
+    { value: "", label: "Tất cả danh mục" },
+    ...categorySuggestions.map((category) => ({
+      value: category,
+      label: category,
+    })),
+    ...(category && !categorySuggestions.includes(category)
+      ? [{ value: category, label: category }]
+      : []),
+  ];
+  return (
+    <label className="catalog-toolbar-category">
+      <span>Danh mục</span>
+      <Dropdown
+        id="course-category"
+        name="category"
+        value={selectedCategory}
+        options={categoryOptions}
+        ariaLabel="Chọn danh mục khóa học"
+        onChange={setSelectedCategory}
+      />
+    </label>
+  );
+}
+
 export function CatalogView({
   courses: loaded,
   recommendations = [],
@@ -73,19 +100,6 @@ export function CatalogView({
   }
   const pages = Math.max(1, Math.ceil(courses.total / courses.limit));
   const Heading = headingLevel === 1 ? "h1" : "h2";
-  const [selectedCategory, setSelectedCategory] = useState(
-    query.category ?? "",
-  );
-  const categoryOptions = [
-    { value: "", label: "Tất cả danh mục" },
-    ...categorySuggestions.map((category) => ({
-      value: category,
-      label: category,
-    })),
-    ...(query.category && !categorySuggestions.includes(query.category)
-      ? [{ value: query.category, label: query.category }]
-      : []),
-  ];
   const recommendationTrack = useRef<HTMLUListElement>(null);
   const [recommendationScroll, setRecommendationScroll] = useState({
     previous: false,
@@ -304,17 +318,7 @@ export function CatalogView({
               maxLength={200}
             />
           </div>
-          <label className="catalog-toolbar-category">
-            <span>Danh mục</span>
-            <Dropdown
-              id="course-category"
-              name="category"
-              value={selectedCategory}
-              options={categoryOptions}
-              ariaLabel="Chọn danh mục khóa học"
-              onChange={setSelectedCategory}
-            />
-          </label>
+          <CatalogCategory category={query.category} />
           <label className="catalog-toolbar-field">
             Sắp xếp
             <select
