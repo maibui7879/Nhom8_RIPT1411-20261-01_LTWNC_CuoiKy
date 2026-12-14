@@ -296,7 +296,9 @@ export function MainLayout({
     storedSession ?? (loading && initialUser ? { user: initialUser } : null);
   const pathname = usePathname();
   const prefetch =
-    pathname === "/dashboard" || pathname === "/dashboard/instructor/reports"
+    pathname === paths.dashboard ||
+    pathname === "/dashboard/instructor/reports" ||
+    pathname === paths.newCourse
       ? false
       : null;
   const [collapsed, setCollapsed] = useState(false);
