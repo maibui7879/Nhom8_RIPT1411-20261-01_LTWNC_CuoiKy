@@ -75,7 +75,10 @@ async function Queue({
                       Chờ duyệt
                     </span>
                     <h2>
-                      <Link href={paths.reviewCourse(course.id)}>
+                      <Link
+                        prefetch={false}
+                        href={paths.reviewCourse(course.id)}
+                      >
                         {course.title}
                       </Link>
                     </h2>
@@ -90,6 +93,7 @@ async function Queue({
                   </div>
                   <Link
                     className="course-action"
+                    prefetch={false}
                     href={paths.reviewCourse(course.id)}
                   >
                     Xem xét duyệt <ArrowRight size={16} aria-hidden="true" />
