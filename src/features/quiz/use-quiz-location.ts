@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { AuthoringData } from "@/features/courses/authoring-types";
 import { loadAuthoring } from "@/features/courses/authoring-api";
 import { quizService } from "@/services/quiz.service";
 import { courseService } from "@/services/course.service";
@@ -17,10 +18,20 @@ export async function loadQuizAuthoring(quiz: QuizData) {
   return data;
 }
 
-export function useQuizLocation(quiz: QuizData | undefined) {
+export function useQuizLocation(
+  quiz: QuizData | undefined,
+  initial?: AuthoringData,
+) {
   const context = useQuery({
     queryKey: ["quiz-course", quiz?.courseId, quiz?.revisionId ?? "current"],
     enabled: !!quiz,
+    initialData:
+      initial &&
+      quiz &&
+      initial.course.id === quiz.courseId &&
+      (initial.revision?.id ?? null) === (quiz.revisionId ?? null)
+        ? initial
+        : undefined,
     queryFn: () => loadQuizAuthoring(quiz!),
   });
   const authoring = context.data;

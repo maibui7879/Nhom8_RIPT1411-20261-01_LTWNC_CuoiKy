@@ -15,12 +15,17 @@ import { quizQuestionSchema } from "./quiz-question-schema";
 import { quizSkillsApi } from "./authoring-api";
 import { useQuestionForm } from "./use-question-form";
 
-export function useQuizQuestions(quiz: QuizData, editable: boolean) {
+export function useQuizQuestions(
+  quiz: QuizData,
+  editable: boolean,
+  initialData?: QuestionAuthoringDTO[],
+) {
   const client = useQueryClient();
   const { confirm } = useAlertModal();
   const queryKey = ["quiz-questions", quiz.id];
   const query = useQuery({
     queryKey,
+    initialData,
     queryFn: () => quizService.loadQuestions(quiz.id),
   });
   const skills = useQuery({

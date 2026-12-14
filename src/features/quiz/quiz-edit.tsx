@@ -17,7 +17,7 @@ import { paths } from "@/route/paths";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { ContentTabs } from "@/components/shared/content-tabs";
 import { useAlertModal } from "@/components/modals/alert-modal";
-import type { QuizData } from "@/lib/contracts/quiz";
+import type { QuizData, QuestionAuthoringDTO } from "@/lib/contracts/quiz";
 import { QuizQueryProvider } from "./quiz-query-provider";
 import { QuizConfigurationStep } from "./quiz-configuration-step";
 import { QuizQuestionList } from "./quiz-question-list";
@@ -32,6 +32,11 @@ import type { AuthoringData } from "@/features/courses/authoring-types";
 import "./quiz-management.css";
 
 type WorkspaceProps = {
+  initial?: {
+    quiz: QuizData;
+    authoring: AuthoringData;
+    questions?: QuestionAuthoringDTO[];
+  };
   quizId: string;
   viewerId: string;
   courseLocation?: SelectedQuizLocation;
@@ -49,7 +54,7 @@ type WorkspaceProps = {
 function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
   const { onDirtyChange, onBusyChange } = props;
   const editor = useQuizEditor(quiz);
-  const context = useQuizLocation(quiz);
+  const context = useQuizLocation(quiz, props.initial?.authoring);
   const router = useRouter();
   const { confirm } = useAlertModal();
   const courseStatus =
@@ -77,7 +82,11 @@ function QuizEditForm({ quiz, ...props }: WorkspaceProps & { quiz: QuizData }) {
             ? "Quiz được giữ lại từ phiên bản giáo trình khác; chỉ có thể xem tại vị trí này."
             : "Quiz hoặc giáo trình đang ở trạng thái chỉ xem.";
   const showReadOnlyNotice = context.isSuccess && !editable;
-  const questions = useQuizQuestions(quiz, editable && !editor.requiresReload);
+  const questions = useQuizQuestions(
+    quiz,
+    editable && !editor.requiresReload,
+    props.initial?.questions,
+  );
   const pending = editor.pending || questions.pending;
   const dirty = editor.form.formState.isDirty || questions.dirty;
   const count = questions.query.data?.length;
@@ -341,6 +350,7 @@ function QuizEditContent({
 }: WorkspaceProps) {
   const query = useQuery({
     queryKey: ["quiz", quizId],
+    initialData: props.initial?.quiz,
     queryFn: () => quizService.get(quizId),
   });
   const quiz = query.data;
