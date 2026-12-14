@@ -4,10 +4,15 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { quizService } from "@/services/quiz.service";
 import { courseService } from "@/services/course.service";
-import type { Course } from "@/lib/types";
+import type { Course, PageData } from "@/lib/types";
 import { useDebounce } from "@/hooks/use-debounce";
 
-export function useInstructorQuizzes() {
+export type QuizListSeed = {
+  quizzes?: Awaited<ReturnType<typeof quizService.listMine>>;
+  courses?: PageData<Course>;
+};
+
+export function useInstructorQuizzes(initial: QuizListSeed = {}) {
   const [searchInput, setSearchInput] = useState("");
   const [query, setQuery] = useState({ search: "", courseId: "", page: 1 });
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -15,6 +20,8 @@ export function useInstructorQuizzes() {
   const [coursePage, setCoursePage] = useState(1);
   const debouncedCourseSearch = useDebounce(courseSearch, 250);
   const courses = useQuery({
+    initialData:
+      !debouncedCourseSearch && coursePage === 1 ? initial.courses : undefined,
     queryKey: ["quiz-filter-courses", debouncedCourseSearch, coursePage],
     queryFn: () =>
       courseService.listInstructorCourses({
@@ -27,13 +34,17 @@ export function useInstructorQuizzes() {
   });
   const quizzes = useQuery({
     queryKey: ["instructor-quizzes", query],
-    staleTime: 0,
-    refetchOnMount: "always",
+    initialData:
+      !query.search && !query.courseId && query.page === 1
+        ? initial.quizzes
+        : undefined,
+    staleTime: 30_000,
     queryFn: ({ signal }) =>
       quizService.listMine(
         {
           search: query.search || undefined,
           courseId: query.courseId || undefined,
+          includeLocations: true,
           page: query.page,
           limit: 20,
         },

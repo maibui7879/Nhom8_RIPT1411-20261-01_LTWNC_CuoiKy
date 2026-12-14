@@ -40,6 +40,12 @@ export type QuizData = CreateQuizRequest & {
   version: number;
 };
 export interface InstructorQuizListItemData {
+  location?: {
+    courseTitle: string;
+    chapterTitle: string | null;
+    lessonTitle: string | null;
+    revisionId: Uuid | null;
+  };
   id: Uuid;
   title: string;
   courseId: Uuid;
@@ -51,6 +57,7 @@ export interface InstructorQuizListItemData {
   policy: QuizPolicy;
 }
 export interface InstructorQuizQuery extends PageQuery {
+  includeLocations?: boolean;
   search?: string;
   courseId?: Uuid;
 }

@@ -13,7 +13,10 @@ import { paths } from "@/route/paths";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { QuizCourseSelect } from "./quiz-course-select";
 import { QuizQueryProvider } from "./quiz-query-provider";
-import { useInstructorQuizzes } from "./use-instructor-quizzes";
+import {
+  useInstructorQuizzes,
+  type QuizListSeed,
+} from "./use-instructor-quizzes";
 import { useQuizListLocation } from "./use-quiz-location";
 import type { InstructorQuizListItemData } from "@/lib/contracts/quiz";
 import { quizStatusLabels } from "./quiz-display";
@@ -21,6 +24,30 @@ import { formatQuizDuration } from "./quiz-duration.utils";
 import "./quiz-management.css";
 
 function QuizLocation({ quiz }: { quiz: InstructorQuizListItemData }) {
+  const location = quiz.location;
+  if (!location) return <LegacyQuizLocation quiz={quiz} />;
+  return (
+    <>
+      <span>{location.courseTitle}</span>
+      <div className="quiz-card-position">
+        <span>{location.chapterTitle ?? "Chưa xác định được chương"}</span>
+        <span>
+          {" "}
+          ·{" "}
+          {quiz.lessonId
+            ? (location.lessonTitle ?? "Chưa xác định được bài học")
+            : "Cuối chương"}
+        </span>
+        {location.revisionId && <small>Bản sửa giáo trình</small>}
+        {!location.chapterTitle && (
+          <small>Không tìm thấy vị trí trong giáo trình hiện tại.</small>
+        )}
+      </div>
+    </>
+  );
+}
+
+function LegacyQuizLocation({ quiz }: { quiz: InstructorQuizListItemData }) {
   const { detail, context } = useQuizListLocation(quiz.id);
   const loading = detail.isPending || (detail.isSuccess && context.isPending);
   const error = detail.isError || context.isError;
@@ -67,8 +94,8 @@ function QuizLocation({ quiz }: { quiz: InstructorQuizListItemData }) {
   );
 }
 
-function QuizList() {
-  const state = useInstructorQuizzes();
+function QuizList({ initial }: { initial?: QuizListSeed }) {
+  const state = useInstructorQuizzes(initial);
   const { quizzes, courses } = state;
   const page = quizzes.data;
   return (
@@ -223,10 +250,10 @@ function QuizList() {
   );
 }
 
-export function QuizManagement() {
+export function QuizManagement({ initial }: { initial?: QuizListSeed }) {
   return (
     <QuizQueryProvider>
-      <QuizList />
+      <QuizList initial={initial} />
     </QuizQueryProvider>
   );
 }
