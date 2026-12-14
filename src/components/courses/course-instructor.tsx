@@ -3,11 +3,17 @@
 import Image from "next/image";
 import { cloudinaryImageUrl } from "@/lib/cloudinary/delivery";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { UserRound } from "lucide-react";
 import { usersApi } from "@/features/users/api";
 import type { PublicUserProfile } from "@/lib/contracts/identity";
 import { paths } from "@/route/paths";
+
+// Per-render promises let cards paint before all instructor profiles arrive.
+const Profiles = createContext<
+  Record<string, Promise<PublicUserProfile | null>> | undefined
+>(undefined);
+export const InstructorProfiles = Profiles.Provider;
 
 // Share only in-flight requests: cards by the same author make one request.
 const requests = new Map<string, Promise<PublicUserProfile>>();
@@ -29,6 +35,7 @@ export function CourseInstructor({
   instructorId: string;
   initialProfile?: PublicUserProfile;
 }) {
+  const pending = useContext(Profiles)?.[instructorId];
   const initial =
     initialProfile?.id === instructorId ? initialProfile : undefined;
   const [result, setResult] = useState<{
@@ -39,7 +46,9 @@ export function CourseInstructor({
   useEffect(() => {
     if (initial) return;
     let cancelled = false;
-    loadProfile(instructorId)
+    // A streamed React thenable may not support chaining directly.
+    Promise.resolve(pending)
+      .then((profile) => profile ?? loadProfile(instructorId))
       .then((profile) => {
         if (!cancelled) setResult({ id: instructorId, profile });
       })
@@ -49,7 +58,7 @@ export function CourseInstructor({
     return () => {
       cancelled = true;
     };
-  }, [instructorId, initial]);
+  }, [instructorId, initial, pending]);
   const profile =
     initial ?? (result?.id === instructorId ? result.profile : null);
   const name =

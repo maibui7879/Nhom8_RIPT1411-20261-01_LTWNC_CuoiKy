@@ -1,5 +1,9 @@
 import { Suspense } from "react";
-import { CourseCatalog } from "@/components/courses/course-catalog";
+import {
+  CourseCatalog,
+  preloadCatalogProfiles,
+} from "@/components/courses/course-catalog";
+import { InstructorProfiles } from "@/components/courses/course-instructor";
 import { requireUser } from "@/lib/require-user";
 import { paths } from "@/route/paths";
 import type { CatalogSearchParams } from "@/features/courses/catalog-query";
@@ -12,14 +16,20 @@ async function Courses({
 }: {
   searchParams: Promise<CatalogSearchParams>;
 }) {
-  await requireUser(paths.courses);
+  const params = await searchParams;
+  const [, profiles] = await Promise.all([
+    requireUser(paths.courses),
+    preloadCatalogProfiles(params),
+  ]);
   return (
     <div className="dashboard-page">
-      <CourseCatalog
-        searchParams={searchParams}
-        basePath={paths.courses}
-        headingLevel={1}
-      />
+      <InstructorProfiles value={profiles}>
+        <CourseCatalog
+          searchParams={searchParams}
+          basePath={paths.courses}
+          headingLevel={1}
+        />
+      </InstructorProfiles>
     </div>
   );
 }

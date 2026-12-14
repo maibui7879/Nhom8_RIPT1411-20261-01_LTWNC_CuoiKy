@@ -5,7 +5,8 @@ import {
   type CatalogSearchParams,
 } from "@/features/courses/catalog-query";
 import { CatalogWorkspace } from "@/features/courses/catalog/catalog-workspace";
-import type { CourseQuery } from "@/lib/types";
+import type { PublicUserProfile } from "@/lib/contracts/identity";
+import type { CourseQuery, ApiResponse } from "@/lib/types";
 import { ApiClientError } from "@/lib/api-client";
 
 export { CatalogView } from "@/features/courses/catalog/catalog-view";
@@ -82,4 +83,29 @@ const loadCatalog = cache(async (params: CatalogSearchParams) => {
 export function preloadCatalog(params: CatalogSearchParams) {
   // CourseCatalog reads the same promise (including errors) in this render.
   void loadCatalog(params).catch(() => {});
+}
+
+// Start profile requests while the session is being verified. Only the protected
+// catalog uses these results. Missing profiles keep the client-side fallback.
+export async function preloadCatalogProfiles(params: CatalogSearchParams) {
+  const result = await loadCatalog(params);
+  if (!result) return;
+  const { serverApiRequest } = await import("@/lib/server-api");
+  const ids = new Set(
+    [...result.courses.items, ...result.recommendations].map(
+      (c) => c.instructorId,
+    ),
+  );
+  const signal = AbortSignal.timeout(1800);
+  return Object.fromEntries(
+    [...ids].slice(0, 4).map((id) => [
+      id,
+      serverApiRequest<ApiResponse<PublicUserProfile>>(
+        "/api/v1/users/" + encodeURIComponent(id) + "/profile",
+        { signal },
+      )
+        .then(({ data }) => (data.id === id ? data : null))
+        .catch(() => null),
+    ]),
+  );
 }
