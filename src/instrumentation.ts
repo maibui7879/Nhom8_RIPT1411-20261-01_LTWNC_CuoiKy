@@ -9,10 +9,10 @@ export function register() {
   )
     return;
 
-  // The first protected report starts session, course and overview reads together.
+  // The Admin dashboard verifies the session alongside three statistics requests.
   // Prepare sockets once per process, without credentials or blocking startup.
   void Promise.allSettled(
-    Array.from({ length: 3 }, async () => {
+    Array.from({ length: 4 }, async () => {
       const response = await fetch(new URL("/health", getGatewayBaseUrl()), {
         redirect: "error",
         signal: AbortSignal.timeout(3000),
