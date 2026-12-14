@@ -9,13 +9,18 @@ import type {
 import type { CourseOutline } from "@/features/courses/learning-types";
 import type { ApiResponse, AuthUser, Course, PageData } from "@/lib/types";
 
+export async function getInstructorCourse(courseId: string) {
+  const { data } = await serverApiRequest<ApiResponse<Course>>(
+    `/api/v1/instructor/courses/${encodeURIComponent(courseId)}`,
+  );
+  return data;
+}
+
 export async function findOwnedCourse(courseId: string, user: AuthUser) {
   if (user.role !== "INSTRUCTOR" || user.status === "INACTIVE") return null;
   if (!/^[0-9a-f-]{36}$/i.test(courseId)) return null;
   try {
-    const { data } = await serverApiRequest<ApiResponse<Course>>(
-      `/api/v1/instructor/courses/${encodeURIComponent(courseId)}`,
-    );
+    const data = await getInstructorCourse(courseId);
     return data.instructorId === user.id ? data : null;
   } catch (error) {
     if (error instanceof ApiClientError && [403, 404].includes(error.status))
