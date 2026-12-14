@@ -195,6 +195,30 @@ afterEach(() => {
   }
 });
 
+it("uses the preloaded course list and still searches the instructor catalog", async () => {
+  const user = userEvent.setup();
+  render(
+    <AlertModalProvider>
+      <QuizCreate
+        viewerId={viewerId}
+        initialCourses={{
+          items: [{ id: courseId, title: "Khóa tải sẵn" }],
+          total: 1,
+        }}
+      />
+    </AlertModalProvider>,
+  );
+  const input = screen.getByRole("combobox", { name: "Khóa học" });
+  await user.click(input);
+  expect(
+    screen.getByRole("option", { name: "Khóa tải sẵn" }),
+  ).toBeInTheDocument();
+  await user.type(input, "React");
+  expect(
+    await screen.findByRole("option", { name: "Khóa React" }),
+  ).toBeInTheDocument();
+});
+
 function mount() {
   render(
     <AlertModalProvider>

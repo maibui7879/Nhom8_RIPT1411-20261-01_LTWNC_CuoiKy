@@ -16,9 +16,8 @@ import {
   loadAuthoring,
 } from "@/features/courses/authoring-api";
 import type { AuthoringData } from "@/features/courses/authoring-types";
-import type { Course } from "@/lib/types";
 import { courseService } from "@/services/course.service";
-import { QuizCourseSelect } from "./quiz-course-select";
+import { QuizCourseSelect, type QuizCourseOption } from "./quiz-course-select";
 import { QuizStepper } from "./quiz-stepper";
 import { QuizConfigurationStep } from "./quiz-configuration-step";
 import {
@@ -72,8 +71,8 @@ function validateAuthoring(
 }
 
 type LocationStepProps = {
-  courses: Course[];
-  selectedCourse: Course | null;
+  courses: QuizCourseOption[];
+  selectedCourse: QuizCourseOption | null;
   courseSearch: string;
   coursePage: number;
   courseTotal: number;
@@ -344,7 +343,13 @@ function QuizLocationStep({
   );
 }
 
-export function QuizCreate({ viewerId }: { viewerId: string }) {
+export function QuizCreate({
+  viewerId,
+  initialCourses,
+}: {
+  viewerId: string;
+  initialCourses?: { items: QuizCourseOption[]; total: number };
+}) {
   const router = useRouter();
   const { confirm } = useAlertModal();
   const [step, setStep] = useState<1 | 2>(1);
@@ -358,14 +363,18 @@ export function QuizCreate({ viewerId }: { viewerId: string }) {
   const revisionBusy = useRef(false);
   const preferredRevisionId = useRef<string | undefined>(undefined);
   const [revisionPending, setRevisionPending] = useState(false);
-  const [courses, setCourses] = useState<Course[]>([]);
+  const [courses, setCourses] = useState<QuizCourseOption[]>(
+    initialCourses?.items ?? [],
+  );
   const [courseSearch, setCourseSearch] = useState("");
   const [coursePage, setCoursePage] = useState(1);
-  const [courseTotal, setCourseTotal] = useState(0);
-  const [coursesLoading, setCoursesLoading] = useState(true);
+  const [courseTotal, setCourseTotal] = useState(initialCourses?.total ?? 0);
+  const [coursesLoading, setCoursesLoading] = useState(!initialCourses);
   const [coursesError, setCoursesError] = useState<string | null>(null);
   const [refreshCourses, setRefreshCourses] = useState(0);
-  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [selectedCourse, setSelectedCourse] = useState<QuizCourseOption | null>(
+    null,
+  );
   const [authoring, setAuthoring] = useState<AuthoringData | null>(null);
   const [outlineLoading, setOutlineLoading] = useState(false);
   const [outlineError, setOutlineError] = useState<string | null>(null);
@@ -378,10 +387,10 @@ export function QuizCreate({ viewerId }: { viewerId: string }) {
     useState<SelectedQuizLocation | null>(null);
 
   useEffect(() => {
+    if (!coursesLoading) return;
     let cancelled = false;
     const timer = window.setTimeout(
       async () => {
-        setCoursesLoading(true);
         setCoursesError(null);
         try {
           const page = await courseService.listInstructorCourses({
@@ -410,7 +419,7 @@ export function QuizCreate({ viewerId }: { viewerId: string }) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [courseSearch, coursePage, refreshCourses, viewerId]);
+  }, [coursesLoading, courseSearch, coursePage, refreshCourses, viewerId]);
 
   useEffect(() => {
     if (!selectedCourse) return;

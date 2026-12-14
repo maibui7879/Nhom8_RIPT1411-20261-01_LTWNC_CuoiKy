@@ -4,9 +4,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import type { Course } from "@/lib/types";
 
+export type QuizCourseOption = Pick<Course, "id" | "title">;
 type QuizCourseSelectProps = {
-  courses: Course[];
-  selectedCourse: Course | null;
+  courses: QuizCourseOption[];
+  selectedCourse: QuizCourseOption | null;
   search: string;
   page: number;
   total: number;
@@ -59,7 +60,7 @@ export function QuizCourseSelect({
         ?.scrollIntoView?.({ block: "nearest" });
   }, [expanded, activeIndex, listId]);
 
-  function selectCourse(course: Course) {
+  function selectCourse(course: QuizCourseOption) {
     if (disabled || loading || error) return;
     onSelect(course.id);
     setOpen(false);
