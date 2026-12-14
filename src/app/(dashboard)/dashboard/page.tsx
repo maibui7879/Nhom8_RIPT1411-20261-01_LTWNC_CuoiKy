@@ -10,7 +10,7 @@ import {
 import type { CatalogSearchParams } from "@/features/courses/catalog-query";
 import { Suspense } from "react";
 import { ACCESS_COOKIE } from "@/lib/auth-server";
-import { preloadStudentDashboard } from "@/features/learning/dashboard/dashboard.server";
+import { preloadDashboard } from "@/features/learning/dashboard/dashboard.server";
 import { requireUser } from "@/lib/require-user";
 import { getDashboardRoute, overviewTitles, paths } from "@/route";
 import { DashboardLoading } from "@/features/learning/dashboard/dashboard-states";
@@ -27,14 +27,14 @@ async function ProtectedOverview({
 }) {
   const cookieStore = await cookies();
   const viewCookie = cookieStore.get("lumina_view_role")?.value;
-  const studentHint = preloadStudentDashboard(
+  const roleHint = preloadDashboard(
     cookieStore.get(ACCESS_COOKIE)?.value,
     viewCookie,
   );
   const query = await searchParams;
   // Start the public catalog alongside session verification. Only the verified
   // role below determines what is rendered.
-  if (studentHint) preloadCatalog(query);
+  if (roleHint === "STUDENT") preloadCatalog(query);
   const user = await requireUser(paths.dashboard);
   const effectiveRole =
     (user.role === "INSTRUCTOR" || user.role === "ADMIN") &&
@@ -42,7 +42,8 @@ async function ProtectedOverview({
       ? "STUDENT"
       : user.role;
 
-  if (!studentHint && effectiveRole === "STUDENT") preloadCatalog(query);
+  if (roleHint !== "STUDENT" && effectiveRole === "STUDENT")
+    preloadCatalog(query);
   const catalog =
     effectiveRole === "STUDENT" || typeof query.search === "string" ? (
       <Suspense fallback={<p role="status">Đang tải khóa học…</p>}>

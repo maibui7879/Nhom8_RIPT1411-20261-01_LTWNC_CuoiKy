@@ -106,25 +106,23 @@ export const loadStudentDashboard = cache(
   },
 );
 
-// A role hint only controls speculative work. The page still requires a verified
-// session and the Learning endpoint independently authenticates the caller.
-export function preloadStudentDashboard(
-  access: string | undefined,
-  view?: string,
-) {
-  if (!access) return false;
-  if (view !== "STUDENT") {
+// A hint only starts requests. The Gateway checks access and the page renders
+// the role returned by requireUser, never the unverified token payload.
+export function preloadDashboard(access: string | undefined, view?: string) {
+  if (!access) return;
+  let role: unknown = view;
+  if (role !== "STUDENT") {
     try {
       const payload = JSON.parse(
         Buffer.from(access.split(".")[1], "base64url").toString(),
       );
-      if (payload?.role !== "STUDENT") return false;
+      role = payload?.role;
     } catch {
-      return false;
+      return;
     }
   }
-  void loadStudentDashboard().catch(() => {
-    // StudentDashboard handles the original rejection if this view is selected.
-  });
-  return true;
+  // The selected dashboard handles errors from the original per-render promise.
+  if (role === "ADMIN") void dashboardServer.admin().catch(() => {});
+  if (role === "STUDENT") void loadStudentDashboard().catch(() => {});
+  return role;
 }
