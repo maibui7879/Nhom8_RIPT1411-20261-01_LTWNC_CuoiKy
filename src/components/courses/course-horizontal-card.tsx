@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Layers } from "lucide-react";
 import type { Course } from "@/lib/types";
+import type { PublicUserProfile } from "@/features/users/types";
 import { paths } from "@/route/paths";
 import { CourseCover } from "./course-cover";
 import { CourseInstructor } from "./course-instructor";
@@ -12,7 +13,13 @@ const levelLabels: Record<string, string> = {
   ALL_LEVELS: "Mọi trình độ",
 };
 
-export function CourseHorizontalCard({ course }: { course: Course }) {
+export function CourseHorizontalCard({
+  course,
+  instructor,
+}: {
+  course: Course;
+  instructor?: PublicUserProfile;
+}) {
   const description = (course.subtitle || course.description)
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
@@ -54,7 +61,10 @@ export function CourseHorizontalCard({ course }: { course: Course }) {
         <h3>
           <Link href={paths.course(course.id)}>{course.title}</Link>
         </h3>
-        <CourseInstructor instructorId={course.instructorId} />
+        <CourseInstructor
+          instructorId={course.instructorId}
+          initialProfile={instructor}
+        />
         <p>{description}</p>
       </div>
       <div className="course-horizontal-card-action">
