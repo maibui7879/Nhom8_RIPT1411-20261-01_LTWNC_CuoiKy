@@ -300,7 +300,8 @@ export function MainLayout({
     pathname === "/dashboard/instructor/reports" ||
     pathname === paths.newCourse ||
     pathname === paths.newQuiz ||
-    pathname === paths.becomeTeacher
+    pathname === paths.becomeTeacher ||
+    pathname === paths.instructorCourses
       ? false
       : null;
   const [collapsed, setCollapsed] = useState(false);
