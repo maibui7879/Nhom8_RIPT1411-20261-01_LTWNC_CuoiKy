@@ -14,11 +14,14 @@ export async function loadPublicCourses(query: CourseQuery) {
   return response.data;
 }
 
+type PublicCourseDetail = Course & { instructorDisplayName?: string | null };
+
 export async function loadPublicCourse(courseId: string) {
   "use cache";
   cacheLife({ revalidate: 300, expire: 3600 });
-  const response = await apiRequest<ApiResponse<Course>>(
+  const response = await apiRequest<ApiResponse<PublicCourseDetail>>(
     `/api/v1/courses/${encodeURIComponent(courseId)}`,
+    { query: { includeInstructor: true } },
   );
   return response.data;
 }

@@ -31,9 +31,11 @@ function loadProfile(id: string) {
 export function CourseInstructor({
   instructorId,
   initialProfile,
+  publicName,
 }: {
   instructorId: string;
   initialProfile?: PublicUserProfile;
+  publicName?: string | null;
 }) {
   const pending = useContext(Profiles)?.[instructorId];
   const initial =
@@ -44,7 +46,7 @@ export function CourseInstructor({
   } | null>(null);
   const [failedImage, setFailedImage] = useState<string | null>(null);
   useEffect(() => {
-    if (initial) return;
+    if (initial || publicName !== undefined) return;
     let cancelled = false;
     // A streamed React thenable may not support chaining directly.
     Promise.resolve(pending)
@@ -58,10 +60,11 @@ export function CourseInstructor({
     return () => {
       cancelled = true;
     };
-  }, [instructorId, initial, pending]);
+  }, [instructorId, initial, pending, publicName]);
   const profile =
     initial ?? (result?.id === instructorId ? result.profile : null);
   const name =
+    publicName?.trim() ||
     profile?.displayName?.trim() ||
     [profile?.lastName, profile?.firstName].filter(Boolean).join(" ");
   const avatar = profile?.avatarUrl;
@@ -87,6 +90,7 @@ export function CourseInstructor({
       <Link
         className="course-instructor-link"
         href={paths.userProfile(instructorId)}
+        prefetch={publicName !== undefined ? false : undefined}
         aria-label={
           name ? `Xem hồ sơ giảng viên ${name}` : "Xem hồ sơ giảng viên"
         }
@@ -109,9 +113,11 @@ export function CourseInstructor({
           <small>Giảng viên</small>
           <span>
             {name ||
-              (result?.id === instructorId
-                ? "Chưa tải được thông tin"
-                : "Đang tải…")}
+              (publicName !== undefined
+                ? "Đăng nhập để xem hồ sơ"
+                : result?.id === instructorId
+                  ? "Chưa tải được thông tin"
+                  : "Đang tải…")}
           </span>
         </span>
       </Link>

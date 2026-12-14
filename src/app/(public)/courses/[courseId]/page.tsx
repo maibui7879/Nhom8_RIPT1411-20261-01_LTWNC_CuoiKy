@@ -87,7 +87,10 @@ async function PublicCourseDetail({ courseId }: { courseId: string }) {
             )}
             <h1>{course.title}</h1>
             {course.subtitle && <p>{course.subtitle}</p>}
-            <CourseInstructor instructorId={course.instructorId} />
+            <CourseInstructor
+              instructorId={course.instructorId}
+              publicName={course.instructorDisplayName ?? null}
+            />
             <div className="course-detail-meta">
               {course.language && (
                 <span>
