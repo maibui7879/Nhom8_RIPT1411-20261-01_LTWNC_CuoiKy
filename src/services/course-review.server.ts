@@ -18,25 +18,47 @@ import type { QuestionAuthoringDTO, QuizData } from "@/lib/contracts/quiz";
 const getQuizPreview = cache(
   async (courseId: string, quizId: string, assessmentVersion: number) => {
     const path = `/api/v1/quizzes/${encodeURIComponent(quizId)}`;
-    const { data: quiz } = await serverApiRequest<ApiResponse<QuizData>>(path);
+    const loadPage = (page: number) =>
+      serverApiRequest<ApiResponse<PageData<QuestionAuthoringDTO>>>(
+        `${path}/questions`,
+        { query: { page, limit: 50 } },
+      );
+    const [{ data: quiz }, { data: first }] = await Promise.all([
+      serverApiRequest<ApiResponse<QuizData>>(path),
+      loadPage(1),
+    ]);
     if (
       quiz.courseId !== courseId ||
       quiz.assessmentVersion !== assessmentVersion
     )
       return null;
-    const questions: QuestionAuthoringDTO[] = [];
-    for (let page = 1; ; page++) {
-      const { data } = await serverApiRequest<
-        ApiResponse<PageData<QuestionAuthoringDTO>>
-      >(`${path}/questions`, { query: { page, limit: 50 } });
+    const questions = [...first.items];
+    for (let page = 2; page <= Math.ceil(first.total / first.limit); page++) {
+      const { data } = await loadPage(page);
       questions.push(...data.items);
-      if (page * data.limit >= data.total) return { quiz, questions };
     }
+    return { quiz, questions };
   },
 );
 
 export const courseReviewServer = {
   getQuizPreview,
+  // Reuse the request-scoped preview in AdminReviewQuiz while history loads.
+  preloadQuizzes(outline: CourseOutlineData) {
+    const preload = (quiz: { quizId: string; assessmentVersion: number }) => {
+      void getQuizPreview(
+        outline.courseId,
+        quiz.quizId,
+        quiz.assessmentVersion,
+      ).catch(() => null);
+    };
+    for (const chapter of outline.chapters) {
+      if (chapter.endSectionQuiz) preload(chapter.endSectionQuiz);
+      for (const lesson of chapter.lessons)
+        for (const item of lesson.items)
+          if (item.type === "QUIZ") preload(item);
+    }
+  },
   async previewRevisionChanges(
     revisionId: string,
   ): Promise<CourseRevisionChangesPreview> {
