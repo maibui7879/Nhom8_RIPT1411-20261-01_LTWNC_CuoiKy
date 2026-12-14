@@ -92,11 +92,12 @@ export const usersApi = {
 };
 
 export const adminUsersApi = {
-  list(query?: AdminUserQuery) {
+  list(query?: AdminUserQuery, signal?: AbortSignal) {
     return authenticatedApiRequest<ApiResponse<PageData<UserSummary>>>(
       "/api/v1/admin/users",
       {
         query,
+        signal,
       },
     );
   },
