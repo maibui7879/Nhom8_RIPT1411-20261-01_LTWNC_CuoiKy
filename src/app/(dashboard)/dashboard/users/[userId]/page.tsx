@@ -1,31 +1,28 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { unstable_rethrow } from "next/navigation";
+import Loading from "@/app/loading";
 import {
-  ArrowLeft,
   BookOpen,
   Cake,
   Calendar,
   CheckCircle2,
   ExternalLink,
-  Loader2,
   Mail,
   Pencil,
   Phone,
   UserRound,
 } from "lucide-react";
-import { useAuth } from "@/components/auth/auth-provider";
 import { coursesApi } from "@/features/courses/api";
-import { usersApi } from "@/features/users/api";
 import type {
   PublicUserProfile,
   UserGender,
   UserProfile,
 } from "@/features/users/types";
-import { ApiClientError } from "@/lib/api-client";
-import type { Course } from "@/lib/types";
+import type { ApiResponse } from "@/lib/types";
+import { requireUser } from "@/lib/require-user";
+import { serverApiRequest } from "@/lib/server-api";
+import { ProfileBack } from "./profile-back";
 import { roleLabels } from "@/route/dashboard";
 import { paths } from "@/route/paths";
 import { CourseHorizontalCard } from "@/components/courses/course-horizontal-card";
@@ -40,105 +37,60 @@ function formatDateVi(iso?: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("vi-VN");
+  return d.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 }
 
-export default function PublicUserProfilePage() {
-  const params = useParams<{ userId: string }>();
-  const router = useRouter();
-  const { user: currentUser } = useAuth();
-  const userId = params.userId;
+type Props = { params: Promise<{ userId: string }> };
 
-  const [profile, setProfile] = useState<PublicUserProfile | null>(null);
-  const [ownDetails, setOwnDetails] = useState<UserProfile | null>(null);
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+function unavailable(error: unknown) {
+  unstable_rethrow(error);
+  return null;
+}
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const profileRes = await usersApi.getPublicProfile(userId);
-        if (!active) return;
-
-        const raw = profileRes as unknown as
-          { data?: PublicUserProfile } | PublicUserProfile;
-        const userData =
-          raw && typeof raw === "object" && "data" in raw && raw.data
-            ? raw.data
-            : (raw as PublicUserProfile);
-
-        if (!userData || !userData.id) {
-          setError("Không tìm thấy dữ liệu hồ sơ người dùng.");
-          return;
-        }
-
-        setProfile(userData);
-
-        // Nếu đang xem trang công khai của chính mình, lấy thêm thông tin liên hệ đã cập nhật
-        if (currentUser?.id === userData.id) {
-          try {
-            const meRes = await usersApi.getProfile();
-            if (active && meRes.data) setOwnDetails(meRes.data);
-          } catch {
-            // Bỏ qua nếu không lấy được chi tiết
-          }
-        }
-
-        if (userData.role === "INSTRUCTOR" || userData.role === "ADMIN") {
-          const coursesRes = await coursesApi.list({ page: 1, limit: 50 });
-          if (!active) return;
-          const authored = (coursesRes.data.items ?? []).filter(
-            (c) => c.instructorId === userData.id,
-          );
-          setCourses(authored);
-        }
-      } catch (err) {
-        if (!active) return;
-        setError(
-          err instanceof ApiClientError
-            ? err.message
-            : "Không thể tải hồ sơ người dùng này.",
-        );
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [userId, currentUser?.id]);
-
-  if (loading) {
-    return (
-      <div className="flex min-h-[360px] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-[#00738c]" />
-      </div>
-    );
-  }
-
-  if (!profile) {
+async function Profile({ params }: Props) {
+  const { userId } = await params;
+  const validId = /^[a-f0-9-]{36}$/i.test(userId);
+  const session = requireUser(paths.userProfile(userId));
+  const publicProfile = validId
+    ? serverApiRequest<ApiResponse<PublicUserProfile>>(
+        `/api/v1/users/${encodeURIComponent(userId)}/profile`,
+      ).catch(unavailable)
+    : null;
+  const viewer = await session;
+  const isOwnProfile = viewer.id === userId;
+  // Links to other profiles come from course cards. Only show courses after verifying the role.
+  const [result, details, catalog] = await Promise.all([
+    publicProfile,
+    isOwnProfile
+      ? serverApiRequest<ApiResponse<UserProfile>>(
+          "/api/v1/users/me/profile",
+        ).catch(unavailable)
+      : null,
+    validId && (!isOwnProfile || viewer.role !== "STUDENT")
+      ? coursesApi.list({ page: 1, limit: 50 }).catch(unavailable)
+      : null,
+  ]);
+  const profile = result?.data;
+  if (!profile || profile.id !== userId) {
     return (
       <div className="mx-auto max-w-4xl space-y-4">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#006b84] hover:underline"
+        <ProfileBack />
+        <div
+          role="alert"
+          className="rounded-lg border border-[#f2c6cc] bg-[#fdf2f4] p-5 text-sm text-[#a02236]"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Quay lại</span>
-        </button>
-        <div className="rounded-lg border border-[#f2c6cc] bg-[#fdf2f4] p-5 text-sm text-[#a02236]">
-          {error ?? "Không tìm thấy thông tin thành viên."}
+          Không thể tải hồ sơ người dùng này.
         </div>
       </div>
     );
   }
 
-  const isOwnProfile = currentUser?.id === profile.id;
   const isInstructor =
     profile.role === "INSTRUCTOR" || profile.role === "ADMIN";
+  const ownDetails = details?.data;
+  const courses = catalog?.data.items.filter(
+    (course) => course.instructorId === profile.id,
+  );
   const fullName = [
     ownDetails?.firstName ?? profile.firstName,
     ownDetails?.lastName ?? profile.lastName,
@@ -146,15 +98,7 @@ export default function PublicUserProfilePage() {
     .filter(Boolean)
     .join(" ");
 
-  const email = ownDetails?.email || (profile as { email?: string }).email;
-  const phoneNumber =
-    ownDetails?.phoneNumber ||
-    (profile as { phoneNumber?: string | null }).phoneNumber;
-  const dateOfBirth =
-    ownDetails?.dateOfBirth ||
-    (profile as { dateOfBirth?: string | null }).dateOfBirth;
-  const gender =
-    ownDetails?.gender || (profile as { gender?: UserGender | null }).gender;
+  const { email, phoneNumber, dateOfBirth, gender } = ownDetails ?? {};
   const githubUrl = ownDetails?.githubUrl || profile.githubUrl;
   const linkedinUrl = ownDetails?.linkedinUrl || profile.linkedinUrl;
   const bio = ownDetails?.bio ?? profile.bio;
@@ -166,14 +110,7 @@ export default function PublicUserProfilePage() {
   return (
     <div className="public-profile-page mx-auto max-w-5xl space-y-6 pb-10 text-[#192b3c]">
       <div className="public-profile-toolbar flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#006b84] hover:underline"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Quay lại trang trước</span>
-        </button>
+        <ProfileBack />
 
         {isOwnProfile && (
           <Link
@@ -354,11 +291,17 @@ export default function PublicUserProfilePage() {
             <div className="flex items-center justify-between border-b border-[#eef2f5] pb-4">
               <h2 className="flex items-center gap-2 text-base font-semibold text-[#192b3c]">
                 <BookOpen className="h-4 w-4 text-[#00738c]" />
-                <span>Khóa học của giảng viên ({courses.length})</span>
+                <span>
+                  Khóa học của giảng viên {courses && `(${courses.length})`}
+                </span>
               </h2>
             </div>
 
-            {courses.length === 0 ? (
+            {!courses ? (
+              <p role="alert" className="py-8 text-center">
+                Không tải được danh sách khóa học.
+              </p>
+            ) : courses.length === 0 ? (
               <p className="py-8 text-center text-sm text-[#637381]">
                 Giảng viên hiện chưa xuất bản khóa học công khai nào.
               </p>
@@ -366,7 +309,10 @@ export default function PublicUserProfilePage() {
               <ul className="course-horizontal-card-list">
                 {courses.map((course) => (
                   <li key={course.id}>
-                    <CourseHorizontalCard course={course} />
+                    <CourseHorizontalCard
+                      course={course}
+                      instructor={profile}
+                    />
                   </li>
                 ))}
               </ul>
@@ -375,5 +321,13 @@ export default function PublicUserProfilePage() {
         </>
       )}
     </div>
+  );
+}
+
+export default function PublicUserProfilePage(props: Props) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Profile {...props} />
+    </Suspense>
   );
 }
