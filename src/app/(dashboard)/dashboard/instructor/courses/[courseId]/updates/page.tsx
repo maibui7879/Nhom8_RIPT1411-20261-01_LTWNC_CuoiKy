@@ -110,6 +110,7 @@ async function Updates({ params, searchParams }: Props) {
                   </div>
                   <Link
                     href={paths.editCourse(courseId, revision.id)}
+                    prefetch={false}
                     className="instructor-secondary-action"
                   >
                     {revision.status === "IN_REVIEW"
